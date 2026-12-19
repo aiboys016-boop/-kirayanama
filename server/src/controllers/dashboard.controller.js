@@ -265,7 +265,7 @@ export const onboarding = asyncHandler(async (req, res) => {
     getSettings(),
   ]);
 
-  const businessSet = !!(settings?.business?.name && settings.business.name !== 'Quarters')
+  const businessSet = !!(settings?.business?.name && settings.business.name !== 'Kirayanama')
     || !!settings?.business?.address || !!settings?.payments?.upiVpa;
 
   const steps = [

@@ -1,0 +1,300 @@
+/**
+ * Kirayanama — "Aaj" (Today): the owner's home screen.
+ * A short list of jobs instead of a wall of charts:
+ *   confirm UPI payments → remind dues on WhatsApp → make bills → deposits …
+ * Mobile-first: one column on phones, two on desktop.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  BadgeCheck, BedDouble, IndianRupee, TrendingUp, Clock, MessageCircle, Banknote, FileText,
+  DoorOpen, ShieldAlert, Wrench, Share2, ChevronRight, CheckCircle2, X, Send, Loader2, Hourglass,
+} from 'lucide-react';
+import { api, errMsg } from '../../api/client';
+import { useLang } from '../../lib/i18n.jsx';
+import { pgDisplayName } from '../../lib/demo';
+import { inr, fmtDate, Skeleton } from '../../components/ui';
+
+const ago = (d, lang) => {
+  if (!d) return '';
+  const m = Math.max(1, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+  if (m < 60) return lang === 'hi' ? `${m} मिनट पहले` : `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return lang === 'hi' ? `${h} घंटे पहले` : `${h}h ago`;
+  const dd = Math.round(h / 24);
+  return lang === 'hi' ? `${dd} दिन पहले` : `${dd}d ago`;
+};
+
+function Kpi({ icon: Icon, label, value, sub, tone = 'blue' }) {
+  const tones = {
+    blue: 'bg-brand-50 text-brand-600 dark:bg-white/10 dark:text-brand-300',
+    green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+    amber: 'bg-gold-50 text-gold-600 dark:bg-gold-500/15 dark:text-gold-400',
+    slate: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
+  };
+  return (
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-card dark:bg-surface dark:border-white/10">
+      <div className="flex items-center gap-2">
+        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
+        <p className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
+      </div>
+      <p className="mt-2 text-[22px] sm:text-2xl font-bold tracking-tight text-slate-900 tabular dark:text-white">{value}</p>
+      {sub && <p className="text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
+    </div>
+  );
+}
+
+function TaskCard({ icon: Icon, title, sub, count, tone = 'blue', action, children }) {
+  const bar = { blue: 'bg-brand-600', gold: 'bg-gold-500', red: 'bg-orange-600', slate: 'bg-slate-400', green: 'bg-emerald-600' }[tone];
+  const ic = { blue: 'text-brand-600', gold: 'text-gold-600', red: 'text-orange-700', slate: 'text-slate-500', green: 'text-emerald-600' }[tone];
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card dark:bg-surface dark:border-white/10">
+      <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} />
+      <header className="flex items-start gap-3 px-4 pt-4 pb-3 sm:px-5">
+        <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${ic}`} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">
+            {title}{typeof count === 'number' && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular dark:bg-white/10 dark:text-slate-300">{count}</span>}
+          </h2>
+          {sub && <p className="mt-0.5 text-[13px] leading-snug text-slate-500 dark:text-slate-400">{sub}</p>}
+        </div>
+        {action}
+      </header>
+      {children && <div className="border-t border-slate-100 dark:border-white/5">{children}</div>}
+    </section>
+  );
+}
+
+const rowCls = 'flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3 px-4 py-3.5 sm:px-5 border-b last:border-b-0 border-slate-100 dark:border-white/5';
+const actCls = 'grid grid-cols-2 gap-2 sm:flex sm:shrink-0';
+const btn = 'inline-flex h-10 sm:h-9 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-all active:scale-[0.97] disabled:opacity-50';
+
+export default function Today() {
+  const { t, lang } = useLang();
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState({});
+  const [queue, setQueue] = useState(null); // index into dues while "remind all" runs
+  const [receiptLinks, setReceiptLinks] = useState({});
+
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get('/dashboard/today');
+      setD(data.data);
+    } catch (e) { toast.error(errMsg(e)); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const run = async (key, fn) => {
+    setBusy((b) => ({ ...b, [key]: true }));
+    try { await fn(); } catch (e) { toast.error(errMsg(e)); } finally { setBusy((b) => ({ ...b, [key]: false })); }
+  };
+
+  const confirm = (r) => run(`c${r.id}`, async () => {
+    const { data } = await api.put(`/rents/${r.id}/claim/confirm`);
+    toast.success(lang === 'hi' ? `${r.name} का ₹${r.amount} जमा ✓` : `₹${r.amount} from ${r.name} marked paid ✓`);
+    if (data.data.whatsapp) setReceiptLinks((m) => ({ ...m, [r.id]: { url: data.data.whatsapp, name: r.name } }));
+    load();
+  });
+  const reject = (r) => run(`r${r.id}`, async () => {
+    await api.put(`/rents/${r.id}/claim/reject`, { note: 'Payment not found in UPI app' });
+    toast(lang === 'hi' ? 'किरायेदार को बता दिया गया' : 'Tenant has been told', { icon: 'ℹ️' });
+    load();
+  });
+  const remind = async (r) => {
+    const { data } = await api.get(`/rents/${r.id}/pay-link`);
+    if (data.data.whatsapp) window.open(data.data.whatsapp, '_blank', 'noopener');
+    else toast.error(lang === 'hi' ? 'फ़ोन नंबर नहीं है' : 'No phone number on file');
+  };
+  const cash = (r) => run(`m${r.id}`, async () => {
+    await api.put(`/rents/${r.id}/mark-paid`, { method: 'cash' });
+    toast.success(lang === 'hi' ? `${r.name} — कैश जमा ✓` : `${r.name} — cash recorded ✓`);
+    load();
+  });
+  const generate = () => run('gen', async () => {
+    const { data } = await api.post('/rents/generate', { month: d.tasks.generateRent.month, year: d.tasks.generateRent.year });
+    toast.success(lang === 'hi' ? `${data.data.created} बिल बन गए` : `${data.data.created} bills created`);
+    load();
+  });
+
+  const pgName = pgDisplayName(d?.pg?.name);
+  const freeShare = useMemo(() => {
+    if (!d) return '';
+    const lines = d.tasks.freeRooms.slice(0, 6).map((r) => `• Room ${r.room}: ${r.free} bed — ${inr(r.rent)}/month`);
+    const link = d.pg.slug ? `${window.location.origin}/book?org=${d.pg.slug}` : '';
+    const text = `🏠 ${pgName} — beds available\n${lines.join('\n')}\nVisit / enquiry: ${link}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }, [d, pgName]);
+
+  if (!d) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-4">
+        <Skeleton className="h-16 w-2/3" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+        <Skeleton className="h-48" /><Skeleton className="h-48" />
+      </div>
+    );
+  }
+
+  const k = d.kpis;
+  const { claims, dues, leaving, noPolice, complaints, freeRooms, generateRent } = d.tasks;
+  const first = (d.owner || '').split(' ')[0];
+  const nothing = !claims.length && !dues.length && !generateRent.count;
+  const qItem = queue !== null ? dues[queue] : null;
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      {/* Greeting */}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">{t('today.hello')}, {first} ji 🙏</h1>
+          <p className="text-[13.5px] text-slate-500 dark:text-slate-400">{pgName} · {new Date(d.date).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        </div>
+        <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{t('today.sub')}</p>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Kpi icon={BedDouble} label={t('kpi.beds')} value={`${k.filledBeds}/${k.totalBeds}`} sub={`${k.freeBeds} ${t('kpi.free')} · ${k.occupancyPct}%`} />
+        <Kpi icon={IndianRupee} tone="green" label={t('kpi.collected')} value={inr(k.collected)} sub={`${d.monthLabel}`} />
+        <Kpi icon={Clock} tone="amber" label={t('kpi.pending')} value={inr(k.pending)} sub={t('kpi.thisMonth')} />
+        <Kpi icon={TrendingUp} tone="slate" label={t('kpi.profit')} value={inr(k.profit)} sub={t('kpi.afterExp')} />
+      </div>
+
+      {nothing && (
+        <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:bg-emerald-500/10 dark:border-emerald-500/20">
+          <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+          <div><p className="font-semibold text-emerald-900 dark:text-emerald-200">{t('today.allDone')}</p><p className="text-sm text-emerald-800/80 dark:text-emerald-300/80">{t('today.allDoneSub')}</p></div>
+        </div>
+      )}
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4">
+          {/* 1. UPI claims to confirm */}
+          {claims.length > 0 && (
+            <TaskCard icon={BadgeCheck} tone="gold" title={t('task.confirm')} count={claims.length} sub={t('task.confirmSub')}>
+              {claims.map((r) => (
+                <div key={r.id} className={rowCls}>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900 dark:text-white">{r.name} <span className="font-normal text-slate-400">· {t('task.room')} {r.room}</span></p>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-slate-800 tabular dark:text-slate-200">{inr(r.amount)}</span> · UTR <span className="font-mono tracking-wide text-slate-700 dark:text-slate-300">{r.utr}</span> · {ago(r.claimedAt, lang)}
+                    </p>
+                  </div>
+                  <div className={actCls}>
+                    <button onClick={() => reject(r)} disabled={busy[`r${r.id}`]} className={`${btn} border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:text-slate-300`}>
+                      <X className="h-4 w-4" />{t('task.rejectBtn')}
+                    </button>
+                    <button onClick={() => confirm(r)} disabled={busy[`c${r.id}`]} className={`${btn} bg-emerald-600 text-white hover:bg-emerald-700`}>
+                      {busy[`c${r.id}`] ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{t('task.confirmBtn')}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </TaskCard>
+          )}
+
+          {/* Receipt hand-off after a confirm */}
+          {Object.entries(receiptLinks).map(([id, r]) => (
+            <div key={id} className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:bg-emerald-500/10 dark:border-emerald-500/20">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+              <p className="flex-1 text-sm text-emerald-900 dark:text-emerald-200">{lang === 'hi' ? `${r.name} को रसीद भेजें` : `Send receipt to ${r.name}`}</p>
+              <a href={r.url} target="_blank" rel="noopener noreferrer" onClick={() => setReceiptLinks((m) => { const n = { ...m }; delete n[id]; return n; })}
+                className={`${btn} bg-[#1f8a5b] text-white hover:bg-[#19744c]`}><MessageCircle className="h-4 w-4" />WhatsApp</a>
+            </div>
+          ))}
+
+          {/* 2. Make this month's bills */}
+          {generateRent.count > 0 && (
+            <TaskCard icon={FileText} title={t('task.generate')} sub={`${generateRent.count} ${t('task.generateSub')}`}
+              action={<button onClick={generate} disabled={busy.gen} className={`${btn} bg-brand-600 text-white hover:bg-brand-700`}>{busy.gen && <Loader2 className="h-4 w-4 animate-spin" />}{t('task.generateBtn')}</button>} />
+          )}
+
+          {/* 3. Dues → WhatsApp reminders */}
+          {dues.length > 0 && (
+            <TaskCard icon={Banknote} tone="red" title={t('task.dues')} count={dues.length} sub={t('task.duesSub')}
+              action={queue === null && dues.some((r) => r.phone) ? (
+                <span className="hidden sm:block"><button onClick={() => setQueue(0)} className={`${btn} bg-brand-600 text-white hover:bg-brand-700`}><Send className="h-4 w-4" />{t('task.remindAll')}</button></span>
+              ) : null}>
+              {queue === null && dues.some((r) => r.phone) && (
+                <div className="px-4 pt-3 sm:hidden">
+                  <button onClick={() => setQueue(0)} className={`${btn} w-full bg-brand-600 text-white`}><Send className="h-4 w-4" />{t('task.remindAll')}</button>
+                </div>
+              )}
+              {qItem && (
+                <div className="m-3 rounded-xl bg-brand-50 p-3 dark:bg-white/5">
+                  <p className="text-[13px] text-brand-800 dark:text-brand-200">{queue + 1} {t('task.of')} {dues.length}: <b>{qItem.name}</b> · {inr(qItem.amount)}</p>
+                  <div className="mt-2 flex gap-2">
+                    <button onClick={async () => { await remind(qItem).catch(() => {}); }} className={`${btn} flex-1 bg-[#1f8a5b] text-white hover:bg-[#19744c]`}><MessageCircle className="h-4 w-4" />WhatsApp</button>
+                    <button onClick={() => setQueue((q) => (q + 1 < dues.length ? q + 1 : null))} className={`${btn} border border-brand-200 bg-white text-brand-700 dark:bg-transparent`}>{queue + 1 < dues.length ? `${t('task.next')} →` : t('task.done')}</button>
+                  </div>
+                </div>
+              )}
+              {dues.map((r) => (
+                <div key={r.id} className={rowCls}>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900 dark:text-white">{r.name} <span className="font-normal text-slate-400">· {t('task.room')} {r.room}</span></p>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-slate-800 tabular dark:text-slate-200">{inr(r.amount)}</span> · {r.period} ·{' '}
+                      {r.status === 'overdue'
+                        ? <span className="font-semibold text-orange-700">{t('task.overdue')}</span>
+                        : <span>{t('task.due')} {fmtDate(r.dueDate)}</span>}
+                    </p>
+                  </div>
+                  <div className={actCls}>
+                    <button onClick={() => cash(r)} disabled={busy[`m${r.id}`]} className={`${btn} border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:text-slate-300`}>{t('task.cash')}</button>
+                    <button onClick={() => remind(r).catch((e) => toast.error(errMsg(e)))} className={`${btn} bg-[#1f8a5b] text-white hover:bg-[#19744c]`}><MessageCircle className="h-4 w-4" />{t('task.remind')}</button>
+                  </div>
+                </div>
+              ))}
+            </TaskCard>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          {leaving.length > 0 && (
+            <TaskCard icon={Hourglass} tone="blue" title={t('task.leaving')} count={leaving.length}>
+              {leaving.map((x) => (
+                <div key={x.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <p className="flex-1 text-sm text-slate-700 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{x.name}</b> · {t('task.room')} {x.room} · {t('task.leavesOn')} {fmtDate(x.date)}</p>
+                  <Link to="/admin/settlements" className={`${btn} border border-brand-200 text-brand-700 hover:bg-brand-50 dark:border-white/15 dark:text-brand-300`}>{t('task.settle')}</Link>
+                </div>
+              ))}
+            </TaskCard>
+          )}
+
+          {freeRooms.length > 0 && (
+            <TaskCard icon={DoorOpen} tone="green" title={t('task.free')} count={k.freeBeds}
+              action={<a href={freeShare} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1f8a5b] text-white hover:bg-[#19744c]`}><Share2 className="h-4 w-4" /><span className="hidden sm:inline">{t('task.shareFree')}</span></a>}>
+              <div className="flex flex-wrap gap-2 px-4 py-3 sm:px-5">
+                {freeRooms.map((r) => (
+                  <span key={r.room} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[13px] font-medium text-emerald-800 tabular dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-200">
+                    {t('task.room')} {r.room} · {r.free} bed · {inr(r.rent)}
+                  </span>
+                ))}
+              </div>
+            </TaskCard>
+          )}
+
+          {complaints.length > 0 && (
+            <TaskCard icon={Wrench} tone="slate" title={t('task.complaints')} count={complaints.length}
+              action={<Link to="/admin/complaints" className="inline-flex items-center text-[13px] font-semibold text-brand-600">{t('task.view')}<ChevronRight className="h-4 w-4" /></Link>}>
+              {complaints.slice(0, 4).map((c) => (
+                <div key={c.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5 border-b last:border-b-0 border-slate-100 dark:border-white/5">
+                  <p className="flex-1 text-sm text-slate-700 dark:text-slate-300">{c.title}</p>
+                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${c.priority === 'urgent' || c.priority === 'high' ? 'bg-orange-50 text-orange-700' : 'bg-slate-100 text-slate-500'}`}>{c.priority}</span>
+                </div>
+              ))}
+            </TaskCard>
+          )}
+
+          {noPolice.length > 0 && (
+            <TaskCard icon={ShieldAlert} tone="slate" title={t('task.police')} count={noPolice.length}
+              sub={noPolice.slice(0, 5).map((x) => x.name).join(', ') + (noPolice.length > 5 ? ` +${noPolice.length - 5}` : '')}
+              action={<Link to="/admin/tenants" className="inline-flex items-center text-[13px] font-semibold text-brand-600">{t('task.view')}<ChevronRight className="h-4 w-4" /></Link>} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

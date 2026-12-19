@@ -20,7 +20,7 @@ const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric',
 export async function generateAgreement({ agreement, tenant, room }) {
   const fileName = `agreement-${agreement._id}.pdf`;
 
-  let biz = { name: 'Quarters', address: '', email: '', phone: '' };
+  let biz = { name: 'Kirayanama', address: '', email: '', phone: '' };
   try {
     const s = await getSettings();
     if (s?.business) biz = { name: s.business.name || biz.name, address: s.business.address || '', email: s.business.email || '', phone: s.business.phone || '' };

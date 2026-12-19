@@ -1,6 +1,6 @@
 // Tiny theme helper — persists to localStorage, falls back to system preference.
 // The initial class is applied by an inline script in index.html (no flash).
-const KEY = 'quarters-theme';
+const KEY = 'kirayanama-theme';
 
 export function currentTheme() {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';

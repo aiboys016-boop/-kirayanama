@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
  * A customer organization (one hostel/PG business) — the multi-tenancy root.
  * Every tenant-owned document carries this org's id via the tenant plugin.
  * The SaaS subscription (plan, trial, billing period) lives here, NOT on
- * resident-facing models — residents pay rent, orgs pay for Quarters.
+ * resident-facing models — residents pay rent, orgs pay for Kirayanama.
  */
 const billingEventSchema = new mongoose.Schema(
   {

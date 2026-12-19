@@ -21,7 +21,7 @@ async function moveInTenant(booking) {
   if (room.status === 'maintenance') throw new ApiError(422, 'Room is under maintenance');
   if (room.currentOccupancy >= room.capacity) throw new ApiError(422, 'Room is already full');
 
-  const email = booking.email || `${String(booking.phone).replace(/\D/g, '')}@resident.quarters.app`;
+  const email = booking.email || `${String(booking.phone).replace(/\D/g, '')}@resident.kirayanama.in`;
   const existing = await User.findOne({ email });
   if (existing) throw new ApiError(409, `A user already exists with email ${email}`);
 

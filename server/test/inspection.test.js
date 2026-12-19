@@ -7,9 +7,9 @@ import { runSeed } from '../src/seed/seed.js';
 
 let mem;
 const DEMO = {
-  admin: { email: 'admin@quarters.app', password: 'Admin@123' },
-  staff: { email: 'staff@quarters.app', password: 'Staff@123' },
-  tenant: { email: 'tenant@quarters.app', password: 'Tenant@123' },
+  admin: { email: 'owner@kirayanama.in', password: 'Admin@123' },
+  staff: { email: 'staff@kirayanama.in', password: 'Staff@123' },
+  tenant: { email: 'tenant@kirayanama.in', password: 'Tenant@123' },
 };
 const login = (c) => request(app).post('/api/auth/login').send(c);
 const token = async (c) => (await login(c)).body.data.accessToken;

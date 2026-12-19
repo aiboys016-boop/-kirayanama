@@ -16,9 +16,9 @@ const schema = z.object({
 });
 
 const DEMO = [
-  { label: 'Admin',  email: 'admin@quarters.app',  password: 'Admin@123',  icon: ShieldCheck, tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
-  { label: 'Tenant', email: 'tenant@quarters.app', password: 'Tenant@123', icon: User,        tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
-  { label: 'Staff',  email: 'staff@quarters.app',  password: 'Staff@123',  icon: Wrench,      tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
+  { label: 'Owner',  email: 'owner@kirayanama.in',  password: 'Admin@123',  icon: ShieldCheck, tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
+  { label: 'Tenant', email: 'tenant@kirayanama.in', password: 'Tenant@123', icon: User,        tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
+  { label: 'Staff',  email: 'staff@kirayanama.in',  password: 'Staff@123',  icon: Wrench,      tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
 ];
 
 export default function Login() {

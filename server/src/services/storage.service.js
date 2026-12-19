@@ -50,7 +50,7 @@ export async function putFile({ buffer, originalname, mimetype, folder = 'misc' 
     const c = await cloudinary();
     return new Promise((resolve, reject) => {
       const stream = c.uploader.upload_stream(
-        { folder: `quarters/${folder}`, resource_type: isPdf(originalname, mimetype) ? 'raw' : 'image' },
+        { folder: `kirayanama/${folder}`, resource_type: isPdf(originalname, mimetype) ? 'raw' : 'image' },
         (err, result) => (err ? reject(err) : resolve(result.secure_url)),
       );
       stream.end(buffer);

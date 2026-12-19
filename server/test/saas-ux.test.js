@@ -16,7 +16,7 @@ beforeAll(async () => {
   mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri('quarters_saasux_test'));
   await runSeed({ exitAfter: false });
-  adminT = await token({ email: 'admin@quarters.app', password: 'Admin@123' });
+  adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
 }, 120000);
 
 afterAll(async () => {
@@ -41,7 +41,7 @@ describe('global search (⌘K)', () => {
   });
 
   it('finds a resident by name across types', async () => {
-    const res = await request(app).get('/api/search?q=demo').set(auth(adminT));
+    const res = await request(app).get('/api/search?q=priya').set(auth(adminT));
     expect(res.status).toBe(200);
     expect(res.body.data.results.length).toBeGreaterThan(0);
     expect(res.body.data.results.every((r) => r.title && r.type && r.to)).toBe(true);
@@ -68,7 +68,7 @@ describe('onboarding checklist', () => {
   });
 
   it('is admin-only', async () => {
-    const staffT = await token({ email: 'staff@quarters.app', password: 'Staff@123' });
+    const staffT = await token({ email: 'staff@kirayanama.in', password: 'Staff@123' });
     expect((await request(app).get('/api/dashboard/onboarding').set(auth(staffT))).status).toBe(403);
   });
 });

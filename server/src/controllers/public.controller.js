@@ -1,5 +1,9 @@
 import Rent from '../models/Rent.js';
-import { asyncHandler } from '../middleware/error.middleware.js';
+import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
+import User from '../models/User.js';
+import { runWithTenant } from '../lib/tenantContext.js';
+import { getSettings } from '../services/settings.service.js';
+import { notify } from '../services/notification.service.js';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -35,7 +39,7 @@ export const verifyReceipt = asyncHandler(async (req, res) => {
     data: {
       valid: true,
       receiptNo: receiptNo(rent._id),
-      business: process.env.BUSINESS_NAME || 'Quarters',
+      business: (await runWithTenant(rent.orgId, () => getSettings()))?.business?.name || process.env.BUSINESS_NAME || 'Kirayanama',
       amount: rent.totalAmount,
       period: `${MONTHS[rent.month - 1]} ${rent.year}`,
       paidAt: rent.paidAt,
@@ -45,3 +49,78 @@ export const verifyReceipt = asyncHandler(async (req, res) => {
     },
   });
 });
+
+/* ── Kirayanama: private pay link (no login) ─────────────────────────────
+ * The token is random (96 bits) and only shared with the tenant on WhatsApp.
+ * The page shows only that tenant's own bill; money goes straight to the
+ * owner's UPI ID — the app never holds money. */
+async function rentByToken(token) {
+  if (!token || typeof token !== 'string' || token.length < 10 || token.length > 40) return null;
+  return Rent.findOne({ payToken: token }).setOptions({ skipTenant: true })
+    .populate('tenantId', 'name').populate('roomId', 'roomNumber');
+}
+
+function payView(rent, settings) {
+  const vpa = settings?.payments?.upiVpa || process.env.UPI_VPA || '';
+  const payee = settings?.payments?.upiPayeeName || settings?.business?.name || 'PG';
+  const period = `${MONTHS[rent.month - 1]} ${rent.year}`;
+  const amount = Number(rent.totalAmount || 0);
+  const enc = encodeURIComponent;
+  const intent = vpa
+    ? `upi://pay?pa=${enc(vpa)}&pn=${enc(payee)}&am=${amount.toFixed(2)}&cu=INR&tn=${enc(`Rent ${period} ${rent.roomId?.roomNumber ? `Room ${rent.roomId.roomNumber}` : ''}`.trim())}`
+    : '';
+  return {
+    pg: { name: settings?.business?.name || 'PG', phone: settings?.business?.phone || '', address: settings?.business?.address || '' },
+    tenant: rent.tenantId?.name || '',
+    room: rent.roomId?.roomNumber || null,
+    period,
+    status: rent.status,
+    dueDate: rent.dueDate,
+    breakup: {
+      rent: rent.rentAmount, electricity: rent.electricityCharge || 0,
+      electricityMeta: rent.electricityMeta || null, lateFee: rent.lateFee || 0, discount: rent.discount || 0,
+    },
+    amount,
+    upi: { configured: !!vpa, vpa, payee, intent },
+    claim: { status: rent.claim?.status || 'none', utr: rent.claim?.utr || null, note: rent.claim?.note || null },
+    paidAt: rent.paidAt,
+    receiptId: rent.status === 'paid' ? String(rent._id) : null,
+  };
+}
+
+/** GET /api/public/pay/:token */
+export const getPayPage = asyncHandler(async (req, res) => {
+  const rent = await rentByToken(req.params.token);
+  if (!rent) throw new ApiError(404, 'This payment link is invalid or expired');
+  const settings = await runWithTenant(rent.orgId, () => getSettings());
+  res.json({ success: true, data: payView(rent, settings) });
+});
+
+/** POST /api/public/pay/:token/claim { utr } — tenant says "I paid". */
+export const claimPayment = asyncHandler(async (req, res) => {
+  const rent = await rentByToken(req.params.token);
+  if (!rent) throw new ApiError(404, 'This payment link is invalid or expired');
+  if (rent.status === 'paid') throw new ApiError(409, 'This rent is already paid');
+  const utr = String(req.body?.utr || '').replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z0-9]{6,30}$/.test(utr)) throw new ApiError(422, 'Enter the 12-digit UTR / UPI reference number from your payment app');
+
+  rent.claim = { status: 'claimed', utr, amount: rent.totalAmount, at: new Date(), note: null };
+  await rent.save();
+
+  await runWithTenant(rent.orgId, async () => {
+    const admins = await User.find({ role: 'admin', isActive: true }).select('_id');
+    for (const a of admins) {
+      await notify(a._id, {
+        title: 'Payment to confirm',
+        message: `${rent.tenantId?.name || 'Tenant'} says ₹${rent.totalAmount} paid by UPI (UTR ${utr}). Check your UPI app and confirm.`,
+        type: 'payment',
+        link: '/admin',
+      });
+    }
+  });
+  const settings = await runWithTenant(rent.orgId, () => getSettings());
+  res.json({ success: true, data: payView(rent, settings) });
+});
+
+/** GET /api/public/config — tiny runtime flags for the SPA. */
+export const config = (_req, res) => res.json({ success: true, data: { demo: process.env.DEMO_MODE === '1', brand: 'Kirayanama' } });

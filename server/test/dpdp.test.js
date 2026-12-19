@@ -18,8 +18,8 @@ beforeAll(async () => {
   mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri('quarters_dpdp_test'));
   await runSeed({ exitAfter: false });
-  adminT = await token({ email: 'admin@quarters.app', password: 'Admin@123' });
-  tenantT = await token({ email: 'tenant@quarters.app', password: 'Tenant@123' });
+  adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
+  tenantT = await token({ email: 'tenant@kirayanama.in', password: 'Tenant@123' });
 }, 120000);
 
 afterAll(async () => {
@@ -32,7 +32,7 @@ describe('DPDP — data export (right to access)', () => {
   it('a tenant can export their own data with their records', async () => {
     const res = await request(app).get('/api/auth/export-data').set(auth(tenantT));
     expect(res.status).toBe(200);
-    expect(res.body.data.account.email).toBe('tenant@quarters.app');
+    expect(res.body.data.account.email).toBe('tenant@kirayanama.in');
     expect(Array.isArray(res.body.data.rents)).toBe(true);
     // account must never leak secrets
     expect(res.body.data.account.password).toBeUndefined();
@@ -42,7 +42,7 @@ describe('DPDP — data export (right to access)', () => {
   it('an admin export includes the organization', async () => {
     const res = await request(app).get('/api/auth/export-data').set(auth(adminT));
     expect(res.status).toBe(200);
-    expect(res.body.data.organization?.slug).toBe('sunrise-pg');
+    expect(res.body.data.organization?.slug).toBe('shivalik-girls-pg');
   });
 
   it('requires auth', async () => {
@@ -77,6 +77,6 @@ describe('DPDP — account deletion (right to erasure)', () => {
     // org is gone, its owner can no longer log in, demo org untouched
     expect(await Organization.findById(orgId)).toBeNull();
     expect((await login({ email: 'temp@del.test', password: 'Owner@123' })).status).toBe(401);
-    expect(await Organization.findOne({ slug: 'sunrise-pg' })).not.toBeNull();
+    expect(await Organization.findOne({ slug: 'shivalik-girls-pg' })).not.toBeNull();
   });
 });

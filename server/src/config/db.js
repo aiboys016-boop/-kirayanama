@@ -12,8 +12,9 @@ export async function connectDB() {
 
   if (process.env.USE_MEMORY_DB === 'true' || !uri) {
     const { MongoMemoryServer } = await import('mongodb-memory-server');
-    const mem = await MongoMemoryServer.create();
-    uri = mem.getUri('quarters');
+    // Small WiredTiger cache so API + DB fit in a 512 MB free instance.
+    const mem = await MongoMemoryServer.create({ instance: { storageEngine: 'wiredTiger', args: ['--wiredTigerCacheSizeGB', '0.25'] } });
+    uri = mem.getUri('kirayanama');
     console.log('⚡ Using in-memory MongoDB (dev mode):', uri);
   }
 

@@ -18,10 +18,10 @@ beforeAll(async () => {
   mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri('quarters_rbac_test'));
   await runSeed({ exitAfter: false });
-  adminT = await token({ email: 'admin@quarters.app', password: 'Admin@123' });
-  ganeshT = await token({ email: 'ganesh@example.com', password: 'Staff@123' });
+  adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
+  ganeshT = await token({ email: 'bhupal@example.com', password: 'Staff@123' });
   const staff = (await request(app).get('/api/staff').set(auth(adminT))).body.data.staff;
-  ganeshId = staff.find((s) => s.email === 'ganesh@example.com')._id;
+  ganeshId = staff.find((s) => s.email === 'bhupal@example.com')._id;
 }, 60000);
 
 afterAll(async () => {

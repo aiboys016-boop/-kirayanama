@@ -14,7 +14,7 @@ const MODES = [
   { key: 'monthly', label: 'Monthly', unit: 'LAST 12 MONTHS' },
 ];
 
-const IN = '#f97316';   // ember — money in (collected)
+const IN = '#1d4e89';   // ember — money in (collected)
 const OUT = '#1e293b';  // slate ink — money out (expenses)
 
 function buildBuckets(mode) {

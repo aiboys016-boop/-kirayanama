@@ -16,11 +16,17 @@ export function validateEnv() {
     }
   }
 
+  // Kirayanama demo deploy: same-origin SPA, throwaway in-memory data by design.
+  if (isProd && !process.env.CLIENT_URL && (process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL)) {
+    process.env.CLIENT_URL = process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL;
+  }
+  const demo = process.env.DEMO_MODE === '1';
+
   if (isProd) {
-    if (process.env.USE_MEMORY_DB === 'true') {
+    if (process.env.USE_MEMORY_DB === 'true' && !demo) {
       fatal.push('USE_MEMORY_DB=true in production — data resets on every restart');
     }
-    if (!process.env.MONGO_URI) fatal.push('MONGO_URI is required in production');
+    if (!process.env.MONGO_URI && !demo) fatal.push('MONGO_URI is required in production');
     if (!process.env.CLIENT_URL) fatal.push('CLIENT_URL is required in production (CORS origin + password-reset links)');
     const hasCloudinary = process.env.CLOUDINARY_URL ||
       (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);

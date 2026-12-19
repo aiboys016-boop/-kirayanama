@@ -13,7 +13,7 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 
 // Business identity printed on the invoice (configurable per deployment).
 const BUSINESS = {
-  name: process.env.BUSINESS_NAME || 'Quarters',
+  name: process.env.BUSINESS_NAME || 'Kirayanama',
   address: process.env.BUSINESS_ADDRESS || '',
   gstin: process.env.BUSINESS_GSTIN || '',
 };

@@ -6,7 +6,7 @@ import app from '../src/app.js';
 import { runSeed } from '../src/seed/seed.js';
 
 let mem;
-const DEMO = { admin: { email: 'admin@quarters.app', password: 'Admin@123' }, tenant: { email: 'tenant@quarters.app', password: 'Tenant@123' } };
+const DEMO = { admin: { email: 'owner@kirayanama.in', password: 'Admin@123' }, tenant: { email: 'tenant@kirayanama.in', password: 'Tenant@123' } };
 const login = (c) => request(app).post('/api/auth/login').send(c);
 const token = async (c) => (await login(c)).body.data.accessToken;
 const auth = (t) => ({ Authorization: `Bearer ${t}` });

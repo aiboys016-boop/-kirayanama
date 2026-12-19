@@ -30,7 +30,7 @@ const QUICK = [
   { to: '/tenant/food-menu', label: 'Food menu', icon: UtensilsCrossed, tone: 'from-blue-500 to-indigo-500' },
 ];
 
-const EMBER = '#f97316';
+const EMBER = '#1d4e89';
 const RENT_STATUS = {
   paid: 'Paid', pending: 'Pending', overdue: 'Overdue',
 };
@@ -142,7 +142,7 @@ export default function TenantDashboard() {
               </>
             ) : (
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(249,115,22,0.55)]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(29,78,137,0.55)]">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>

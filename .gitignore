@@ -41,3 +41,6 @@ redesign.workflow.mjs
 # Vite cache
 .vite/
 client/.vite/
+
+# symlinked deps
+node_modules

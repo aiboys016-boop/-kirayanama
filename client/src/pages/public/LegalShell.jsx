@@ -13,7 +13,7 @@ export default function LegalShell({ title, updated, children }) {
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <Link to="/" className="flex items-center gap-2.5">
             <LogoMark size={30} />
-            <span className="font-extrabold tracking-tight text-slate-900">Quarters</span>
+            <span className="font-extrabold tracking-tight text-slate-900">Kirayanama</span>
           </Link>
           <Link to="/" className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-slate-400 hover:text-brand-700">
             <ArrowLeft className="h-3.5 w-3.5" /> Home
@@ -28,7 +28,7 @@ export default function LegalShell({ title, updated, children }) {
           {children}
         </div>
         <div className="mt-14 border-t border-slate-200/70 pt-6 text-sm text-slate-400">
-          Questions? <a href="mailto:hello@quarters.app" className="font-medium text-brand-600 hover:underline">hello@quarters.app</a>
+          Questions? <a href="mailto:hello@kirayanama.in" className="font-medium text-brand-600 hover:underline">hello@kirayanama.in</a>
           <span className="mx-2">·</span>
           <Link to="/terms" className="hover:text-brand-700">Terms</Link>
           <span className="mx-2">·</span>

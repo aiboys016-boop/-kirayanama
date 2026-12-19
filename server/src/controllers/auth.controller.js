@@ -279,7 +279,7 @@ export const mfaSetup = asyncHandler(async (req, res) => {
   const secret = generateSecret();
   user.mfaSecret = secret;
   await user.save({ validateBeforeSave: false });
-  const otpauth = keyuri(user.email, 'Quarters', secret);
+  const otpauth = keyuri(user.email, 'Kirayanama', secret);
   const qr = await QRCode.toDataURL(otpauth);
   res.json({ success: true, data: { secret, otpauth, qr } });
 });
@@ -380,4 +380,16 @@ export const deleteAccount = asyncHandler(async (req, res) => {
 
   res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
   res.json({ success: true, message: 'Your organization and all its data have been permanently deleted.', data: { deleted } });
+});
+
+/** POST /api/auth/demo { role } — DEMO_MODE only: one-tap login as the seeded
+ *  owner / tenant / staff so prospects never see a login form. */
+export const demoLogin = asyncHandler(async (req, res) => {
+  if (process.env.DEMO_MODE !== '1') throw new ApiError(404, 'Not found');
+  const map = { admin: 'owner@kirayanama.in', owner: 'owner@kirayanama.in', tenant: 'tenant@kirayanama.in', staff: 'staff@kirayanama.in' };
+  const email = map[String(req.body?.role || 'admin')] || map.admin;
+  const user = await User.findOne({ email });
+  if (!user) throw new ApiError(503, 'Demo is starting — try again in a few seconds');
+  const accessToken = await issueTokens(res, user);
+  res.json({ success: true, data: { user, accessToken } });
 });

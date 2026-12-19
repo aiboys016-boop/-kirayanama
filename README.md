@@ -1,3 +1,5 @@
+> **Kirayanama** — Haldwani PG management app, built on Quarters (MIT). See [KIRAYANAMA.md](KIRAYANAMA.md) for our changes.
+
 <div align="center">
 
 # 🏠 Quarters

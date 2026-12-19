@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 import { corsOrigins, isProduction, isTest } from './config/env.js';
@@ -68,9 +69,9 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
-      fontSrc: ["'self'", 'data:'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
       connectSrc: ["'self'", 'https:'],
       frameSrc: ["'self'", 'https://checkout.razorpay.com', 'https://api.razorpay.com'],
       objectSrc: ["'none'"],
@@ -158,6 +159,20 @@ app.use('/api/recyclebin', recycleBinRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/audit-logs', auditRoutes);
+
+// ── Single-service deploy: serve the built SPA (client/dist) ──────────
+// One Render/VM service = API + website on the same origin (no CORS, no
+// cookie headaches). Skipped automatically when the build isn't present.
+const CLIENT_DIST = process.env.CLIENT_DIST || path.join(__dirname, '..', '..', 'client', 'dist');
+if (fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {
+  app.use(express.static(CLIENT_DIST, { index: false, maxAge: '7d', setHeaders: (res, file) => {
+    if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+  } }));
+  app.get(/^\/(?!api\/|uploads\/).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+  });
+}
 
 // ── Errors ────────────────────────────────────────────────────────────
 app.use(notFound);

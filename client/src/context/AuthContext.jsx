@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { api, setAccessToken, setSessionExpiredHandler } from '../api/client';
+import { getPublicConfig } from '../lib/demo';
+
+// Demo mode: which seeded account a protected path needs.
+const roleFromPath = (p = window.location.pathname) =>
+  p.startsWith('/tenant') ? 'tenant' : p.startsWith('/staff') ? 'staff' : p.startsWith('/admin') ? 'admin' : null;
 
 const AuthContext = createContext(null);
 
@@ -18,20 +23,43 @@ export function AuthProvider({ children }) {
     setAccessToken(null);
   }, []);
 
-  // Try silent login via refresh cookie on first mount
+  /** Demo mode only: one-tap session as the seeded owner / tenant / staff. */
+  const demoLogin = useCallback(async (role = 'admin') => {
+    const { data } = await axios.post('/api/auth/demo', { role }, { withCredentials: true });
+    applyAuth(data.data.user, data.data.accessToken);
+    return data.data.user;
+  }, [applyAuth]);
+
+  // Try silent login via refresh cookie on first mount. In demo mode a
+  // missing/expired session silently becomes a fresh demo session — owners
+  // watching a pitch never see a login screen or get logged out.
   useEffect(() => {
-    setSessionExpiredHandler(clearAuth);
+    setSessionExpiredHandler(async () => {
+      const cfg = await getPublicConfig();
+      const role = roleFromPath();
+      if (cfg.demo && role) {
+        try { await demoLogin(role); return; } catch { /* fall through */ }
+      }
+      clearAuth();
+    });
     (async () => {
       try {
         const { data } = await axios.post('/api/auth/refresh', null, { withCredentials: true });
-        applyAuth(data.data.user, data.data.accessToken);
+        const want = roleFromPath();
+        const cfg = want ? await getPublicConfig() : { demo: false };
+        if (cfg.demo && want && data.data.user?.role !== want) await demoLogin(want);
+        else applyAuth(data.data.user, data.data.accessToken);
       } catch {
-        /* not logged in */
+        try {
+          const cfg = await getPublicConfig();
+          const role = roleFromPath();
+          if (cfg.demo && role) await demoLogin(role);
+        } catch { /* not logged in */ }
       } finally {
         setBooting(false);
       }
     })();
-  }, [applyAuth, clearAuth]);
+  }, [applyAuth, clearAuth, demoLogin]);
 
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
@@ -68,7 +96,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, booting, login, loginMfa, register, logout, refreshMe, setUser }}>
+    <AuthContext.Provider value={{ user, booting, login, loginMfa, register, logout, refreshMe, setUser, demoLogin }}>
       {children}
     </AuthContext.Provider>
   );

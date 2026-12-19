@@ -66,7 +66,7 @@ export default function StaffDashboard() {
           <div className="mt-auto pt-5">
             <SegmentBar segments={[
               { label: 'Assigned', value: stats.assigned, color: '#94a3b8' },
-              { label: 'In progress', value: stats.inProgress, color: '#f97316' },
+              { label: 'In progress', value: stats.inProgress, color: '#1d4e89' },
               { label: 'Resolved', value: stats.resolvedToday, color: '#475569' },
             ]} />
           </div>
@@ -75,7 +75,7 @@ export default function StaffDashboard() {
         {/* Progress donut */}
         <div className="flex flex-col items-center rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white dark:bg-surface p-6 shadow-card lg:col-span-4">
           <p className="self-start font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">Today's progress</p>
-          <div className="my-3"><StatDonut value={pct} size={148} stroke={14} color="#f97316" label="Cleared" /></div>
+          <div className="my-3"><StatDonut value={pct} size={148} stroke={14} color="#1d4e89" label="Cleared" /></div>
           <p className="text-sm text-slate-500">{stats.resolvedToday} of {total || 0} cleared</p>
         </div>
 

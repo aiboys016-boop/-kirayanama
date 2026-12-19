@@ -10,7 +10,7 @@ export async function getSettings() {
     s = await Settings.create({
       key: 'app',
       business: {
-        name: process.env.BUSINESS_NAME || 'Quarters',
+        name: process.env.BUSINESS_NAME || 'Kirayanama',
         address: process.env.BUSINESS_ADDRESS || '',
         gstin: process.env.BUSINESS_GSTIN || '',
       },

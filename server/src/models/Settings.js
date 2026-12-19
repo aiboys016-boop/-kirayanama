@@ -12,7 +12,7 @@ const settingsSchema = new mongoose.Schema(
     key: { type: String, default: 'app' },
 
     business: {
-      name: { type: String, default: 'Quarters', trim: true, maxlength: 120 },
+      name: { type: String, default: 'Kirayanama', trim: true, maxlength: 120 },
       address: { type: String, default: '', trim: true, maxlength: 300 },
       gstin: { type: String, default: '', trim: true, maxlength: 20 },
       email: { type: String, default: '', trim: true, maxlength: 160 },

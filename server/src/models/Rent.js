@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { tenantPlugin } from '../lib/tenantPlugin.js';
 
@@ -33,6 +34,20 @@ const rentSchema = new mongoose.Schema(
     transactionId: { type: String, default: null },
     paidAt: { type: Date, default: null },
     receiptUrl: { type: String, default: null },
+    // Kirayanama: private no-login pay link (/pay/:token) sent on WhatsApp.
+    payToken: {
+      type: String,
+      index: true,
+      default: () => crypto.randomBytes(12).toString('base64url'),
+    },
+    // Tenant says "I paid by UPI" + UTR → owner confirms or rejects.
+    claim: {
+      status: { type: String, enum: ['none', 'claimed', 'rejected'], default: 'none', index: true },
+      utr: { type: String, default: null, trim: true, maxlength: 40 },
+      amount: { type: Number, default: 0, min: 0 },
+      at: { type: Date, default: null },
+      note: { type: String, default: null, maxlength: 200 },
+    },
   },
   { timestamps: true },
 );

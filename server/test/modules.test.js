@@ -8,8 +8,8 @@ import { runSeed } from '../src/seed/seed.js';
 let mem;
 
 const DEMO = {
-  admin: { email: 'admin@quarters.app', password: 'Admin@123' },
-  tenant: { email: 'tenant@quarters.app', password: 'Tenant@123' },
+  admin: { email: 'owner@kirayanama.in', password: 'Admin@123' },
+  tenant: { email: 'tenant@kirayanama.in', password: 'Tenant@123' },
 };
 
 const login = (creds) => request(app).post('/api/auth/login').send(creds);
@@ -71,7 +71,7 @@ describe('expenses & P&L', () => {
 // ── Leads CRM + public booking ────────────────────────────────────────
 describe('leads CRM + public booking', () => {
   it('accepts an unauthenticated public booking (201, stage=new)', async () => {
-    const res = await request(app).post('/api/leads/public?org=sunrise-pg').send({
+    const res = await request(app).post('/api/leads/public?org=shivalik-girls-pg').send({
       name: 'Walk In', phone: '+91 9000000123', note: 'from website',
     });
     expect(res.status).toBe(201);
@@ -79,7 +79,7 @@ describe('leads CRM + public booking', () => {
   });
 
   it('rejects a public booking missing name/phone (422)', async () => {
-    expect((await request(app).post('/api/leads/public?org=sunrise-pg').send({ note: 'x' })).status).toBe(422);
+    expect((await request(app).post('/api/leads/public?org=shivalik-girls-pg').send({ note: 'x' })).status).toBe(422);
   });
 
   it('rejects a public booking without an org slug (400)', async () => {
@@ -123,7 +123,7 @@ describe('deposit settlements', () => {
 
   it('computes refund = gross deposit − dues − deductions (no double count)', async () => {
     const queue = (await request(app).get('/api/settlements/queue').set(auth(adminT))).body.data.queue;
-    const mohit = queue.find((t) => t.name === 'Mohit Agarwal');
+    const mohit = queue.find((t) => t.name === 'Monika Agarwal');
     expect(mohit).toBeTruthy(); // seeded: ₹9,000 deposit, ₹1,500 deduction
     const res = await request(app).get(`/api/settlements/${mohit._id}/compute`).set(auth(adminT));
     expect(res.status).toBe(200);
@@ -135,7 +135,7 @@ describe('deposit settlements', () => {
 
   it('adding a deduction lowers the refund, and finalize closes the ledger', async () => {
     const queue = (await request(app).get('/api/settlements/queue').set(auth(adminT))).body.data.queue;
-    const mohit = queue.find((t) => t.name === 'Mohit Agarwal');
+    const mohit = queue.find((t) => t.name === 'Monika Agarwal');
     const before = (await request(app).get(`/api/settlements/${mohit._id}/compute`).set(auth(adminT))).body.data.settlement;
 
     const add = await request(app).post(`/api/settlements/${mohit._id}/deductions`).set(auth(adminT)).send({ amount: 500, reason: 'broken chair' });

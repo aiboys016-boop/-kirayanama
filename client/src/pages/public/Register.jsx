@@ -106,7 +106,7 @@ export default function Register() {
     setBusy(true);
     try {
       await signup({ hostelName, name, email, phone, password });
-      toast.success('Your hostel is ready — welcome to Quarters!');
+      toast.success('Your hostel is ready — welcome to Kirayanama!');
       navigate('/admin');
     } catch (e) {
       toast.error(errMsg(e, 'Registration failed'));
@@ -118,7 +118,7 @@ export default function Register() {
   return (
     <AuthShell
       title="Start your free trial"
-      subtitle="Create your hostel on Quarters — full Pro access for 14 days, no card needed"
+      subtitle="Create your hostel on Kirayanama — full Pro access for 14 days, no card needed"
       footer={
         <>
           Already have an account?{' '}

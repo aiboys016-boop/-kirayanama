@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import Rent from '../models/Rent.js';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
@@ -6,12 +7,17 @@ import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { createOrder, verifySignature, paymentMode } from '../services/payment.service.js';
 import { generateReceipt } from '../services/receipt.service.js';
 import { sendEmail, emailTemplates } from '../services/email.service.js';
-import { sendWhatsApp, sendSms, messageTemplates } from '../services/messaging.service.js';
+import { sendWhatsApp, sendSms, messageTemplates, waLink } from '../services/messaging.service.js';
 import { notify } from '../services/notification.service.js';
 import { getSettings } from '../services/settings.service.js';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monthLabel = (m, y) => `${MONTHS[m - 1]} ${y}`;
+
+/** Public base URL for links sent to tenants (pay page, receipts). */
+export const publicBase = (req) =>
+  (process.env.PUBLIC_URL || `${req.protocol}://${req.get('x-forwarded-host') || req.get('host')}`).replace(/\/$/, '');
+const payUrlFor = (req, rent) => (rent.payToken ? `${publicBase(req)}/pay/${rent.payToken}` : '');
 
 /** POST /api/rents/generate { month, year, dueDay } (admin)
  *  Creates a rent record for every ACTIVE tenant with a room. Skips existing. */
@@ -140,9 +146,10 @@ export const applyElectricity = asyncHandler(async (req, res) => {
 
 /** GET /api/rents?status=&month=&year=&tenantId=&page=&limit= */
 export const listRents = asyncHandler(async (req, res) => {
-  const { status, month, year, tenantId, page = 1, limit = 50 } = req.query;
+  const { status, month, year, tenantId, claim, page = 1, limit = 50 } = req.query;
   const q = {};
   if (status) q.status = status;
+  if (claim) q['claim.status'] = claim;
   if (month) q.month = Number(month);
   if (year) q.year = Number(year);
   if (tenantId) q.tenantId = tenantId;
@@ -259,8 +266,8 @@ export const getUpiIntent = asyncHandler(async (req, res) => {
 
   const isProd = process.env.NODE_ENV === 'production';
   const s = await getSettings();
-  const vpa = s.payments?.upiVpa || process.env.UPI_VPA || (isProd ? '' : 'quarters.demo@okhdfcbank');
-  const payeeName = s.payments?.upiPayeeName || s.business?.name || process.env.UPI_PAYEE_NAME || process.env.BUSINESS_NAME || 'Quarters';
+  const vpa = s.payments?.upiVpa || process.env.UPI_VPA || (isProd ? '' : 'kirayanama.demo@okhdfcbank');
+  const payeeName = s.payments?.upiPayeeName || s.business?.name || process.env.UPI_PAYEE_NAME || process.env.BUSINESS_NAME || 'Kirayanama';
   if (!vpa) return res.json({ success: true, data: { configured: false } });
 
   const amount = Number(rent.totalAmount || 0).toFixed(2);
@@ -360,7 +367,8 @@ export const remindRent = asyncHandler(async (req, res) => {
 
   if (channel === 'whatsapp' || channel === 'sms') {
     if (!tenant.phone) throw new ApiError(422, `${tenant.name} has no phone number on file`);
-    const text = messageTemplates.rentReminder(tenant.name, label, rent.totalAmount, dueDate);
+    const s = await getSettings();
+    const text = messageTemplates.rentReminder(tenant.name, label, rent.totalAmount, dueDate, payUrlFor(req, rent), s.business?.name);
     const result = channel === 'whatsapp'
       ? await sendWhatsApp({ to: tenant.phone, text })
       : await sendSms({ to: tenant.phone, text });
@@ -401,4 +409,51 @@ export const sendReminders = asyncHandler(async (req, res) => {
     sent++;
   }
   res.json({ success: true, data: { remindersSent: sent } });
+});
+
+/** GET /api/rents/:id/pay-link (admin) — private pay link + ready WhatsApp text. */
+export const getPayLink = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id).populate('tenantId', 'name phone');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (!rent.payToken) { rent.payToken = crypto.randomBytes(12).toString('base64url'); await rent.save(); }
+  const s = await getSettings();
+  const url = payUrlFor(req, rent);
+  const dueDate = rent.dueDate ? new Date(rent.dueDate).toLocaleDateString('en-IN') : '';
+  const text = messageTemplates.rentReminder(rent.tenantId?.name || '', monthLabel(rent.month, rent.year), rent.totalAmount, dueDate, url, s.business?.name);
+  res.json({ success: true, data: { url, text, whatsapp: rent.tenantId?.phone ? waLink(rent.tenantId.phone, text) : '' } });
+});
+
+/** PUT /api/rents/:id/claim/confirm (admin) — owner checked the UPI app; mark paid. */
+export const confirmClaim = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id).populate('tenantId').populate('roomId');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (rent.status === 'paid') throw new ApiError(409, 'Already paid');
+  if (rent.claim?.status !== 'claimed') throw new ApiError(422, 'No payment claim to confirm');
+
+  rent.status = 'paid';
+  rent.paymentMethod = 'upi';
+  rent.transactionId = rent.claim.utr || `UPI-${Date.now()}`;
+  rent.paidAt = new Date();
+  rent.claim.status = 'none';
+  rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
+  await rent.save();
+  await Payment.create({ rentId: rent._id, tenantId: rent.tenantId._id, amount: rent.totalAmount, method: 'upi', gatewayPaymentId: rent.transactionId, status: 'success' });
+  await notify(rent.tenantId._id, { title: 'Payment confirmed ✅', message: `₹${rent.totalAmount} for ${monthLabel(rent.month, rent.year)} confirmed by owner.`, type: 'payment', link: '/tenant/rent' });
+
+  const s = await getSettings();
+  const verifyUrl = `${publicBase(req)}/verify/${rent._id}`;
+  const text = messageTemplates.paymentReceived(rent.tenantId.name, monthLabel(rent.month, rent.year), rent.totalAmount, verifyUrl, s.business?.name);
+  res.json({ success: true, data: { rent, whatsapp: rent.tenantId.phone ? waLink(rent.tenantId.phone, text) : '' } });
+});
+
+/** PUT /api/rents/:id/claim/reject { note } (admin) — payment not found in UPI app. */
+export const rejectClaim = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id);
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (rent.claim?.status !== 'claimed') throw new ApiError(422, 'No payment claim to reject');
+  rent.claim.status = 'rejected';
+  rent.claim.note = String(req.body?.note || 'Payment not received').slice(0, 200);
+  await rent.save();
+  await notify(rent.tenantId, { title: 'Payment not found', message: `Owner could not find UTR ${rent.claim.utr}. Please check and try again.`, type: 'rent_due', link: '/tenant/rent' });
+  res.json({ success: true, data: { rent } });
 });

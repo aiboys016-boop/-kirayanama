@@ -31,15 +31,15 @@ const QUICK_ACTIONS = [
 ];
 
 function healthBand(score) {
-  if (score >= 85) return { label: 'Excellent', tone: 'indigo', color: '#f97316' };
-  if (score >= 70) return { label: 'Healthy', tone: 'indigo', color: '#f97316' };
+  if (score >= 85) return { label: 'Excellent', tone: 'indigo', color: '#1d4e89' };
+  if (score >= 70) return { label: 'Healthy', tone: 'indigo', color: '#1d4e89' };
   if (score >= 55) return { label: 'Fair', tone: 'yellow', color: '#f59e0b' };
   return { label: 'Needs attention', tone: 'red', color: '#ef4444' };
 }
 
 // Semantic color for a single health factor (good ≥80 · watch 60–79 · low <60).
 function factorTone(pct) {
-  if (pct >= 80) return { bar: '#f97316', text: 'text-brand-600 dark:text-brand-400', chip: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' };
+  if (pct >= 80) return { bar: '#1d4e89', text: 'text-brand-600 dark:text-brand-400', chip: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' };
   if (pct >= 60) return { bar: '#f59e0b', text: 'text-amber-600 dark:text-amber-400', chip: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' };
   return { bar: '#ef4444', text: 'text-rose-500 dark:text-rose-400', chip: 'bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-300' };
 }
@@ -92,7 +92,7 @@ export default function AdminDashboard() {
 
   // Room status breakdown for the "Where they are now." donut.
   const roomStatus = [
-    { label: 'Occupied', value: s.occupiedRooms || 0, color: '#f97316' },
+    { label: 'Occupied', value: s.occupiedRooms || 0, color: '#1d4e89' },
     { label: 'Partially filled', value: s.partialRooms || 0, color: '#f59e0b' },
     { label: 'Vacant', value: s.vacantRooms || 0, color: '#94a3b8' },
     { label: 'Maintenance', value: s.maintenanceRooms || 0, color: '#52525b' },
@@ -114,7 +114,7 @@ export default function AdminDashboard() {
     { to: '/admin/rooms', icon: DoorOpen, label: 'Total rooms', value: s.totalRooms, sub: `${s.occupiedBeds}/${s.totalBeds} beds` },
     { to: '/admin/rooms', icon: BedDouble, label: 'Occupied', value: s.occupiedRooms, sub: `${s.occupancyPct}% occupancy` },
     { to: '/admin/rooms', icon: Home, label: 'Vacant', value: s.vacantRooms, sub: s.maintenanceRooms ? `${s.maintenanceRooms} under upkeep` : 'Ready to fill' },
-    { to: '/admin/rents', icon: Banknote, label: 'Revenue (mo)', value: inr(s.monthCollection), sub: `${collectionPct}% collected`, accent: true, series: revSeries.length ? revSeries : null, spark: '#fb923c', delta: revDelta },
+    { to: '/admin/rents', icon: Banknote, label: 'Revenue (mo)', value: inr(s.monthCollection), sub: `${collectionPct}% collected`, accent: true, series: revSeries.length ? revSeries : null, spark: '#4f86bf', delta: revDelta },
     { to: '/admin/rents', icon: Clock, label: 'Pending rent', value: inr(s.monthPending), sub: `${s.unpaidCount} unpaid · ${s.overdueCount} overdue`, tone: 'ember', series: hasSeries(sparks.rents) ? sparks.rents : null, spark: '#6366f1' },
     { to: '/admin/complaints', icon: Wrench, label: 'Open complaints', value: s.openComplaints, sub: `${s.highPriorityComplaints} high priority`, series: hasSeries(sparks.complaints) ? sparks.complaints : null, spark: '#f43f5e' },
     { to: '/admin/visitors', icon: ClipboardList, label: 'Visitors today', value: s.visitorsToday, sub: `${s.visitorsInside} inside now`, series: hasSeries(sparks.visitors) ? sparks.visitors : null, spark: '#0ea5e9' },

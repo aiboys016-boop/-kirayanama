@@ -21,7 +21,13 @@ const PORT = process.env.PORT || 5000;
     }
 
     const server = app.listen(PORT, () => {
-      console.log(`🚀 Quarters API running at http://localhost:${PORT}`);
+      console.log(`🚀 Kirayanama running at http://localhost:${PORT}`);
+      // Render free plan sleeps after 15 idle minutes — ping our own public
+      // URL every 10 min so the demo is instant when an owner opens it.
+      const selfUrl = process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL;
+      if (process.env.KEEP_AWAKE === '1' && selfUrl) {
+        setInterval(() => { fetch(`${selfUrl.replace(/\/$/, '')}/api/health`).catch(() => {}); }, 10 * 60 * 1000).unref();
+      }
     });
 
     // ── Graceful shutdown ──────────────────────────────────────────────

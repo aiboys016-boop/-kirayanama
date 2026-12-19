@@ -36,7 +36,7 @@ export default function Book() {
   const [done, setDone] = useState(false);
   // Each PG shares its own enquiry link (?org=<slug>); the demo org is the fallback.
   const [searchParams] = useSearchParams();
-  const orgSlug = searchParams.get('org') || 'sunrise-pg';
+  const orgSlug = searchParams.get('org') || 'shivalik-girls-pg';
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -80,7 +80,7 @@ export default function Book() {
         <Link to="/" className="group relative z-10 flex w-fit items-center gap-3">
           <LogoMark size={46} className="drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-transform group-hover:scale-105" />
           <div>
-            <div className="text-[22px] font-extrabold leading-none tracking-tight">Quarters</div>
+            <div className="text-[22px] font-extrabold leading-none tracking-tight">Kirayanama</div>
             <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-slate-300/80">Book your stay</div>
           </div>
         </Link>
@@ -127,7 +127,7 @@ export default function Book() {
           </ul>
         </div>
 
-        <p className="relative z-10 text-[11px] text-white/45">© {new Date().getFullYear()} Quarters · All rights reserved</p>
+        <p className="relative z-10 text-[11px] text-white/45">© {new Date().getFullYear()} Kirayanama · All rights reserved</p>
       </div>
 
       {/* ─────────────  FORM PANE  ───────────── */}
@@ -138,7 +138,7 @@ export default function Book() {
         >
           <Link to="/" className="mb-8 flex items-center gap-3 lg:hidden">
             <LogoMark size={40} />
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">Quarters</span>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900">Kirayanama</span>
           </Link>
 
           {done ? (

@@ -86,7 +86,7 @@ export default function VerifyReceipt() {
         </motion.div>
 
         <Link to="/" className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">
-          Go to {''}<span className="font-semibold">Quarters</span> <ArrowRight className="h-3.5 w-3.5" />
+          Go to {''}<span className="font-semibold">Kirayanama</span> <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     </div>

@@ -50,7 +50,7 @@ const TESTIMONIALS = [
 ];
 
 const FAQS = [
-  { q: 'Is it for a single PG or a big hostel?', a: 'Either. One 20-bed PG or a multi-floor hostel — Quarters scales to your rooms, residents and staff, and you only switch on what you use.' },
+  { q: 'Is it for a single PG or a big hostel?', a: 'Either. One 20-bed PG or a multi-floor hostel — Kirayanama scales to your rooms, residents and staff, and you only switch on what you use.' },
   { q: 'How does online rent work?', a: 'Rent auto-raises each month. Residents pay by UPI, card or net-banking through Razorpay and get an instant PDF receipt. Cash and bank transfers can be recorded by hand too.' },
   { q: 'Do residents and staff get their own logins?', a: 'Yes — owner, resident and staff each get a separate, permission-scoped portal. Everyone sees exactly their slice and nothing more.' },
   { q: 'Do I need to be technical?', a: 'No. Add rooms, invite people, done. It’s built to feel like any app you already use on your phone.' },
@@ -140,7 +140,7 @@ export default function Landing() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <a href="#top" className="flex items-center gap-2.5">
             <LogoMark size={34} />
-            <span className="text-[18px] font-extrabold tracking-tight">Quarters</span>
+            <span className="text-[18px] font-extrabold tracking-tight">Kirayanama</span>
           </a>
           <nav className="hidden items-center gap-8 md:flex">
             {navLinks.map(([l, h]) => (
@@ -180,7 +180,7 @@ export default function Landing() {
               Never run an <span className="italic text-brand-600">empty bed.</span>
             </h1>
             <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-600">
-              Quarters is the operating system for PGs &amp; co-living. A live bed map, a move-in
+              Kirayanama is the operating system for PGs &amp; co-living. A live bed map, a move-in
               pipeline that fills vacancies, and rent that collects itself over UPI — so you see
               every empty bed and exactly what it’s costing you.
             </p>
@@ -283,7 +283,7 @@ export default function Landing() {
       <Section className="pb-20">
         <motion.div {...reveal} className="relative rounded-[2rem] bg-paper p-3 ring-1 ring-slate-200/70 shadow-soft sm:p-4">
           <span className="absolute -top-3 left-8 z-10 rounded-full bg-night-900 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-cream-50">The owner’s view</span>
-          <img src="/preview-admin.png" alt="Quarters admin dashboard" className="w-full rounded-2xl ring-1 ring-slate-200" loading="lazy" />
+          <img src="/preview-admin.png" alt="Kirayanama admin dashboard" className="w-full rounded-2xl ring-1 ring-slate-200" loading="lazy" />
         </motion.div>
       </Section>
 
@@ -366,7 +366,7 @@ export default function Landing() {
         <Section className="flex flex-col items-center justify-between gap-6 py-10 sm:flex-row">
           <div className="flex items-center gap-2.5">
             <LogoMark size={30} />
-            <span className="font-extrabold tracking-tight">Quarters</span>
+            <span className="font-extrabold tracking-tight">Kirayanama</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-wider text-slate-400">
             <a href="#features" className="hover:text-brand-700">Features</a>
@@ -374,9 +374,9 @@ export default function Landing() {
             <Link to="/login" className="hover:text-brand-700">Live demo</Link>
             <Link to="/terms" className="hover:text-brand-700">Terms</Link>
             <Link to="/privacy" className="hover:text-brand-700">Privacy</Link>
-            <a href="mailto:hello@quarters.app" className="hover:text-brand-700">Contact</a>
+            <a href="mailto:hello@kirayanama.in" className="hover:text-brand-700">Contact</a>
           </div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400">© {year} Quarters</p>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400">© {year} Kirayanama</p>
         </Section>
       </footer>
     </div>

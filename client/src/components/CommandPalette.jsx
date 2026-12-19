@@ -178,7 +178,7 @@ export default function CommandPalette({ nav = [], role }) {
             <div className="flex items-center gap-4 border-t border-slate-100 px-4 py-2.5 font-mono text-[10px] text-slate-400 dark:border-white/10">
               <span className="flex items-center gap-1"><kbd className="rounded bg-slate-100 px-1 dark:bg-white/10">↑</kbd><kbd className="rounded bg-slate-100 px-1 dark:bg-white/10">↓</kbd> navigate</span>
               <span className="flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> open</span>
-              <span className="ml-auto hidden sm:block">Quarters command</span>
+              <span className="ml-auto hidden sm:block">Kirayanama command</span>
             </div>
           </motion.div>
         </motion.div>

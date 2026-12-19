@@ -66,7 +66,7 @@ export default function MyRoom() {
         <div className="pointer-events-none absolute -top-12 -right-6 h-56 w-56 rounded-full bg-brand-400/15 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(249,115,22,0.55)]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(29,78,137,0.55)]">
               <DoorOpen className="h-7 w-7" />
             </div>
             <div>

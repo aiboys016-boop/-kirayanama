@@ -12,7 +12,7 @@ const login = (c) => request(app).post('/api/auth/login').send(c);
 const token = async (c) => (await login(c)).body.data.accessToken;
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
-let orgAToken; // seeded demo org (sunrise-pg)
+let orgAToken; // seeded demo org (shivalik-girls-pg)
 let orgBToken; // fresh org registered through the public SaaS signup
 let orgBId;
 
@@ -20,7 +20,7 @@ beforeAll(async () => {
   mem = await MongoMemoryServer.create();
   await mongoose.connect(mem.getUri('quarters_tenancy_test'));
   await runSeed({ exitAfter: false });
-  orgAToken = await token({ email: 'admin@quarters.app', password: 'Admin@123' });
+  orgAToken = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
 
   const reg = await request(app).post('/api/auth/register').send({
     hostelName: 'Moonlight Hostel',
@@ -75,11 +75,11 @@ describe('multi-tenancy isolation', () => {
     expect(res.status).toBe(200);
     const body = JSON.stringify(res.body);
     // seeded demo residents must not bleed into org B's dashboard
-    expect(body).not.toContain('tenant@quarters.app');
+    expect(body).not.toContain('tenant@kirayanama.in');
   });
 
   it('public enquiry links carry the org slug', async () => {
-    const ok = await request(app).post('/api/leads/public?org=sunrise-pg').send({
+    const ok = await request(app).post('/api/leads/public?org=shivalik-girls-pg').send({
       name: 'Walk-in Lead', phone: '+91 9222222222',
     });
     expect(ok.status).toBe(201);
@@ -94,7 +94,7 @@ describe('multi-tenancy isolation', () => {
     });
     expect(unknown.status).toBe(404);
 
-    // the lead landed in org A (sunrise-pg), not org B
+    // the lead landed in org A (shivalik-girls-pg), not org B
     const aLeads = await request(app).get('/api/leads').set(auth(orgAToken));
     expect(JSON.stringify(aLeads.body)).toContain('Walk-in Lead');
     const bLeads = await request(app).get('/api/leads').set(auth(orgBToken));
@@ -119,7 +119,7 @@ describe('SaaS billing lifecycle', () => {
   });
 
   it('billing is admin-only', async () => {
-    const staffToken = await token({ email: 'staff@quarters.app', password: 'Staff@123' });
+    const staffToken = await token({ email: 'staff@kirayanama.in', password: 'Staff@123' });
     const res = await request(app).get('/api/billing').set(auth(staffToken));
     expect(res.status).toBe(403);
   });

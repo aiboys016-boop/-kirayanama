@@ -250,7 +250,7 @@ export default function EngineSection() {
             <span className="text-brand-400">measured in rent.</span>
           </h2>
           <p className="eng-copy mt-5 max-w-md text-[15.5px] leading-relaxed text-slate-400">
-            Quarters reads your property like an architect reads a drawing — floor by floor,
+            Kirayanama reads your property like an architect reads a drawing — floor by floor,
             bed by bed. Occupied beds ink in blue. Vacant ones get flagged for exactly what
             they cost you, down to the rupee.
           </p>
@@ -385,7 +385,7 @@ export default function EngineSection() {
                 <rect x="330" y="424" width="222" height="40" fill="none" stroke={INK_DIM} strokeWidth="1" />
                 <line x1="330" y1="444" x2="552" y2="444" stroke={INK_DIM} strokeWidth="1" />
                 <line x1="478" y1="424" x2="478" y2="464" stroke={INK_DIM} strokeWidth="1" />
-                <text x="338" y="437" fontSize="9" fill={INK_DIM}>QUARTERS · SECTION A–A</text>
+                <text x="338" y="437" fontSize="9" fill={INK_DIM}>KIRAYANAMA · SECTION A–A</text>
                 <text x="486" y="437" fontSize="9" fill={INK_DIM}>QTR-01</text>
                 <text x="338" y="457" fontSize="9" fill="#cbd7ea">SCALE · 1 BED : {inr(RENT_PER_BED)}/MO</text>
                 <text x="486" y="457" fontSize="9" fill="#34d399">● LIVE</text>

@@ -95,7 +95,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         <div className="w-full max-w-sm">
           <Link to="/" className="auth-logo group mb-10 inline-flex items-center gap-2.5">
             <LogoMark size={40} className="transition-transform group-hover:scale-105" />
-            <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Quarters</span>
+            <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Kirayanama</span>
           </Link>
           <h1 ref={titleRef} className="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">{title}</h1>
           {subtitle && <p className="auth-sub mt-1.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
@@ -117,7 +117,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         {/* wordmark */}
         <div className="auth-wordmark relative flex items-center gap-2.5">
           <LogoMono size={30} className="text-white drop-shadow" />
-          <span className="text-lg font-extrabold tracking-tight text-white drop-shadow">Quarters</span>
+          <span className="text-lg font-extrabold tracking-tight text-white drop-shadow">Kirayanama</span>
         </div>
 
         {/* spacer keeps the motto pinned to the bottom */}

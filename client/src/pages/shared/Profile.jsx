@@ -122,7 +122,7 @@ export default function Profile() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `quarters-data-${String(me?._id || 'me').slice(-8)}.json`;
+      a.download = `kirayanama-data-${String(me?._id || 'me').slice(-8)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -336,7 +336,7 @@ export default function Profile() {
 
           {section === 'preferences' && (
             <Card title="Appearance">
-              <p className="-mt-1 mb-4 text-xs text-slate-400">Choose how Quarters looks on this device.</p>
+              <p className="-mt-1 mb-4 text-xs text-slate-400">Choose how Kirayanama looks on this device.</p>
               <div className="grid grid-cols-2 gap-3 sm:max-w-md">
                 {[{ id: 'light', label: 'Light', icon: Sun }, { id: 'dark', label: 'Dark', icon: Moon }].map((t) => {
                   const active = theme === t.id;
@@ -356,7 +356,7 @@ export default function Profile() {
             <div className="space-y-6">
               <Card title="Your data">
                 <p className="-mt-1 mb-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                  Download a copy of everything Quarters holds about you — your account and all
+                  Download a copy of everything Kirayanama holds about you — your account and all
                   records linked to it — as a single JSON file. This is your right to access your data.
                 </p>
                 <Button variant="secondary" onClick={exportMyData} loading={exporting}>
@@ -386,7 +386,7 @@ export default function Profile() {
                   <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                     Your account is managed by your property’s admin. To have your account and personal
                     data removed, please ask your admin — or email{' '}
-                    <a href="mailto:hello@quarters.app" className="font-medium text-brand-600 hover:underline">hello@quarters.app</a>.
+                    <a href="mailto:hello@kirayanama.in" className="font-medium text-brand-600 hover:underline">hello@kirayanama.in</a>.
                   </p>
                 )}
               </Card>

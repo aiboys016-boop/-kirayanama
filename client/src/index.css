@@ -10,16 +10,23 @@
   --color-surface: #1b1b1f;   /* cards — clearly lifted off the canvas */
   --color-surface2: #26262b;  /* inputs / raised tiles */
   /* Brand — professional blue (replaces the old ink-navy; light surfaces stay white) */
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-200: #fed7aa;
-  --color-brand-300: #fdba74;
-  --color-brand-400: #fb923c;
-  --color-brand-500: #f97316;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
-  --color-brand-800: #9a3412;
-  --color-brand-900: #7c2d12;
+  /* Kirayanama — deep "pahadi" blue (trust, money) */
+  --color-brand-50: #eff5fb;
+  --color-brand-100: #dce8f5;
+  --color-brand-200: #b9d1ea;
+  --color-brand-300: #8bb2d8;
+  --color-brand-400: #4f86bf;
+  --color-brand-500: #2a64a3;
+  --color-brand-600: #1d4e89;
+  --color-brand-700: #183f70;
+  --color-brand-800: #14345c;
+  --color-brand-900: #10294a;
+  /* Marigold accent (warm, Indian) — used sparingly */
+  --color-gold-50: #fdf6e9;
+  --color-gold-100: #fbe9c8;
+  --color-gold-400: #efb75e;
+  --color-gold-500: #e9a23b;
+  --color-gold-600: #c9831f;
 
   /* Secondary — cool light surfaces */
   --color-cream-50: #f8fafc;
@@ -28,23 +35,23 @@
   --color-cream-300: #cdd5e0;
 
   /* Status accent (sparing) */
-  --color-sun-400: #fbbf24;
-  --color-sun-500: #f59e0b;
+  --color-sun-400: #efb75e;
+  --color-sun-500: #e9a23b;
 
   /* Cool-neutral ink */
   --color-ink-50: #f4f6f9;
   --color-ink-100: #e9edf2;
   --color-ink-200: #dbe1ea;
 
-  --font-sans: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   /* Editorial display + ledger mono (used on the marketing site) */
   --font-display: 'Fraunces', 'Plus Jakarta Sans', ui-serif, Georgia, serif;
   --font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /* Navy near-black for buttons / high-contrast bands, and a cool surface */
-  --color-night-900: #18181b;
-  --color-night-800: #27272a;
-  --color-paper: #eef1f5;
+  --color-night-900: #1d4e89;
+  --color-night-800: #183f70;
+  --color-paper: #f7f6f2;
 
   /* Layered shadows (cool slate tint) — more depth, still restrained */
   --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 2px 6px -1px rgb(16 24 40 / 0.06);
@@ -66,13 +73,13 @@ html {
 /* Data-viz colours — reactive to dark mode via CSS variables (used by charts
    and the SVG progress donut). */
 :root {
-  --chart-line: #ea580c;
-  --chart-fill: #f97316;
-  --chart-faint: #fed7aa;
+  --chart-line: #1d4e89;
+  --chart-fill: #2a64a3;
+  --chart-faint: #b9d1ea;
   --chart-grid: #ececea;
   --chart-axis: #94a3b8;
   --ring-track: #ececea;
-  --ring-brand: #ea580c;
+  --ring-brand: #1d4e89;
 
   /* Toasts — soft elevated card; flips with .dark so the toaster re-themes. */
   --toast-bg: #ffffff;
@@ -81,13 +88,13 @@ html {
   --toast-shadow: 0 18px 40px -16px rgb(16 24 40 / 0.24), 0 6px 16px -8px rgb(16 24 40 / 0.14);
 }
 .dark {
-  --chart-line: #fb923c;
-  --chart-fill: #f97316;
-  --chart-faint: #7c2d12;
+  --chart-line: #8bb2d8;
+  --chart-fill: #4f86bf;
+  --chart-faint: #14345c;
   --chart-grid: rgba(255, 255, 255, 0.07);
   --chart-axis: #64748b;
   --ring-track: rgba(255, 255, 255, 0.08);
-  --ring-brand: #fb923c;
+  --ring-brand: #8bb2d8;
 
   --toast-bg: #272e3b;
   --toast-fg: #e2e8f0;
@@ -97,7 +104,7 @@ html {
 
 body {
   @apply text-slate-900;
-  background-color: #f5f5f4; /* warm stone canvas — graphite & ember */
+  background-color: #f7f6f2; /* warm paper canvas */
   /* Inter: tabular-ish lining, subtle optical tracking for a crisp SaaS feel */
   font-feature-settings: 'cv11', 'ss01';
   letter-spacing: -0.006em;
@@ -153,12 +160,9 @@ h1, h2, h3 {
    layered in a single declaration so neither overrides the other. */
 .surface-hero {
   /* Graphite slab with a faint ember glow — the app's one dark accent card */
-  background-color: #18181b;
-  background-image:
-    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0),
-    radial-gradient(120% 150% at 100% 0%, rgb(249 115 22 / 0.32) 0%, rgb(24 24 27 / 0) 52%),
-    linear-gradient(135deg, #202024 0%, #18181b 55%, #101012 100%);
-  background-size: 22px 22px, 100% 100%, 100% 100%;
+  /* Kirayanama: solid deep-blue slab, no glow — calm and trustworthy */
+  background-color: #1d4e89;
+  background-image: linear-gradient(160deg, #22579a 0%, #1d4e89 55%, #183f70 100%);
 }
 /* Subtle top-light sheen on light cards */
 .sheen-top::before {
@@ -186,3 +190,8 @@ h1, h2, h3 {
 @media (prefers-reduced-motion: reduce) {
   .animate-ken-burns, .animate-float-soft { animation: none; }
 }
+
+/* ── Kirayanama additions ───────────────────────────────────────── */
+.tabular { font-variant-numeric: tabular-nums; }
+/* Space for the phone bottom tab bar */
+@media (max-width: 1023px) { .has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } }

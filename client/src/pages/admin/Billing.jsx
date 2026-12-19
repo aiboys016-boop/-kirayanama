@@ -82,7 +82,7 @@ export default function Billing() {
         key: keyId,
         amount: order.amount,
         currency: order.currency,
-        name: 'Quarters',
+        name: 'Kirayanama',
         description: `${plan.name} plan — ${cycle}`,
         order_id: order.id,
         prefill: { name: user?.name, email: user?.email, contact: user?.phone },
@@ -135,7 +135,7 @@ export default function Billing() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Billing & Plan" subtitle="Your Quarters subscription, usage and upgrades" />
+      <PageHeader title="Billing & Plan" subtitle="Your Kirayanama subscription, usage and upgrades" />
 
       {/* Current subscription */}
       <Card>
@@ -146,7 +146,7 @@ export default function Billing() {
             </span>
             <div>
               <p className="font-semibold text-slate-900 dark:text-white">{organization?.name}</p>
-              <p className="text-xs text-slate-400">On Quarters since {fmtDate(organization?.createdAt)}</p>
+              <p className="text-xs text-slate-400">On Kirayanama since {fmtDate(organization?.createdAt)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">

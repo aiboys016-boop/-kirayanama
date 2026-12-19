@@ -6,7 +6,10 @@ import {
   ClipboardList, UtensilsCrossed, FileBarChart, Bell, LogOut, Menu, X,
   Home, User, FileText, ChevronDown, Wallet, UserPlus, HandCoins, Loader2,
   BedDouble, CalendarCheck, Settings as SettingsIcon, Hammer, ClipboardCheck, CalendarClock, Package, ListChecks, FileSignature, Trash2, ShieldCheck, CreditCard, Search, ScrollText,
+  Sun, QrCode, MoreHorizontal, SlidersHorizontal,
 } from 'lucide-react';
+import { useLang, LangToggle } from '../lib/i18n.jsx';
+import { pgDisplayName, getPublicConfig } from '../lib/demo';
 import { useAuth } from '../context/AuthContext';
 import { api, assetUrl } from '../api/client';
 import { LogoMark } from '../components/brand/Logo';
@@ -15,7 +18,9 @@ import CommandPalette, { openCommandPalette } from '../components/CommandPalette
 
 const NAV = {
   admin: [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/admin', label: 'Today', icon: Sun, end: true },
+    { to: '/admin/overview', label: 'Analytics', icon: LayoutDashboard },
+    { to: '/admin/join-qr', label: 'Join QR', icon: QrCode },
     { group: 'Property' },
     { to: '/admin/rooms', label: 'Rooms', icon: DoorOpen },
     { to: '/admin/occupancy', label: 'Occupancy', icon: BedDouble },
@@ -147,7 +152,55 @@ function NotificationBell() {
   );
 }
 
-const ROLE_LABEL = { admin: 'Admin', tenant: 'Resident', staff: 'Staff' };
+const ROLE_LABEL = { admin: 'Owner', tenant: 'Resident', staff: 'Staff' };
+
+/* Kirayanama Simple mode — the owner's whole month fits in these 6 screens
+   (+ a few "also useful" ones). "All features" reveals the full Kirayanama set. */
+const SIMPLE_ADMIN = [
+  { group: 'nav.group.daily' },
+  { to: '/admin', k: 'nav.today', icon: Sun, end: true, tab: true },
+  { to: '/admin/occupancy', k: 'nav.beds', short: 'nav.bedsShort', icon: BedDouble, tab: true },
+  { to: '/admin/tenants', k: 'nav.tenants', icon: Users, tab: true },
+  { to: '/admin/rents', k: 'nav.rent', icon: Banknote, tab: true },
+  { to: '/admin/expenses', k: 'nav.expenses', icon: Wallet },
+  { to: '/admin/settings', k: 'nav.settings', icon: SettingsIcon },
+  { group: 'nav.group.extra' },
+  { to: '/admin/complaints', k: 'nav.complaints', icon: Wrench },
+  { to: '/admin/settlements', k: 'nav.settlements', icon: HandCoins },
+  { to: '/admin/food-menu', k: 'nav.food', icon: UtensilsCrossed },
+  { to: '/admin/notices', k: 'nav.notices', icon: Megaphone },
+  { to: '/admin/join-qr', k: 'nav.joinqr', icon: QrCode },
+];
+const TENANT_TABS = [
+  { to: '/tenant', k: 'tnav.home', icon: Home, end: true },
+  { to: '/tenant/rent', k: 'tnav.rent', icon: Banknote },
+  { to: '/tenant/complaints', k: 'tnav.complaints', icon: Wrench },
+  { to: '/tenant/food-menu', k: 'tnav.food', icon: UtensilsCrossed },
+];
+const ADV_KEY = 'kirayanama-advanced';
+
+/** Phone bottom tab bar — big thumb targets, the 4 most-used screens + More. */
+function TabBar({ items, onMore, moreLabel }) {
+  return (
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] dark:bg-sidebar/95 dark:border-white/10" aria-label="Main">
+      <div className="grid grid-cols-5">
+        {items.map(({ to, label, icon: Icon, end }) => (
+          <NavLink key={to} to={to} end={end}
+            className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold transition-colors ${isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-500 dark:text-slate-400'}`}>
+            {({ isActive }) => (<>
+              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-brand-50 dark:bg-white/10' : ''}`}><Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 2.4 : 2} /></span>
+              <span className="truncate max-w-[72px]">{label}</span>
+            </>)}
+          </NavLink>
+        ))}
+        <button onClick={onMore} className="flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="flex h-7 w-12 items-center justify-center rounded-full"><MoreHorizontal className="h-[19px] w-[19px]" /></span>
+          {moreLabel}
+        </button>
+      </div>
+    </nav>
+  );
+}
 
 function NavItem({ item, onPick }) {
   const { to, label, icon: Icon, end } = item;
@@ -157,17 +210,17 @@ function NavItem({ item, onPick }) {
       end={end}
       onClick={onPick}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-150 ${
+        `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-all duration-150 ${
           isActive
-            ? 'bg-white/[0.07] text-white ring-1 ring-inset ring-white/[0.06]'
-            : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'
+            ? 'bg-brand-50 text-brand-700 dark:bg-white/[0.07] dark:text-white'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100'
         }`
       }
     >
       {({ isActive }) => (
         <>
-          {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-4.5 w-[3px] rounded-r-full bg-brand-500 shadow-[0_0_10px_rgba(249,115,22,0.6)]" />}
-          <Icon className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-brand-400' : 'text-zinc-500 group-hover:text-zinc-300'}`} strokeWidth={2.1} />
+          {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-brand-600" />}
+          <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-400 group-hover:text-slate-600 dark:text-zinc-500'}`} strokeWidth={2.1} />
           {label}
         </>
       )}
@@ -216,7 +269,19 @@ export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
   const menuRef = useRef(null);
-  const nav = NAV[user?.role] || [];
+  const { t } = useLang();
+  const [advanced, setAdvanced] = useState(() => { try { return localStorage.getItem(ADV_KEY) === '1'; } catch { return false; } });
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { getPublicConfig().then((c) => setDemo(!!c.demo)); }, []);
+  const toggleAdvanced = () => setAdvanced((a) => { const n = !a; try { localStorage.setItem(ADV_KEY, n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  const simple = user?.role === 'admin' && !advanced;
+  const nav = simple
+    ? SIMPLE_ADMIN.map((n) => (n.group ? { group: t(n.group) } : { ...n, label: t(n.k) }))
+    : (NAV[user?.role] || []);
+  const tabs = user?.role === 'admin'
+    ? SIMPLE_ADMIN.filter((n) => n.tab).map((n) => ({ ...n, label: t(n.short || n.k) }))
+    : user?.role === 'tenant' ? TENANT_TABS.map((n) => ({ ...n, label: t(n.k) })) : null;
+  const pgName = pgDisplayName();
 
   useEffect(() => {
     const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setUserMenu(false); };
@@ -233,20 +298,20 @@ export default function DashboardLayout() {
       {sidebarOpen && <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar — clean light SaaS rail; deep surface in dark mode */}
-      <aside className={`fixed lg:sticky top-0 h-screen w-64 bg-gradient-to-b from-[#1a1a1d] via-[#161618] to-[#121214] border-r border-white/[0.06] z-40 flex flex-col transition-transform duration-200 dark:bg-sidebar ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+      <aside className={`fixed lg:sticky top-0 h-screen w-[264px] bg-white border-r border-slate-200/80 z-40 flex flex-col transition-transform duration-200 dark:bg-sidebar dark:border-white/[0.06] ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
         {/* Brand */}
         <div className="h-16 flex items-center gap-3 px-5">
-          <LogoMark size={40} className="drop-shadow-[0_6px_16px_rgba(49,46,129,0.35)]" />
+          <LogoMark size={38} />
           <div className="min-w-0">
-            <p className="font-extrabold text-white leading-tight tracking-tight text-[17px]">Quarters</p>
-            <p className="text-[10px] text-brand-500 font-semibold uppercase tracking-[0.18em]">{ROLE_LABEL[user?.role] || 'Portal'}</p>
+            <p className="font-extrabold text-slate-900 leading-tight tracking-tight text-[16.5px] dark:text-white">Kirayanama</p>
+            <p className="text-[11px] text-slate-500 font-medium truncate max-w-[150px] dark:text-zinc-400" title={pgName}>{pgName}</p>
           </div>
-          <button className="ml-auto lg:hidden text-zinc-500 hover:text-white" onClick={() => setSidebarOpen(false)} aria-label="Close menu"><X className="w-5 h-5" /></button>
+          <button className="ml-auto lg:hidden text-slate-400 hover:text-slate-700" onClick={() => setSidebarOpen(false)} aria-label="Close menu"><X className="w-5 h-5" /></button>
         </div>
 
         <nav className="flex-1 overflow-y-auto scrollbar-thin px-3 pt-2 pb-4 space-y-0.5">
           {nav.map((item) => (item.group ? (
-            <p key={item.group} className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600 select-none">
+            <p key={item.group} className="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 select-none dark:text-zinc-600">
               {item.group}
             </p>
           ) : (
@@ -254,17 +319,24 @@ export default function DashboardLayout() {
           )))}
         </nav>
 
-        <div className="p-3 border-t border-white/[0.06]">
+        {user?.role === 'admin' && (
+          <div className="px-3 pb-2">
+            <button onClick={toggleAdvanced} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 border border-dashed border-slate-300 hover:border-brand-400 hover:text-brand-700 transition-colors dark:text-zinc-300 dark:border-white/15">
+              <SlidersHorizontal className="w-4 h-4" /> {advanced ? t('nav.simple') : t('nav.advanced')}
+            </button>
+          </div>
+        )}
+        <div className="p-3 border-t border-slate-200/80 dark:border-white/[0.06]">
           <div className="flex items-center gap-3 px-2 py-2 mb-1">
             {user?.profileImage
               ? <img src={assetUrl(user.profileImage)} alt={user?.name || ''} className="w-9 h-9 rounded-full object-cover shrink-0" />
-              : <div className="w-9 h-9 rounded-full bg-zinc-700 ring-1 ring-brand-500/60 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials}</div>}
+              : <div className="w-9 h-9 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials}</div>}
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-zinc-100 truncate">{user?.name}</p>
-              <p className="text-[11px] text-zinc-500 truncate">{user?.email}</p>
+              <p className="text-sm font-semibold text-slate-800 truncate dark:text-zinc-100">{user?.name}</p>
+              <p className="text-[11px] text-slate-500 truncate">{ROLE_LABEL[user?.role]}</p>
             </div>
           </div>
-          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium text-zinc-400 hover:bg-rose-500/15 hover:text-rose-300 transition-colors">
+          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors dark:text-zinc-400 dark:hover:bg-rose-500/15">
             <LogOut className="w-[18px] h-[18px]" /> Log out
           </button>
         </div>
@@ -272,7 +344,7 @@ export default function DashboardLayout() {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-[#f5f5f4]/85 backdrop-blur border-b border-zinc-200/80 flex items-center gap-3 px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
+        <header className="h-16 bg-[#f7f6f2]/90 backdrop-blur border-b border-slate-200/80 flex items-center gap-3 px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
           <button className="lg:hidden text-slate-500 hover:text-slate-800 dark:text-slate-300" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu className="w-6 h-6" /></button>
           {/* Command palette trigger */}
           <button
@@ -284,8 +356,10 @@ export default function DashboardLayout() {
             <span className="hidden sm:inline">Search…</span>
             <kbd className="hidden sm:inline rounded-md bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:bg-white/10">⌘K</kbd>
           </button>
+          {demo && <span className="hidden sm:inline-flex items-center rounded-full bg-gold-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-gold-600">Demo</span>}
           <div className="ml-auto flex items-center gap-1.5">
-            <ThemeToggle />
+            <LangToggle />
+            <span className="hidden md:inline-flex"><ThemeToggle /></span>
             <NotificationBell />
             <div className="w-px h-6 bg-ink-200 mx-1 dark:bg-white/10" />
             <div className="relative" ref={menuRef}>
@@ -315,7 +389,7 @@ export default function DashboardLayout() {
 
         <SubscriptionBanner />
 
-        <main className="flex-1 w-full p-4 lg:px-10 lg:py-8 2xl:px-14">
+        <main className={`flex-1 w-full p-4 lg:px-10 lg:py-8 2xl:px-14 ${tabs ? 'has-tabbar' : ''}`}>
           {/* Suspense lives INSIDE the layout so a lazy route chunk only swaps
               the content area — the sidebar/topbar never flash. AnimatePresence
               sequences the outgoing → incoming page for a smooth, flicker-free feel. */}
@@ -340,6 +414,7 @@ export default function DashboardLayout() {
           </Suspense>
         </main>
       </div>
+      {tabs && <TabBar items={tabs} onMore={() => setSidebarOpen(true)} moreLabel={t('nav.more')} />}
     </div>
   );
 }

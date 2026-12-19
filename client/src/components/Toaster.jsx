@@ -2,7 +2,7 @@ import { Toaster as HotToaster } from 'react-hot-toast';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 /**
- * Quarters toaster — themed wrapper over react-hot-toast.
+ * Kirayanama toaster — themed wrapper over react-hot-toast.
  *  • Dark-mode aware: the card surface flips via CSS vars (--toast-*), the
  *    status icons via Tailwind dark: variants. No JS theme watching needed.
  *  • Soft elevated card matching the app's Card + shadow-pop language.

@@ -4,10 +4,10 @@ export default function Privacy() {
   return (
     <LegalShell title="Privacy Policy" updated="July 2026">
       <p>
-        This policy explains what personal data Quarters collects, why, and the rights you have over it
+        This policy explains what personal data Kirayanama collects, why, and the rights you have over it
         — including under India’s Digital Personal Data Protection (DPDP) Act, 2023. For your
         organization’s residents and staff, the PG operator (the admin) is the data fiduciary and
-        Quarters is the data processor acting on their instructions.
+        Kirayanama is the data processor acting on their instructions.
       </p>
 
       <LegalSection n="1" title="What we collect">
@@ -58,7 +58,7 @@ export default function Privacy() {
       <LegalSection n="6" title="Contact">
         <p>
           For any privacy question or to exercise a right, email{' '}
-          <a href="mailto:hello@quarters.app" className="font-medium text-brand-600 hover:underline">hello@quarters.app</a>.
+          <a href="mailto:hello@kirayanama.in" className="font-medium text-brand-600 hover:underline">hello@kirayanama.in</a>.
           We respond within the timelines the DPDP Act requires.
         </p>
       </LegalSection>

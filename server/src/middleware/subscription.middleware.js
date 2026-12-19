@@ -51,7 +51,7 @@ export async function assertWritable(orgId) {
   const org = await loadOrg(orgId);
   if (!org || !org.isActive) throw new ApiError(403, 'This organization is deactivated');
   if (subscriptionState(org) === 'expired') {
-    throw new ApiError(402, 'Your Quarters subscription has ended — choose a plan in Billing to continue');
+    throw new ApiError(402, 'Your Kirayanama subscription has ended — choose a plan in Billing to continue');
   }
 }
 

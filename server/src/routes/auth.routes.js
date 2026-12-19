@@ -18,6 +18,7 @@ router.post('/register', validate(registerSchema), ctrl.register);
 router.post('/login', validate(loginSchema), ctrl.login);
 router.post('/login/mfa', ctrl.loginMfa);
 router.post('/refresh', ctrl.refresh);
+router.post('/demo', ctrl.demoLogin);
 router.post('/logout', ctrl.logout);
 router.post('/forgot-password', validate(forgotPasswordSchema), ctrl.forgotPassword);
 router.post('/reset-password', validate(resetPasswordSchema), ctrl.resetPassword);

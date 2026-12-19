@@ -25,9 +25,9 @@ export const gridProps = { strokeDasharray: '3 3', stroke: 'var(--chart-grid)', 
  * Sparkbars — the KPI mini bar-chart (the MSBC-dashboard signature). Pure CSS
  * bars, no recharts weight. Normalizes `data` to the tallest value; recent bars
  * render at full opacity, earlier ones fade back so the row reads as a trend.
- * Pass an explicit `color` (a real CSS color, e.g. '#f97316'); it drives both.
+ * Pass an explicit `color` (a real CSS color, e.g. '#1d4e89'); it drives both.
  */
-export function Sparkbars({ data = [], color = '#f97316', bars = 22, className = '' }) {
+export function Sparkbars({ data = [], color = '#1d4e89', bars = 22, className = '' }) {
   // Right-align to `bars` slots; pad short series with leading zeros.
   const series = data.length >= bars ? data.slice(-bars) : [...Array(bars - data.length).fill(0), ...data];
   const max = Math.max(1, ...series);

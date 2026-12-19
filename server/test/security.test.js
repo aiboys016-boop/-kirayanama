@@ -33,7 +33,7 @@ afterAll(async () => {
 
 describe('brute-force account lockout', () => {
   it('locks the account (423) after repeated bad passwords, then blocks even the right one', async () => {
-    const email = 'tenant@quarters.app';
+    const email = 'tenant@kirayanama.in';
     let last;
     for (let i = 0; i < 5; i++) {
       last = await login({ email, password: 'wrong-pass' });
@@ -100,7 +100,7 @@ describe('two-factor auth (TOTP)', () => {
 
 describe('audit log', () => {
   it('records sensitive actions and is admin-only', async () => {
-    const adminT = await token({ email: 'admin@quarters.app', password: 'Admin@123' });
+    const adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
     // generate an auditable action
     await request(app).get('/api/auth/export-data').set(auth(adminT));
 
@@ -109,12 +109,12 @@ describe('audit log', () => {
     expect(res.body.data.logs.length).toBeGreaterThan(0);
     expect(res.body.data.logs.some((l) => l.action === 'data_exported')).toBe(true);
 
-    const staffT = await token({ email: 'staff@quarters.app', password: 'Staff@123' });
+    const staffT = await token({ email: 'staff@kirayanama.in', password: 'Staff@123' });
     expect((await request(app).get('/api/audit-logs').set(auth(staffT))).status).toBe(403);
   });
 
   it('login failures and successes are recorded', async () => {
-    const adminT = await token({ email: 'admin@quarters.app', password: 'Admin@123' });
+    const adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
     const res = await request(app).get('/api/audit-logs?action=login').set(auth(adminT));
     expect(res.status).toBe(200);
     expect(res.body.data.logs.every((l) => l.action === 'login')).toBe(true);

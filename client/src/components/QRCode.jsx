@@ -17,7 +17,7 @@ export default function QRCode({ value, size = 176, caption, download, className
     if (!canvas) return;
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
-    a.download = `${download || 'quarters-qr'}.png`;
+    a.download = `${download || 'kirayanama-qr'}.png`;
     a.click();
   };
 

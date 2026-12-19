@@ -95,12 +95,14 @@ export async function sendSms({ to, text }) {
 
 /** Plain-text message bodies (WhatsApp/SMS don't render HTML). Keep them short. */
 export const messageTemplates = {
-  rentReminder: (name, monthLabel, amount, dueDate, payUrl) =>
-    `Hi ${name}, your ${monthLabel} rent of ₹${Number(amount || 0).toLocaleString('en-IN')} is due${dueDate ? ` by ${dueDate}` : ''}.`
-    + `${payUrl ? ` Pay here: ${payUrl}` : ' Please pay on time to avoid late fees.'}`
-    + ` — Quarters`,
-  paymentReceived: (name, monthLabel, amount) =>
-    `Hi ${name}, we've received your ₹${Number(amount || 0).toLocaleString('en-IN')} rent for ${monthLabel}. Thank you! — Quarters`,
-  welcome: (name) =>
-    `Welcome to Quarters, ${name}! Your resident account is ready. You can pay rent, raise complaints and pre-register visitors from your dashboard.`,
+  // Kirayanama: short Hinglish messages — owners in Haldwani send these on WhatsApp.
+  rentReminder: (name, monthLabel, amount, dueDate, payUrl, pgName = '') =>
+    `Namaste ${name} 🙏\n${pgName ? `${pgName}: ` : ''}${monthLabel} ka kiraya ₹${Number(amount || 0).toLocaleString('en-IN')} baaki hai${dueDate ? ` (last date ${dueDate})` : ''}.`
+    + `${payUrl ? `\nUPI se pay karein (GPay/PhonePe/Paytm): ${payUrl}` : '\nKripya samay par jama karein.'}`
+    + `\nDhanyavaad.`,
+  paymentReceived: (name, monthLabel, amount, receiptUrl = '', pgName = '') =>
+    `Namaste ${name}, ${monthLabel} ka ₹${Number(amount || 0).toLocaleString('en-IN')} kiraya mil gaya ✅ Dhanyavaad!`
+    + `${receiptUrl ? `\nReceipt: ${receiptUrl}` : ''}${pgName ? `\n— ${pgName}` : ''}`,
+  welcome: (name, pgName = 'our PG') =>
+    `Namaste ${name}, ${pgName} mein swagat hai! 🏠 Kiraya, receipt, complaint aur khane ka menu — sab aapke phone pe milega.`,
 };

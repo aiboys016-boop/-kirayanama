@@ -3,7 +3,7 @@ import { putFile } from './storage.service.js';
 
 // Business identity printed on the document (configurable per deployment).
 const BUSINESS = {
-  name: process.env.BUSINESS_NAME || 'Quarters',
+  name: process.env.BUSINESS_NAME || 'Kirayanama',
   address: process.env.BUSINESS_ADDRESS || '',
   gstin: process.env.BUSINESS_GSTIN || '',
 };

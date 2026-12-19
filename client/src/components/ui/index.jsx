@@ -1,5 +1,5 @@
 /**
- * Quarters UI kit — small, composable building blocks shared by every page.
+ * Kirayanama UI kit — small, composable building blocks shared by every page.
  * Production-grade: layered shadows, focus rings, subtle motion, slate palette.
  */
 import { useEffect, useState, useMemo, useRef, Children, forwardRef } from 'react';
@@ -484,7 +484,7 @@ export function StatCard({ icon: Icon, label, value, sub, accent = false, tone =
         </div>
         <p className="mt-2.5 text-[28px] leading-none font-bold tracking-tight tabular-nums truncate">{value}</p>
         {sub && <p className="mt-2 text-xs font-medium text-brand-300/90">{sub}</p>}
-        {series && <Sparkbars data={series} color={spark || '#fb923c'} className="mt-3.5 opacity-90" />}
+        {series && <Sparkbars data={series} color={spark || '#4f86bf'} className="mt-3.5 opacity-90" />}
       </motion.div>
     );
   }

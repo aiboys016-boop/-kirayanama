@@ -4,7 +4,7 @@ export default function Terms() {
   return (
     <LegalShell title="Terms of Service" updated="July 2026">
       <p>
-        These terms govern your use of Quarters (“the Service”), a property-management platform
+        These terms govern your use of Kirayanama (“the Service”), a property-management platform
         for PGs, hostels and co-living operators. By creating an account you agree to them. If you
         are accepting on behalf of a business, you confirm you are authorised to bind it.
       </p>
@@ -54,7 +54,7 @@ export default function Terms() {
 
       <LegalSection n="6" title="Liability">
         <p>
-          The Service is provided “as is”. To the maximum extent permitted by law, Quarters is not
+          The Service is provided “as is”. To the maximum extent permitted by law, Kirayanama is not
           liable for indirect or consequential losses, and our total liability is limited to the fees
           you paid in the previous 12 months. Nothing here excludes liability that cannot be excluded
           by law.
@@ -72,7 +72,7 @@ export default function Terms() {
       <LegalSection n="8" title="Contact">
         <p>
           Questions about these terms? Email{' '}
-          <a href="mailto:hello@quarters.app" className="font-medium text-brand-600 hover:underline">hello@quarters.app</a>.
+          <a href="mailto:hello@kirayanama.in" className="font-medium text-brand-600 hover:underline">hello@kirayanama.in</a>.
         </p>
       </LegalSection>
     </LegalShell>
