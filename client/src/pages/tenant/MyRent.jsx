@@ -291,7 +291,7 @@ export default function MyRent() {
       {/* ── Due alert / all-clear ─────────────────────────────────────── */}
       {!loading && (due.length > 0 ? (
         <div className="relative overflow-hidden rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-sun-50 p-6 shadow-card">
-          <div className="pointer-events-none absolute -top-10 -right-6 w-52 h-52 rounded-full bg-sun-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -top-10 -right-6 w-52 h-52 rounded-full kt-glow [--glow:var(--color-sun-400)] opacity-[0.30]" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sun-400 to-amber-500 text-white flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(245,158,11,0.6)]">
@@ -316,7 +316,7 @@ export default function MyRent() {
         </div>
       ) : rents.length > 0 ? (
         <div className="relative overflow-hidden rounded-3xl border border-brand-200/70 bg-gradient-to-br from-brand-50 to-amber-50/50 p-6 shadow-card dark:border-white/10 dark:from-brand-500/10 dark:to-white/[0.02]">
-          <div className="pointer-events-none absolute -top-10 -right-6 w-52 h-52 rounded-full bg-brand-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -top-10 -right-6 w-52 h-52 rounded-full kt-glow [--glow:var(--color-brand-400)] opacity-[0.30]" />
           <div className="relative flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(36,48,71,0.6)]">
               <CheckCircle2 className="w-6 h-6" />

@@ -25,7 +25,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className = 
   const sizes = { sm: 'h-8 px-3 text-xs', md: 'h-10 px-4 text-sm', lg: 'h-11 px-6 text-[15px]' };
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 outline-none focus-visible:ring-4 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 ${btnVariants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition duration-150 outline-none focus-visible:ring-4 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 ${btnVariants[variant]} ${sizes[size]} ${className}`}
       disabled={loading || rest.disabled}
       {...rest}
     >
@@ -52,7 +52,7 @@ export function Field({ label, error, required, children, hint, className = '' }
 }
 
 export const inputCls = (error) =>
-  `w-full h-10 px-3.5 rounded-xl border text-sm bg-white text-slate-900 placeholder:text-slate-400 transition-all outline-none focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 dark:bg-surface2 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-brand-400 ${
+  `w-full h-10 px-3.5 rounded-xl border text-sm bg-white text-slate-900 placeholder:text-slate-400 transition outline-none focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 dark:bg-surface2 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-brand-400 ${
     error ? 'border-red-400 focus:ring-red-500/10 focus:border-red-500' : 'border-slate-300 hover:border-slate-400 dark:border-white/10 dark:hover:border-white/20'
   }`;
 
@@ -179,7 +179,7 @@ export function Textarea({ error, className = '', rows = 3, ...rest }) {
   return (
     <textarea
       rows={rows}
-      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 placeholder:text-slate-400 transition-all outline-none focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 dark:bg-surface2 dark:text-slate-100 dark:placeholder:text-slate-500 ${
+      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white text-slate-900 placeholder:text-slate-400 transition outline-none focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 dark:bg-surface2 dark:text-slate-100 dark:placeholder:text-slate-500 ${
         error ? 'border-red-400' : 'border-slate-300 hover:border-slate-400 dark:border-white/10 dark:hover:border-white/20'
       } ${className}`}
       {...rest}
@@ -258,7 +258,7 @@ export function Modal({ open, onClose, title, children, wide }) {
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <motion.div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/60"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -275,7 +275,7 @@ export function Modal({ open, onClose, title, children, wide }) {
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur rounded-t-3xl z-10 dark:border-white/10 dark:bg-surface/95">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white rounded-t-3xl z-10 dark:border-white/10 dark:bg-surface">
               <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
               <button onClick={onClose} className="w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:hover:text-white dark:hover:bg-white/10" aria-label="Close">
                 <X className="w-5 h-5" />
@@ -329,7 +329,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer }) {
       {open && (
         <div className="fixed inset-0 z-50">
           <motion.div
-            className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/55"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -620,7 +620,7 @@ export function ProgressBar({ value = 0, max = 100, tone = 'brand', className = 
   const tones = { brand: 'bg-brand-500', green: 'bg-emerald-500', amber: 'bg-amber-500', red: 'bg-red-500', slate: 'bg-slate-400', blue: 'bg-blue-500' };
   return (
     <div className={`h-1.5 w-full rounded-full bg-slate-100 overflow-hidden dark:bg-white/10 ${className}`}>
-      <div className={`h-full rounded-full transition-all duration-500 ${tones[tone] || tones.brand}`} style={{ width: `${pct}%` }} />
+      <div className={`h-full rounded-full transition duration-500 ${tones[tone] || tones.brand}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }

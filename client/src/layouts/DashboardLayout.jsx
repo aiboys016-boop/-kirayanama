@@ -193,7 +193,7 @@ const ADV_KEY = 'kirayanama-advanced';
 /** Phone bottom tab bar — big thumb targets, the 4 most-used screens + More. */
 function TabBar({ items, onMore, moreLabel }) {
   return (
-    <nav className="select-none lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] dark:bg-sidebar/95 dark:border-white/10" aria-label="Main">
+    <nav className="select-none lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:bg-sidebar dark:border-white/10" aria-label="Main">
       <div className="grid grid-cols-5">
         {items.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}
@@ -350,7 +350,7 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen flex">
       <CommandPalette nav={nav.filter((n) => !n.group)} role={user?.role} />
-      {sidebarOpen && <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && <div className="fixed inset-0 bg-slate-900/40 z-30 animate-[kt-fade_.2s_ease-out] lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar — clean light SaaS rail; deep surface in dark mode */}
       <aside className={`fixed lg:sticky top-0 h-screen w-[264px] bg-white border-r border-slate-200/80 z-40 flex flex-col transition-transform duration-200 dark:bg-sidebar dark:border-white/[0.06] ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
@@ -399,7 +399,7 @@ export default function DashboardLayout() {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="select-none h-16 bg-[#f7f6f2]/90 backdrop-blur border-b border-slate-200/80 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
+        <header className="select-none h-16 bg-[#f7f6f2] border-b border-slate-200/80 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar dark:border-white/10">
           <button className="lg:hidden text-slate-500 hover:text-slate-800 dark:text-slate-300" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu className="w-6 h-6" /></button>
           {/* Command palette trigger */}
           <button
@@ -464,8 +464,8 @@ export default function DashboardLayout() {
                 to animate out, so tapping a tab feels instant. */}
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
               <Outlet />

@@ -77,7 +77,7 @@ export function StoryBars({ index, onPick, className = '' }) {
           className="group relative h-1 flex-1 overflow-hidden rounded-full bg-white/30">
           <span
             key={k === index ? `on-${index}` : 'off'}
-            className={`absolute inset-y-0 left-0 rounded-full bg-white ${k < index ? 'w-full' : k === index ? 'kt-story-bar' : 'w-0'}`}
+            className={`absolute inset-0 origin-left rounded-full bg-white ${k < index ? '' : k === index ? 'kt-story-bar' : 'kt-bar-off'}`}
             style={k === index ? { animationDuration: `${SLIDE_MS}ms` } : undefined}
           />
         </button>
@@ -91,7 +91,7 @@ export function StoryCard({ index, className = '' }) {
   const s = STORY[index];
   const Icon = s.icon;
   return (
-    <div className={`rounded-2xl bg-white/95 p-3.5 shadow-[0_18px_40px_-16px_rgba(11,16,24,0.5)] backdrop-blur ${className}`}>
+    <div className={`rounded-2xl bg-white p-3.5 shadow-[0_18px_40px_-16px_rgba(11,16,24,0.5)] ${className}`}>
       <div key={index} className="kt-story-card flex items-start gap-2.5">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${s.tone}`}>
           <Icon className="h-5 w-5" />

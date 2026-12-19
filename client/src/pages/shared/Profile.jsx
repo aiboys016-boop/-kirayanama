@@ -165,7 +165,7 @@ export default function Profile() {
 
       {/* ── Identity header ─────────────────────────────────────── */}
       <div className="surface-hero relative overflow-hidden rounded-2xl p-6 text-white shadow-hero sm:p-7">
-        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full kt-glow [--glow:#fff] opacity-20" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
           <div className="relative shrink-0">
             <Avatar name={me?.name} src={assetUrl(me?.profileImage)} size="lg" className="h-20 w-20 text-xl ring-2 ring-white/25 shadow-[0_8px_22px_-6px_rgba(0,0,0,0.5)]" />
@@ -199,7 +199,7 @@ export default function Profile() {
           <div className="w-full sm:w-44">
             <div className="flex items-center justify-between text-xs text-white/70"><span>Profile complete</span><span className="font-bold text-white">{completeness}%</span></div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-white transition-all" style={{ width: `${completeness}%` }} />
+              <div className="h-full rounded-full bg-white transition" style={{ width: `${completeness}%` }} />
             </div>
             {completeness < 100 && <p className="mt-1.5 text-[11px] text-white/55">Add a photo & contacts to complete it.</p>}
           </div>

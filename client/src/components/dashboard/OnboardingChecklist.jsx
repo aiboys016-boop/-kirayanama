@@ -41,7 +41,7 @@ export default function OnboardingChecklist() {
       </div>
 
       <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-brand-100 dark:bg-white/10">
-        <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${data.percent}%` }} />
+        <div className="h-full rounded-full bg-brand-600 transition duration-700" style={{ width: `${data.percent}%` }} />
       </div>
 
       <ul className="mt-5 grid gap-2 sm:grid-cols-2">

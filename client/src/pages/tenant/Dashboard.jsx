@@ -117,7 +117,7 @@ export default function TenantDashboard() {
     <div className="space-y-6">
       {/* ── Hero — soft warm card (light, ember-tinted) ──────────── */}
       <div className="relative overflow-hidden rounded-3xl border border-brand-200/70 bg-gradient-to-br from-brand-50 to-amber-50/50 shadow-card dark:border-white/10 dark:from-brand-500/10 dark:to-white/[0.02]">
-        <div className="pointer-events-none absolute -top-12 -right-10 h-64 w-64 rounded-full bg-brand-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -top-12 -right-10 h-64 w-64 rounded-full kt-glow [--glow:var(--color-brand-400)] opacity-[0.30]" />
         <div className="relative flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
           <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-600/80 dark:text-brand-300/80">{greeting()}</p>
@@ -166,12 +166,12 @@ export default function TenantDashboard() {
       {/* ── Quick actions ────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {QUICK.map((q) => (
-          <Link key={q.to} to={q.to} className="group flex items-center gap-3 rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white dark:bg-surface p-4 shadow-card hover:shadow-soft hover:-translate-y-0.5 transition-all duration-200">
+          <Link key={q.to} to={q.to} className="group flex items-center gap-3 rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white dark:bg-surface p-4 shadow-card hover:shadow-soft hover:-translate-y-0.5 transition duration-200">
             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${q.tone} text-white flex items-center justify-center shrink-0`}>
               <q.icon className="w-5 h-5" />
             </div>
             <span className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex-1">{q.label}</span>
-            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition" />
           </Link>
         ))}
       </div>

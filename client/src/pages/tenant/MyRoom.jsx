@@ -64,7 +64,7 @@ export default function MyRoom() {
 
       {/* ── Room hero — soft warm card (light, ember-tinted) ──────── */}
       <div className="relative overflow-hidden rounded-3xl border border-brand-200/70 bg-gradient-to-br from-brand-50 to-amber-50/50 shadow-card dark:border-white/10 dark:from-brand-500/10 dark:to-white/[0.02]">
-        <div className="pointer-events-none absolute -top-12 -right-6 h-56 w-56 rounded-full bg-brand-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -top-12 -right-6 h-56 w-56 rounded-full kt-glow [--glow:var(--color-brand-400)] opacity-[0.30]" />
         <div className="relative flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(29,78,137,0.55)]">

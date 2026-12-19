@@ -15,14 +15,17 @@ import { NAV, HERO, FACTS, PAIN, STEPS, SHOWCASE, PRICE, FAQ, CTA, FOOT } from '
 
 /* One easing curve for the whole site — quick start, soft landing. */
 const EASE = [0.22, 1, 0.36, 1];
+// Scroll reveals fade opacity only: framer runs opacity on the GPU (WAAPI), so scrolling
+// never waits on JavaScript. The hero keeps its one-time rise (heroItem) on load.
 const reveal = {
-  initial: { opacity: 0, y: 16 },
-  whileInView: { opacity: 1, y: 0 },
+  initial: { opacity: 0 },
+  whileInView: { opacity: 1 },
   viewport: { once: true, margin: '-60px' },
   transition: { duration: 0.5, ease: EASE },
 };
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } };
-const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } };
+const item = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.5, ease: EASE } } };
+const heroItem = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } };
 const inView = { initial: 'hidden', whileInView: 'show', viewport: { once: true, margin: '-60px' } };
 
 const FACT_ICONS = [Wallet, Timer, Smartphone, Languages];
@@ -50,7 +53,7 @@ function Heading({ kicker, title, sub, center }) {
 }
 function PrimaryBtn({ to, children, className = '' }) {
   return (
-    <Link to={to} className={`group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(29,78,137,0.8)] transition-all duration-200 hover:-translate-y-px hover:bg-brand-700 active:translate-y-0 ${className}`}>
+    <Link to={to} className={`group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(29,78,137,0.8)] transition duration-200 hover:-translate-y-px hover:bg-brand-700 active:translate-y-0 ${className}`}>
       {children} <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
     </Link>
   );
@@ -67,15 +70,13 @@ function SecondaryBtn({ to, children, className = '' }) {
 function PhoneShot({ src, alt, className = '', float = false, eager = false }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div
-      animate={float && !reduce ? { y: [0, -6, 0] } : undefined}
-      transition={float ? { duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 } : undefined}
-      className={`rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)] ${className}`}
+    <div
+      className={`rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)] ${float && !reduce ? 'kt-float' : ''} ${className}`}
     >
       <div className="relative overflow-hidden rounded-[1.9rem] bg-white">
-        <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} className="block aspect-[390/780] w-full object-cover object-top" />
+        <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} className="block aspect-[390/780] w-full object-cover object-top" />
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -156,7 +157,7 @@ function VideoModal({ open, onClose, L }) {
     <AnimatePresence>
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4" onClick={onClose}
           role="dialog" aria-modal="true" aria-label={L(HERO.video)}>
           <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}
             className="relative flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
@@ -386,10 +387,12 @@ export default function Landing() {
   }, []);
   // Phone-only sticky CTA once the hero buttons scroll away.
   useEffect(() => {
-    const on = () => setShowBar(window.scrollY > 640);
-    on();
+    let raf = 0; let last = null;
+    const check = () => { raf = 0; const v = window.scrollY > 640; if (v !== last) { last = v; setShowBar(v); } };
+    const on = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
     window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    return () => { window.removeEventListener('scroll', on); cancelAnimationFrame(raf); };
   }, []);
 
   const waLink = wa ? `https://wa.me/${wa.length === 10 ? `91${wa}` : wa}?text=${encodeURIComponent('Namaste, mujhe Kirayanama ke baare mein jaanna hai.')}` : '';
@@ -399,7 +402,7 @@ export default function Landing() {
   return (
     <div className={`min-h-screen bg-white text-slate-900 selection:bg-brand-100 ${hi ? 'kt-hi' : ''}`}>
       {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/[0.97]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5">
             <LogoMark size={32} />
@@ -449,19 +452,19 @@ export default function Landing() {
       <div id="top" className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 to-white">
         <Section className="grid items-center gap-12 pb-14 pt-10 sm:pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pb-20 lg:pt-16">
           <motion.div key={lang} variants={stagger} initial="hidden" animate="show">
-            <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[13px] font-medium text-brand-700">
+            <motion.p variants={heroItem} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[13px] font-medium text-brand-700">
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" /></span>
               {L(HERO.badge)}
             </motion.p>
-            <motion.h1 variants={item} className="mt-5 text-[38px] font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[54px]">
+            <motion.h1 variants={heroItem} className="mt-5 text-[38px] font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[54px]">
               {L(HERO.title1)} <span className="text-brand-600">{L(HERO.title2)}</span>
             </motion.h1>
-            <motion.p variants={item} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">{L(HERO.sub)}</motion.p>
-            <motion.div variants={item} className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <motion.p variants={heroItem} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">{L(HERO.sub)}</motion.p>
+            <motion.div variants={heroItem} className="mt-8 flex flex-col gap-3 sm:flex-row">
               <PrimaryBtn to="/register">{L(HERO.cta)}</PrimaryBtn>
               <SecondaryBtn to="/demo">{L(HERO.demo)}</SecondaryBtn>
             </motion.div>
-            <motion.button variants={item} type="button" onClick={() => setVideo(true)}
+            <motion.button variants={heroItem} type="button" onClick={() => setVideo(true)}
               className="group mt-5 inline-flex items-center gap-3 rounded-full py-1 pr-4 text-left text-[15px] font-semibold text-slate-800">
               <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-600 shadow-[0_6px_16px_-6px_rgba(15,23,42,0.35)] ring-1 ring-slate-200 transition-transform duration-200 group-hover:scale-105">
                 <span className="absolute inset-0 animate-ping rounded-full bg-brand-200/60 [animation-duration:2.4s]" />
@@ -469,7 +472,7 @@ export default function Landing() {
               </span>
               <span>{L(HERO.video)}<span className="block text-xs font-medium text-slate-500">{L(HERO.videoSub)}</span></span>
             </motion.button>
-            <motion.ul variants={item} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
+            <motion.ul variants={heroItem} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
               {HERO.ticks.map((t) => (
                 <li key={t.en} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />{L(t)}</li>
               ))}
@@ -537,7 +540,7 @@ export default function Landing() {
             const Icon = MORE_ICONS[m.k];
             return (
               <motion.div variants={item} key={m.k}
-                className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition-all sm:items-start sm:p-3.5 duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.3)]">
+                className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition sm:items-start sm:p-3.5 duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.3)]">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors sm:h-10 sm:w-10 duration-200 group-hover:bg-brand-600 group-hover:text-white">
                   <Icon className="h-5 w-5" />
                 </span>
@@ -589,7 +592,7 @@ export default function Landing() {
             <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px] lg:mx-0">{L(CTA.title)}</h2>
             <p className="mx-auto mt-3 max-w-md text-brand-100 lg:mx-0">{L(CTA.sub)}</p>
             <div className="mt-8 flex flex-col justify-center gap-3 whitespace-nowrap sm:flex-row sm:flex-wrap lg:justify-start">
-              <Link to="/register" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-700 transition-all duration-200 hover:-translate-y-px hover:bg-brand-50">
+              <Link to="/register" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-700 transition duration-200 hover:-translate-y-px hover:bg-brand-50">
                 {L(NAV.start)} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link to="/demo" className="inline-flex h-12 items-center justify-center rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">{L(CTA.demo)}</Link>
@@ -634,7 +637,7 @@ export default function Landing() {
       <AnimatePresence>
         {showBar && !user && (
           <motion.div initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ duration: 0.3, ease: EASE }}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur md:hidden">
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 md:hidden">
             <div className="grid grid-cols-2 gap-2">
               <Link to="/demo" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">{L(NAV.demo)}</Link>
               <Link to="/register" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-sm font-semibold text-white">{L(NAV.start)} <ArrowRight className="h-4 w-4" /></Link>

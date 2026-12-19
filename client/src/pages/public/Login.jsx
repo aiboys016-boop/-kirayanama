@@ -179,7 +179,7 @@ export default function Login() {
                   try { setBusy(true); setActiveDemo(d.label); const u = await demoLogin(role); navigate(`/${u.role}`); }
                   catch { doLogin(d.email, d.password, d.label); }
                 }}
-                className="group relative flex flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none dark:border-white/10 dark:bg-white/5"
+                className="group relative flex flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition duration-150 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none dark:border-white/10 dark:bg-white/5"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-600 group-hover:text-white dark:bg-brand-500/15 dark:text-brand-200">
                   <d.icon className="h-4 w-4" strokeWidth={2.2} />

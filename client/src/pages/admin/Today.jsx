@@ -95,7 +95,7 @@ function TaskCard({ icon: Icon, title, sub, count, tone = 'blue', action, childr
 
 const rowCls = 'flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3 px-4 py-3.5 sm:px-5 border-b last:border-b-0 border-slate-100 dark:border-white/5';
 const actCls = 'grid grid-cols-2 gap-2 sm:flex sm:shrink-0';
-const btn = 'inline-flex h-10 sm:h-9 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-all active:scale-[0.97] disabled:opacity-50';
+const btn = 'inline-flex h-10 sm:h-9 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition active:scale-[0.97] disabled:opacity-50';
 
 export default function Today() {
   const { t, lang } = useLang();

@@ -209,7 +209,7 @@ export default function AdminDashboard() {
                     <span className={`ml-auto font-semibold tabular-nums ${t.text}`}>{b.pct}%</span>
                   </div>
                   <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${b.pct}%`, background: t.bar }} />
+                    <div className="h-full rounded-full transition duration-700" style={{ width: `${b.pct}%`, background: t.bar }} />
                     {/* target tick at 80% */}
                     <span className="absolute top-0 h-full w-px bg-slate-300/70 dark:bg-white/20" style={{ left: '80%' }} />
                   </div>

@@ -9,7 +9,7 @@ import { LogoMark } from '../../components/brand/Logo';
 export default function LegalShell({ title, updated, children }) {
   return (
     <div className="min-h-screen bg-[#f6f8fa] text-slate-800">
-      <header className="sticky top-0 z-10 border-b border-slate-200/70 bg-[#f6f8fa]/85 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-slate-200/70 bg-[#f6f8fa]">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <Link to="/" className="flex items-center gap-2.5">
             <LogoMark size={30} />

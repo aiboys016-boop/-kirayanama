@@ -19,7 +19,7 @@ const EMPTY = { name: '', phone: '', email: '', budget: '', note: '' };
 
 /* ── Shared field styling (kept local so this page has no auth deps) ── */
 const fieldCls =
-  'w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10';
+  'w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 outline-none transition hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10';
 
 function Label({ children, required }) {
   return (
@@ -73,8 +73,8 @@ export default function Book() {
       {/* ─────────────  NAVY HERO  ───────────── */}
       <div className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex xl:p-14">
         <div className="absolute inset-0 z-0 bg-[radial-gradient(140%_120%_at_0%_0%,#2a64a3_0%,#1d4e89_50%,#10294a_100%)]" />
-        <div className="pointer-events-none absolute -left-28 -top-32 z-0 h-[30rem] w-[30rem] rounded-full bg-slate-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute -right-24 top-1/3 z-0 h-80 w-80 rounded-full bg-amber-300/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-28 -top-32 z-0 h-[30rem] w-[30rem] rounded-full kt-glow [--glow:var(--color-slate-300)] opacity-[0.50]" />
+        <div className="pointer-events-none absolute -right-24 top-1/3 z-0 h-80 w-80 rounded-full kt-glow [--glow:var(--color-amber-300)] opacity-[0.40]" />
         <div
           className="pointer-events-none absolute inset-0 z-0 opacity-[0.06]"
           style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)', backgroundSize: '28px 28px' }}
@@ -209,7 +209,7 @@ export default function Book() {
                   <Label>Message</Label>
                   <textarea
                     rows={3}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10"
                     value={form.note}
                     onChange={set('note')}
                     placeholder="Sharing / single? Move-in date? Anything else we should know?"
@@ -218,7 +218,7 @@ export default function Book() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(36,48,71,0.7)] transition-all hover:-translate-y-0.5 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(36,48,71,0.7)] transition hover:-translate-y-0.5 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                 >
                   {busy ? 'Sending…' : <>Send enquiry <ArrowRight className="h-4 w-4" /></>}
                 </button>
