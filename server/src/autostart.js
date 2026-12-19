@@ -28,6 +28,9 @@ if (onHost) {
   def('JWT_REFRESH_SECRET', derive('refresh'));
   const url = env.RENDER_EXTERNAL_URL || env.PUBLIC_URL || env.APP_URL;
   if (url) { def('PUBLIC_URL', url); def('APP_URL', url); }
+  // Website and API share one address, so CORS is not needed for the app itself.
+  // CLIENT_URL is only used for links in emails; fall back so boot never fails.
+  def('CLIENT_URL', url || `http://localhost:${env.PORT || 5000}`);
   console.log(`🏠 Kirayanama autostart: ${real ? 'REAL database (MONGO_URI)' : 'DEMO mode (in-memory, resets on restart)'}`);
 }
 
