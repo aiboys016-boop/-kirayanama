@@ -64,8 +64,13 @@ app.set('trust proxy', 1);
 // images, inline styles (Tailwind/framer-motion). script-src stays tight (no
 // unsafe-inline) — the main XSS lever. connect-src allows https so a split
 // deploy (SPA on Vercel, API on Render) still reaches its API.
+// ALLOW_EMBED lets the app be shown inside another site's frame (e.g. a live
+// preview window or a demo embedded on your own website). Value: '*' or a
+// space-separated list of origins. Unset = never embeddable (safest).
+const embed = (process.env.ALLOW_EMBED || '').trim();
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  frameguard: embed ? false : { action: 'sameorigin' },
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
@@ -78,7 +83,7 @@ app.use(helmet({
       frameSrc: ["'self'", 'https://checkout.razorpay.com', 'https://api.razorpay.com'],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
-      frameAncestors: ["'none'"],
+      frameAncestors: embed ? embed.split(/\s+/) : ["'none'"],
     },
   },
 }));
