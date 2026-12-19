@@ -5,3 +5,12 @@ client/dist
 **/coverage
 **/*.log
 docs/screens
+
+# Agent tooling (not needed at runtime)
+.agents
+.claude
+.scratch
+AGENTS.md
+CLAUDE.md
+GLOSSARY.md
+skills-lock.json
