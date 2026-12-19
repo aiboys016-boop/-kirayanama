@@ -132,7 +132,7 @@ function HeroPhone({ L }) {
   );
 }
 
-/* 34-second explainer (Hindi), rendered with HyperFrames from the real app screens. */
+/* 49-second explainer (Hindi voiceover), rendered with HyperFrames from the real app screens. */
 function VideoModal({ open, onClose, L }) {
   useEffect(() => {
     if (!open) return undefined;
