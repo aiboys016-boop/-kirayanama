@@ -17,9 +17,9 @@ const schema = z.object({
 });
 
 const DEMO = [
-  { label: 'Owner',  email: 'owner@kirayanama.in',  password: 'Admin@123',  icon: ShieldCheck, tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
-  { label: 'Tenant', email: 'tenant@kirayanama.in', password: 'Tenant@123', icon: User,        tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
-  { label: 'Staff',  email: 'staff@kirayanama.in',  password: 'Staff@123',  icon: Wrench,      tone: 'from-brand-500 to-brand-700', ring: 'ring-brand-200', text: 'text-brand-700', bg: 'hover:bg-brand-50' },
+  { label: 'Owner',  desc: 'Rent & rooms', email: 'owner@kirayanama.in',  password: 'Admin@123',  icon: ShieldCheck },
+  { label: 'Tenant', desc: 'Pay & receipts', email: 'tenant@kirayanama.in', password: 'Tenant@123', icon: User },
+  { label: 'Staff',  desc: 'Daily tasks', email: 'staff@kirayanama.in',  password: 'Staff@123',  icon: Wrench },
 ];
 
 export default function Login() {
@@ -161,9 +161,9 @@ export default function Login() {
 
       {showDemo && <div className="mt-8">
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-          <p className="text-xs font-medium text-slate-500">Or try the demo as</p>
-          <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+          <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
+          <p className="text-xs font-medium text-slate-500">Or open the demo as</p>
+          <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
         </div>
         <div className="grid grid-cols-3 gap-2.5">
           {DEMO.map((d) => {
@@ -179,12 +179,15 @@ export default function Login() {
                   try { setBusy(true); setActiveDemo(d.label); const u = await demoLogin(role); navigate(`/${u.role}`); }
                   catch { doLogin(d.email, d.password, d.label); }
                 }}
-                className={`group relative h-[58px] rounded-xl border border-slate-200 bg-white px-2 flex flex-col items-center justify-center gap-1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-soft hover:border-transparent hover:ring-2 dark:border-white/10 dark:bg-white/5 ${d.ring} ${d.bg} disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none disabled:cursor-not-allowed`}
+                className="group relative flex flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none dark:border-white/10 dark:bg-white/5"
               >
-                <span className={`w-7 h-7 rounded-lg bg-gradient-to-br ${d.tone} flex items-center justify-center text-white shadow-sm`}>
-                  <d.icon className="w-3.5 h-3.5" strokeWidth={2.4} />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-600 group-hover:text-white dark:bg-brand-500/15 dark:text-brand-200">
+                  <d.icon className="h-4 w-4" strokeWidth={2.2} />
                 </span>
-                <span className={`text-[11px] font-semibold ${d.text}`}>{d.label}</span>
+                <span>
+                  <span className="block text-[13px] font-semibold text-slate-900 dark:text-white">{d.label}</span>
+                  <span className="block text-[11px] leading-tight text-slate-500">{d.desc}</span>
+                </span>
                 {isActive && (
                   <span className="absolute inset-0 rounded-xl bg-white/60 flex items-center justify-center">
                     <span className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />

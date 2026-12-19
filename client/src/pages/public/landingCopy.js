@@ -46,6 +46,7 @@ export const PAIN = {
     en: 'Every month a PG owner does the same jobs again and again. Kirayanama does them for you.',
     hi: 'हर महीने PG मालिक वही काम बार-बार करते हैं। Kirayanama ये काम आपके लिए करता है।',
   },
+  photo: { en: 'Room 204 · 2 beds · both filled', hi: 'कमरा 204 · 2 बेड · दोनों भरे' },
   before: { en: 'Today, with a register', hi: 'अभी, रजिस्टर के साथ' },
   after: { en: 'With Kirayanama', hi: 'Kirayanama के साथ' },
   rows: [

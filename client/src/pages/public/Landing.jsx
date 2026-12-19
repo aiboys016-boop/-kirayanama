@@ -422,7 +422,15 @@ export default function Landing() {
 
       {/* Register vs Kirayanama */}
       <Section className="py-16 sm:py-20">
-        <Heading kicker={L(PAIN.kicker)} title={L(PAIN.title)} sub={L(PAIN.sub)} />
+        <div className="grid items-end gap-8 lg:grid-cols-[1fr_0.85fr] lg:gap-12">
+          <Heading kicker={L(PAIN.kicker)} title={L(PAIN.title)} sub={L(PAIN.sub)} />
+          <motion.figure {...reveal} className="relative hidden overflow-hidden rounded-2xl border border-slate-200 sm:block">
+            <img src="/landing-pg.jpg" alt="A clean twin-sharing PG room" loading="lazy" className="aspect-[16/8] w-full object-cover" />
+            <figcaption className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {L(PAIN.photo)}
+            </figcaption>
+          </motion.figure>
+        </div>
         <PainCompare L={L} />
       </Section>
 
@@ -503,11 +511,11 @@ export default function Landing() {
 
       {/* CTA */}
       <Section className="py-16 sm:py-20">
-        <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-brand-700 px-6 py-12 text-center text-white sm:py-14">
-          <div className="relative">
-            <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]">{L(CTA.title)}</h2>
-            <p className="mx-auto mt-3 max-w-md text-brand-100">{L(CTA.sub)}</p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <motion.div {...reveal} className="relative grid overflow-hidden rounded-3xl bg-brand-700 text-white lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="relative px-6 py-12 text-center sm:px-10 sm:py-14 lg:py-16 lg:pl-14 lg:text-left">
+            <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px] lg:mx-0">{L(CTA.title)}</h2>
+            <p className="mx-auto mt-3 max-w-md text-brand-100 lg:mx-0">{L(CTA.sub)}</p>
+            <div className="mt-8 flex flex-col justify-center gap-3 whitespace-nowrap sm:flex-row sm:flex-wrap lg:justify-start">
               <Link to="/register" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-700 transition-all duration-200 hover:-translate-y-px hover:bg-brand-50">
                 {L(NAV.start)} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
@@ -518,6 +526,10 @@ export default function Landing() {
                 </a>
               )}
             </div>
+          </div>
+          <div className="relative hidden lg:block">
+            <img src="/auth-owner.jpg" alt="A PG owner checking rent on his phone" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_32%]" />
+            <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-brand-700 to-transparent" />
           </div>
         </motion.div>
       </Section>

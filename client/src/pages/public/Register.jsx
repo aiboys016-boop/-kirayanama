@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Building2, User, Mail, Phone, Lock, Check } from 'lucide-react';
+import { Building2, User, Mail, Phone, Lock, Check, ArrowRight } from 'lucide-react';
 import AuthShell from './AuthShell';
 import { Button, Field, Input, PasswordInput } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
@@ -29,9 +29,10 @@ const schema = z
   .refine((d) => d.password === d.confirm, { path: ['confirm'], message: 'Passwords do not match' });
 
 /** Small uppercase eyebrow that groups the form into sections. */
-function GroupLabel({ children }) {
+function GroupLabel({ n, children }) {
   return (
-    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+    <p className="flex items-center gap-2.5 text-[13px] font-semibold text-slate-900 dark:text-white">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">{n}</span>
       {children}
     </p>
   );
@@ -140,7 +141,7 @@ export default function Register() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* ── Your property ── */}
         <div className="space-y-4">
-          <GroupLabel>Your property</GroupLabel>
+          <GroupLabel n={1}>Your property</GroupLabel>
           <Field label="Hostel / PG name" error={errors.hostelName?.message} required>
             <IconField icon={Building2}>
               <Input placeholder="e.g. Sunrise PG for Professionals" autoComplete="organization" error={errors.hostelName} className="pl-10" {...register('hostelName')} />
@@ -158,7 +159,7 @@ export default function Register() {
 
         {/* ── Your account ── */}
         <div className="space-y-4 border-t border-slate-100 pt-5 dark:border-white/10">
-          <GroupLabel>Your account</GroupLabel>
+          <GroupLabel n={2}>Your account</GroupLabel>
           <Field label="Your full name" error={errors.name?.message} required>
             <IconField icon={User}>
               <Input placeholder="Owner / manager name" autoComplete="name" error={errors.name} className="pl-10" {...register('name')} />
@@ -189,7 +190,14 @@ export default function Register() {
           </Field>
         </div>
 
-        <Button type="submit" loading={busy} className="w-full" size="lg">Start free trial</Button>
+        <Button type="submit" loading={busy} className="group w-full" size="lg">
+          Start free trial {!busy && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
+        </Button>
+        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          {['30 days free', 'No card needed', 'Cancel anytime'].map((t) => (
+            <li key={t} className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.5} />{t}</li>
+          ))}
+        </ul>
         <p className="text-center text-xs leading-relaxed text-slate-400">
           By creating an account you agree to our{' '}
           <Link to="/terms" className="text-brand-600 hover:underline">Terms</Link> and{' '}
