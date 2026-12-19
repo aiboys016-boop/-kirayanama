@@ -205,7 +205,7 @@ export default function Reports() {
             </button>
           ))}
         </div>
-        <div className="grid sm:grid-cols-2 gap-3 max-w-md">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
           <Field label="From"><Input type="date" value={range.from} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} /></Field>
           <Field label="To"><Input type="date" value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></Field>
         </div>

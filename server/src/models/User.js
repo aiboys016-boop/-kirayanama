@@ -90,7 +90,8 @@ const userSchema = new mongoose.Schema(
 
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
-    refreshTokenHash: { type: String, select: false },
+    refreshTokenHash: { type: String, select: false }, // legacy single session
+    refreshTokenHashes: { type: [String], select: false, default: undefined },
 
     // ── Two-factor auth (TOTP) ──────────────────────────────
     mfaEnabled: { type: Boolean, default: false },
@@ -125,6 +126,7 @@ userSchema.set('toJSON', {
     delete ret.resetPasswordToken;
     delete ret.resetPasswordExpires;
     delete ret.refreshTokenHash;
+    delete ret.refreshTokenHashes;
     delete ret.mfaSecret;
     delete ret.mfaBackupCodes;
     delete ret.failedLoginAttempts;

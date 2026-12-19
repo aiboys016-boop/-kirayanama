@@ -103,12 +103,12 @@ export default function MyRoom() {
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Facilities */}
         <div className="lg:col-span-2">
           <Card title="Facilities & amenities">
             {room.facilities?.length > 0 ? (
-              <div className="grid sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {room.facilities.map((fac) => {
                   const Icon = iconFor(fac);
                   return (

@@ -29,11 +29,20 @@ const audit = (user, action, req, meta) => recordAudit({
 // Normalize a typed code (TOTP or backup) — strip separators/whitespace, lowercase.
 const normCode = (c) => String(c || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 
-async function issueTokens(res, user) {
+// Each device / browser keeps its own refresh session, so logging in on the
+// phone does not log the owner out on the laptop (and many visitors can share
+// a demo account). Only the newest MAX_SESSIONS stay valid.
+const MAX_SESSIONS = 20;
+async function issueTokens(res, user, replaceHash = null) {
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
-  user.refreshTokenHash = sha256(refreshToken);
-  await user.save({ validateBeforeSave: false });
+  const hash = sha256(refreshToken);
+  if (user.isModified()) await user.save({ validateBeforeSave: false });
+  if (replaceHash) await User.collection.updateOne({ _id: user._id }, { $pull: { refreshTokenHashes: replaceHash } });
+  await User.collection.updateOne(
+    { _id: user._id },
+    { $push: { refreshTokenHashes: { $each: [hash], $slice: -MAX_SESSIONS } }, $unset: { refreshTokenHash: 1 } },
+  );
   res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
   return accessToken;
 }
@@ -179,12 +188,13 @@ export const refresh = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Refresh token expired — log in again');
   }
 
-  const user = await User.findById(decoded.id).select('+refreshTokenHash');
-  if (!user || user.refreshTokenHash !== sha256(token)) {
+  const oldHash = sha256(token);
+  const user = await User.findById(decoded.id).select('+refreshTokenHashes');
+  if (!user || !(user.refreshTokenHashes || []).includes(oldHash)) {
     throw new ApiError(401, 'Refresh token revoked — log in again');
   }
 
-  const accessToken = await issueTokens(res, user);
+  const accessToken = await issueTokens(res, user, oldHash);
   res.json({ success: true, data: { user, accessToken } });
 });
 
@@ -194,7 +204,7 @@ export const logout = asyncHandler(async (req, res) => {
   if (token) {
     try {
       const decoded = verifyRefreshToken(token);
-      await User.findByIdAndUpdate(decoded.id, { $unset: { refreshTokenHash: 1 } });
+      await User.collection.updateOne({ _id: new mongoose.Types.ObjectId(decoded.id) }, { $pull: { refreshTokenHashes: sha256(token) } });
     } catch {
       /* already invalid */
     }
@@ -233,7 +243,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   user.password = password;
   user.resetPasswordToken = undefined;
   user.resetPasswordExpires = undefined;
-  user.refreshTokenHash = undefined; // revoke all sessions
+  user.refreshTokenHashes = []; // revoke all sessions
   await user.save();
 
   res.json({ success: true, message: 'Password reset — you can now log in.' });
@@ -291,7 +301,7 @@ export const changePassword = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Current password is incorrect');
   }
   user.password = newPassword;
-  user.refreshTokenHash = undefined; // revoke other sessions
+  user.refreshTokenHashes = []; // revoke all sessions (log in again)
   await user.save();
   await audit(user, 'password_changed', req);
   res.json({ success: true, message: 'Password changed' });

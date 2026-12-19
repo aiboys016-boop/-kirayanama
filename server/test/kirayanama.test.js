@@ -213,3 +213,38 @@ describe('selling to many PGs', () => {
     expect(demo.tasks.claims).toHaveLength(2); // fresh demo data again
   });
 });
+
+describe('deep re-test fixes', () => {
+  const cookieOf = (res) => (res.headers['set-cookie'] || []).map((c) => c.split(';')[0]).join('; ');
+
+  it('each device keeps its own session (phone login does not log out the laptop)', async () => {
+    const laptop = await request(app).post('/api/auth/login').send({ email: 'staff@kirayanama.in', password: 'Staff@123' });
+    await new Promise((r) => setTimeout(r, 1100)); // different iat → different token
+    const phone = await request(app).post('/api/auth/login').send({ email: 'staff@kirayanama.in', password: 'Staff@123' });
+    const lc = cookieOf(laptop);
+    const pc = cookieOf(phone);
+    expect(lc).not.toBe(pc);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', lc)).status).toBe(200);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', pc)).status).toBe(200);
+    // logging out on the phone ends only the phone session
+    await new Promise((r) => setTimeout(r, 1100));
+    const p2 = await request(app).post('/api/auth/refresh').set('Cookie', pc);
+    const pc2 = cookieOf(p2);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', pc)).status).toBe(401); // rotated
+    await request(app).post('/api/auth/logout').set('Cookie', pc2);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', pc2)).status).toBe(401);
+  }, 20000);
+
+  it('the same mobile cannot be added twice as a tenant (any format)', async () => {
+    adminT = await token('owner@kirayanama.in', 'Admin@123'); // demo reset above re-created the owner
+    const a = await request(app).post('/api/tenants').set(auth(adminT)).send({ name: 'Dup One', phone: '9876511122' });
+    expect([a.status, a.body.message]).toEqual([201, undefined]);
+    for (const phone of ['9876511122', '+91 98765 11122', '98765-11122']) {
+      const b = await request(app).post('/api/tenants').set(auth(adminT)).send({ name: 'Dup Two', phone });
+      expect(b.status).toBe(409);
+      expect(b.body.message).toMatch(/already added for Dup One/);
+    }
+    const c = await request(app).post('/api/tenants').set(auth(adminT)).send({ name: 'Other', phone: '9876511123' });
+    expect(c.status).toBe(201);
+  });
+});

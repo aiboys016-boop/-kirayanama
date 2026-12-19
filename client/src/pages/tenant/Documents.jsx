@@ -48,7 +48,7 @@ export default function TenantDocuments() {
       ) : docs.length === 0 ? (
         <Card><EmptyState icon={FileText} title="No documents yet" message="Documents uploaded by the admin will appear here." /></Card>
       ) : (
-        <Stagger className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {docs.map((d) => {
             const { label, icon: Icon, tile, badge } = typeStyle(d.documentType);
             return (

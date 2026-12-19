@@ -171,7 +171,7 @@ export default function Tenants() {
       />
 
       <Card>
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input placeholder="Search name, email or phone…" value={filter.search} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
           <Select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value }))}>
             <option value="">All statuses</option>
@@ -304,7 +304,7 @@ export default function Tenants() {
       <Modal open={!!form} onClose={() => setForm(null)} title={isEdit ? `Edit ${form.name}` : 'Onboard a new tenant'} wide>
         {form && (isEdit ? (
           <form onSubmit={save} className="space-y-5">
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Full name" required><Input value={form.name} onChange={set('name')} required /></Field>
               <Field label="Email"><Input type="email" value={showEmail(form.email)} disabled /></Field>
               <Field label="Phone"><Input value={form.phone} onChange={set('phone')} /></Field>
@@ -333,7 +333,7 @@ export default function Tenants() {
             <Stepper step={step} />
 
             {step === 0 && (
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Full name" required><Input value={form.name} onChange={set('name')} placeholder="e.g. Aarav Shah" /></Field>
                 <Field label="Mobile number" required hint="Tenant logs in with this number"><Input type="tel" inputMode="numeric" value={form.phone} onChange={set('phone')} placeholder="98765 43210" /></Field>
                 <Field label="Email" hint="Optional"><Input type="email" value={form.email} onChange={set('email')} placeholder="optional" /></Field>
@@ -347,7 +347,7 @@ export default function Tenants() {
             )}
 
             {step === 1 && (
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="ID type">
                   <Select value={form.idType} onChange={set('idType')}><option value="aadhaar">Aadhaar</option><option value="passport">Passport</option><option value="driving_license">Driving license</option><option value="voter_id">Voter ID</option><option value="other">Other</option></Select>
                 </Field>
@@ -365,7 +365,7 @@ export default function Tenants() {
             )}
 
             {step === 2 && (
-              <div className="grid sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Field label="Assign room">
                   <Select value={form.roomId} onChange={(e) => {
                     const r = rooms.find((x) => x._id === e.target.value);

@@ -60,13 +60,13 @@ function DashboardSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-40 rounded-2xl" />
-      <div className="grid sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}
       </div>
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Skeleton className="h-72 rounded-2xl lg:col-span-2" />
         <Skeleton className="h-72 rounded-2xl" />
       </div>
@@ -156,7 +156,7 @@ export default function TenantDashboard() {
       </div>
 
       {/* ── Stats ────────────────────────────────────────────── */}
-      <div className="grid sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard icon={Banknote} label="Monthly rent" value={room ? inr(room.rentAmount) : '—'} sub={room ? `${room.roomType} room` : 'Not assigned'} tone="blue" />
         <StatCard icon={Wrench} label="Open complaints" value={openComplaints} sub={openComplaints ? 'Being looked into' : 'Nothing pending'} tone="amber" />
         <StatCard icon={Users} label="Upcoming visitors" value={upcomingVisitors.length} sub={upcomingVisitors.length ? 'Expected soon' : 'None scheduled'} tone="indigo" />
@@ -176,7 +176,7 @@ export default function TenantDashboard() {
       </div>
 
       {/* ── Rent overview (chart) + payment summary ──────────── */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <Card title="Rent overview" action={<span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-slate-400"><TrendingUp className="w-3.5 h-3.5" /> paid to date · {rentTrend.length || 0} mo</span>}>
             {rentTrend.length === 0 ? (
@@ -220,7 +220,7 @@ export default function TenantDashboard() {
       </div>
 
       {/* ── Activity ─────────────────────────────────────────── */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Upcoming visitors" action={<Link to="/tenant/visitors" className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700">Manage <ArrowRight className="w-3 h-3" /></Link>}>
           {upcomingVisitors.length === 0 ? (
             <EmptyState icon={Users} title="No visitors" message="Pre-register a guest from the Visitors page." />

@@ -116,7 +116,7 @@ export default function AdminComplaints() {
       </div>
 
       <Card>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value }))}>
             <option value="">All statuses</option>
             {STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
@@ -279,7 +279,7 @@ export default function AdminComplaints() {
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400 mb-4">
                 <UserCog className="w-3.5 h-3.5" /> Manage
               </p>
-              <div className="grid sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <Field label="Assign to staff">
                   <div className="flex gap-2">
                     <Select value={assignStaffId} onChange={(e) => setAssignStaffId(e.target.value)} className="flex-1">

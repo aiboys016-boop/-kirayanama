@@ -92,7 +92,7 @@ export default function StaffComplaints() {
             <StatCard icon={CheckCircle2} label="Resolved" value={resolvedCount} tone="green" sub="Completed by you" />
           </div>
 
-          <Stagger className="grid sm:grid-cols-2 gap-4">
+          <Stagger className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {complaints.map((c) => {
               const { icon: Icon, tile } = catStyle(c.category);
               const canUpdate = ['assigned', 'in_progress'].includes(c.status);

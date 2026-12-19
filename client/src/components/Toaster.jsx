@@ -1,5 +1,17 @@
-import { Toaster as HotToaster } from 'react-hot-toast';
+import { useEffect } from 'react';
+import toast, { Toaster as HotToaster, useToasterStore } from 'react-hot-toast';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+
+// The same message never stacks: a repeat (e.g. wrong password tapped 5
+// times) just refreshes the one toast already on screen.
+for (const kind of ['error', 'success']) {
+  const original = toast[kind];
+  if (original.__deduped) continue;
+  const wrapped = (msg, opts = {}) => original(msg, typeof msg === 'string' ? { id: `${kind}:${msg}`, ...opts } : opts);
+  wrapped.__deduped = true;
+  toast[kind] = wrapped;
+}
+const MAX_VISIBLE = 3; // never let toasts pile up over the form on a phone
 
 /**
  * Kirayanama toaster — themed wrapper over react-hot-toast.
@@ -12,6 +24,10 @@ const chip =
   'grid h-7 w-7 shrink-0 place-items-center rounded-lg';
 
 export default function Toaster() {
+  const { toasts } = useToasterStore();
+  useEffect(() => {
+    toasts.filter((t) => t.visible).slice(MAX_VISIBLE).forEach((t) => toast.dismiss(t.id));
+  }, [toasts]);
   return (
     <HotToaster
       position="top-right"

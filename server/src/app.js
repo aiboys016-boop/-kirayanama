@@ -120,6 +120,8 @@ if (!isTest) {
     max: 50,
     standardHeaders: true,
     legacyHeaders: false,
+    // A whole PG often shares one WiFi IP — count only failed attempts.
+    skipSuccessfulRequests: true,
     // Only password-guessing endpoints count. Session refresh, /me and the
     // one-tap demo fire on every page load and must never lock people out.
     skip: (req) => !/^\/(login|register|forgot-password|reset-password|mfa)/.test(req.path),

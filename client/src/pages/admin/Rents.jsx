@@ -242,7 +242,7 @@ export default function Rents() {
       </div>
 
       <Card>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Select value={filter.month} onChange={(e) => setFilter((f) => ({ ...f, month: Number(e.target.value) }))}>
             {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </Select>

@@ -79,7 +79,7 @@ export default function TenantFoodMenu() {
       ) : menus.length === 0 ? (
         <Card><EmptyState icon={UtensilsCrossed} title="No menu published" message="The mess menu will appear here once the admin adds it." /></Card>
       ) : (
-        <Stagger className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {menus.map((m) => (
             <StaggerItem key={m._id} className="h-full">
               <div className="group h-full bg-white dark:bg-surface rounded-2xl border border-slate-200/70 dark:border-white/10 shadow-card hover:shadow-soft hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden">

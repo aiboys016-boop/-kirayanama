@@ -133,7 +133,7 @@ export default function TenantComplaints() {
             <StatCard icon={CheckCircle2} label="Resolved"     value={resolved}   tone="green" />
           </div>
 
-          <Stagger className="grid sm:grid-cols-2 gap-4">
+          <Stagger className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {complaints.map((c) => {
               const { icon: Icon, tile } = catStyle(c.category);
               return (

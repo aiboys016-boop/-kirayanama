@@ -380,7 +380,7 @@ export default function DashboardLayout() {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="select-none h-16 bg-[#f7f6f2]/90 backdrop-blur border-b border-slate-200/80 flex items-center gap-3 px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
+        <header className="select-none h-16 bg-[#f7f6f2]/90 backdrop-blur border-b border-slate-200/80 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
           <button className="lg:hidden text-slate-500 hover:text-slate-800 dark:text-slate-300" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu className="w-6 h-6" /></button>
           {/* Command palette trigger */}
           <button
@@ -398,13 +398,13 @@ export default function DashboardLayout() {
               <span className="lg:hidden">Start free</span><span className="hidden lg:inline">Start your own PG — free</span>
             </NavLink>
           )}
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
             <LangToggle />
             <span className="hidden md:inline-flex"><ThemeToggle /></span>
             <NotificationBell />
-            <div className="w-px h-6 bg-ink-200 mx-1 dark:bg-white/10" />
+            <div className="hidden sm:block w-px h-6 bg-ink-200 mx-1 dark:bg-white/10" />
             <div className="relative" ref={menuRef}>
-              <button onClick={() => setUserMenu((o) => !o)} className="flex items-center gap-2 pl-1.5 pr-2 h-10 rounded-full hover:bg-brand-50 transition-colors dark:hover:bg-white/10">
+              <button onClick={() => setUserMenu((o) => !o)} className="flex items-center gap-2 pl-1 pr-1 sm:pl-1.5 sm:pr-2 h-10 rounded-full hover:bg-brand-50 transition-colors dark:hover:bg-white/10">
                 {user?.profileImage
                   ? <img src={assetUrl(user.profileImage)} alt={user?.name || ''} className="w-8 h-8 rounded-full object-cover" />
                   : <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white text-xs font-bold flex items-center justify-center">{initials}</div>}
@@ -412,7 +412,7 @@ export default function DashboardLayout() {
                   <p className="max-w-[150px] truncate whitespace-nowrap text-sm font-semibold text-slate-800 leading-tight dark:text-slate-100">{user?.name}</p>
                   <p className="text-[10px] text-slate-400">{ROLE_LABEL[user?.role] || user?.role}</p>
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="hidden sm:block w-4 h-4 text-slate-400" />
               </button>
               {userMenu && (
                 <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-ink-200 shadow-pop z-50 py-1.5 animate-pop-in dark:bg-surface dark:border-white/10">

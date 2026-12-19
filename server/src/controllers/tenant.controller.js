@@ -30,6 +30,13 @@ export const createTenant = asyncHandler(async (req, res) => {
     const exists = await User.findOne({ email }).setOptions({ skipTenant: true });
     if (exists) throw new ApiError(409, 'An account with this email already exists');
   }
+  // One mobile number = one login, so it can't be used twice in the same PG.
+  if (digits.length >= 10) {
+    const d = digits.slice(-10);
+    const re = new RegExp(`${d.split('').join(String.raw`\D*`)}$`);
+    const dup = await User.findOne({ role: 'tenant', phone: re, isActive: true, 'tenantProfile.status': { $ne: 'moved_out' } }).select('name');
+    if (dup) throw new ApiError(409, `This mobile number is already added for ${dup.name}`);
+  }
   const loginPassword = password || easyPassword(name);
 
   const tenant = await User.create({

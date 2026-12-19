@@ -85,7 +85,7 @@ export default function Book() {
           <LogoMark size={46} className="drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-transform group-hover:scale-105" />
           <div>
             <div className="text-[22px] font-extrabold leading-none tracking-tight">Kirayanama</div>
-            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-slate-300/80">Book your stay</div>
+            <div className="mt-1 max-w-[260px] truncate text-[11px] font-medium uppercase tracking-wider text-slate-300/80">{pg?.name ? `${pg.name} · Book your stay` : 'Book your stay'}</div>
           </div>
         </Link>
 
@@ -111,8 +111,8 @@ export default function Book() {
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1 }}
             className="mt-5 max-w-md text-[15px] leading-relaxed text-white/80"
           >
-            Tell us a little about what you need and our team will reach out with availability,
-            pricing and a tour — usually within a day.
+            Tell us a little about what you need and {pg?.name || 'the PG owner'} will reach out with availability,
+            rent and a visit time — usually within a day.
           </motion.p>
 
           <ul className="mt-8 space-y-3.5">
