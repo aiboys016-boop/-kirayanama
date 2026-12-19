@@ -10,8 +10,8 @@ services:
     name: kirayanama-demo
     runtime: node
     plan: free
-    buildCommand: cd client && npm install --include=dev && npm run build && cd ../server && npm install --include=dev
-    startCommand: cd server && node src/server.js
+    buildCommand: npm run build
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION

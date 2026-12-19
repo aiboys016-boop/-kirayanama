@@ -138,6 +138,7 @@ For live editing, run `npm run dev` in `server/` and in `client/` (website on ht
 
 ## 🌐 Go live
 
+- **Zero-config**: on Render choose *Web Service → Node*, Build `npm run build`, Start `npm start`. No environment variables needed: without `MONGO_URI` it runs as a demo, with `MONGO_URI` it keeps real data.
 - **[DEPLOY_RENDER.md](DEPLOY_RENDER.md)**: step-by-step (Hinglish) to put it online free on Render, then add MongoDB Atlas for real customers.
 - **[docs/PRODUCTION.md](docs/PRODUCTION.md)**: full production checklist (backups, email, file storage, WhatsApp API, error tracking).
 

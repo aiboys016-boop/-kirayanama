@@ -1,0 +1,13 @@
+{
+  "name": "kirayanama",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kirayanama — PG & hostel management for Indian owners (website + API in one service)",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "cd client && npm install --include=dev && npm run build && cd ../server && npm install --include=dev",
+    "start": "cd server && node src/autostart.js",
+    "test": "cd server && npm test && cd ../client && npm test"
+  }
+}

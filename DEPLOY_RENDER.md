@@ -1,12 +1,24 @@
 # Kirayanama — Render pe live karna (free)
 
-## A. Sirf demo (10 min)
-1. Code GitHub pe hai: **https://github.com/aiboys016-boop/-kirayanama** (✅ push ho chuka hai)
-2. render.com pe **GitHub se login** karo →  **New → Blueprint** → `-kirayanama` repo choose → Apply. `MONGO_URI` abhi khaali chhod do. Service name `kirayanama-demo` rakho.
-3. ~6 min baad kholo: `https://kirayanama-demo.onrender.com/demo?d=petals`
-4. URL alag mila to leads sheet dobara banao: `python3 /home/user/pg/make_pg_leads.py https://<naya-url>`
+## A. Sirf demo (10 min, koi setting nahi)
+1. Code GitHub pe hai: **https://github.com/aiboys016-boop/-kirayanama**
+2. render.com pe **GitHub se login** karo → **New + → Web Service** → `-kirayanama` repo → Connect.
+3. Sirf ye bharo:
+   | Khana | Value |
+   |---|---|
+   | Name | `kirayanama-demo` |
+   | Language | **Node** (Docker nahi) |
+   | Branch | `main` |
+   | Region | Singapore |
+   | Build Command | `npm run build` |
+   | Start Command | `npm start` |
+   | Instance | **Free** |
+   Environment Variables: **kuch nahi** daalna. App khud demo mode mein chalega.
+4. **Deploy Web Service** dabao. 5–8 min baad "Live" aayega.
+5. Kholo: `https://kirayanama-demo.onrender.com/demo?d=petals`
 
 Is mode mein data memory mein hai — har restart pe sab reset (sirf demo ke liye theek).
+Render free: ek service 24x7 jaag sakti hai (750 ghante/mahina saari free services milke). Doosri service ko jagaaye mat rakhna.
 
 ## B. Asli PG owners ko bechna (same service, +10 min)
 1. **mongodb.com/atlas** → free M0 cluster → Database user banao → Network Access: `0.0.0.0/0` → "Connect → Drivers" se URI copy karo.
