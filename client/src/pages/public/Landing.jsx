@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, Check, Menu, X, Plus, MessageCircle, Smartphone, BadgeCheck, Languages, Timer, Wallet,
-  Zap, ReceiptText, HandCoins, ShieldCheck, UserCog, XCircle, CheckCircle2,
+  Zap, ReceiptText, HandCoins, ShieldCheck, UserCog, XCircle, CheckCircle2, Play,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
 import { warmUp } from '../../api/client';
 import { useLang, LangToggle } from '../../lib/i18n.jsx';
 import { getPublicConfig } from '../../lib/demo';
+import { useStory, StoryPhotos, StoryBars, StoryCard } from '../../components/brand/PhotoStory';
 import { NAV, HERO, FACTS, PAIN, STEPS, SHOWCASE, PRICE, FAQ, CTA, FOOT } from './landingCopy';
 
 /* One easing curve for the whole site — quick start, soft landing. */
@@ -128,6 +129,37 @@ function HeroPhone({ L }) {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+/* 34-second explainer (Hindi), rendered with HyperFrames from the real app screens. */
+function VideoModal({ open, onClose, L }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" onClick={onClose}
+          role="dialog" aria-modal="true" aria-label={L(HERO.video)}>
+          <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}
+            className="relative" onClick={(e) => e.stopPropagation()}>
+            <video src="/kirayanama-video.mp4" poster="/kirayanama-video-poster.jpg" controls autoPlay playsInline
+              className="block max-h-[86vh] w-auto rounded-2xl bg-black shadow-2xl" style={{ aspectRatio: '9 / 16' }} />
+            <button onClick={onClose} aria-label="Close"
+              className="absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-800 shadow-lg transition-transform hover:scale-105">
+              <X className="h-5 w-5" />
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -277,6 +309,18 @@ function PriceTier({ plan, yearly, L }) {
   );
 }
 
+/* The CTA photo: the same three real-life moments as the login page. */
+function CtaStory() {
+  const [slide, setSlide] = useStory();
+  return (
+    <>
+      <StoryPhotos index={slide} />
+      <StoryBars index={slide} onPick={setSlide} className="absolute left-28 right-6 top-5" />
+      <StoryCard index={slide} className="absolute bottom-6 right-6 w-[240px]" />
+    </>
+  );
+}
+
 function Faq({ q, a }) {
   const [open, setOpen] = useState(false);
   return (
@@ -309,6 +353,7 @@ export default function Landing() {
   const [yearly, setYearly] = useState(false);
   const [showBar, setShowBar] = useState(false);
   const [wa, setWa] = useState('');
+  const [video, setVideo] = useState(false);
   const year = new Date().getFullYear();
 
   // Wake the server and pre-download the login / signup pages while the
@@ -396,7 +441,15 @@ export default function Landing() {
               <PrimaryBtn to="/register">{L(HERO.cta)}</PrimaryBtn>
               <SecondaryBtn to="/demo">{L(HERO.demo)}</SecondaryBtn>
             </motion.div>
-            <motion.ul variants={item} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
+            <motion.button variants={item} type="button" onClick={() => setVideo(true)}
+              className="group mt-5 inline-flex items-center gap-3 rounded-full py-1 pr-4 text-left text-[15px] font-semibold text-slate-800">
+              <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-600 shadow-[0_6px_16px_-6px_rgba(15,23,42,0.35)] ring-1 ring-slate-200 transition-transform duration-200 group-hover:scale-105">
+                <span className="absolute inset-0 animate-ping rounded-full bg-brand-200/60 [animation-duration:2.4s]" />
+                <Play className="relative ml-0.5 h-4 w-4 fill-current" />
+              </span>
+              <span>{L(HERO.video)}<span className="block text-xs font-medium text-slate-500">{L(HERO.videoSub)}</span></span>
+            </motion.button>
+            <motion.ul variants={item} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
               {HERO.ticks.map((t) => (
                 <li key={t.en} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />{L(t)}</li>
               ))}
@@ -528,7 +581,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="relative hidden lg:block">
-            <img src="/auth-owner.jpg" alt="A PG owner checking rent on his phone" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_32%]" />
+            <CtaStory />
             <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-brand-700 to-transparent" />
           </div>
         </motion.div>
@@ -554,6 +607,8 @@ export default function Landing() {
           <p className="text-sm text-slate-400">© {year} Kirayanama</p>
         </Section>
       </footer>
+
+      <VideoModal open={video} onClose={() => setVideo(false)} L={L} />
 
       {/* Phone: sticky CTA after the hero */}
       <AnimatePresence>

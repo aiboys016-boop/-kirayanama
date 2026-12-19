@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, Check } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import { LogoMark, LogoMono } from '../../components/brand/Logo';
+import { STORY, useStory, StoryPhotos, StoryBars, StoryCard } from '../../components/brand/PhotoStory';
 
 const PROOF = ['UPI rent, 0% fee', 'WhatsApp reminders', 'Beds & tenants', 'Hindi & English'];
 
@@ -13,13 +14,15 @@ const PROOF = ['UPI rent, 0% fee', 'WhatsApp reminders', 'Beds & tenants', 'Hind
  * slow phones; prefers-reduced-motion turns it off (see index.css).
  */
 export default function AuthShell({ title, subtitle, children, footer }) {
+  const [slide, setSlide] = useStory();
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] dark:bg-sidebar">
       {/* ───────────── PHONE BANNER ───────────── */}
       <div className="relative h-48 overflow-hidden bg-brand-900 sm:h-56 lg:hidden">
-        <img src="/auth-owner-wide.jpg" alt="" className="kt-photo absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-900/55 via-brand-900/10 to-transparent" />
-        <Link to="/" className="relative flex items-center gap-2 px-5 pt-5 text-white">
+        <StoryPhotos index={slide} wide />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-900/60 via-brand-900/10 to-transparent" />
+        <StoryBars index={slide} onPick={setSlide} className="relative px-5 pt-3" />
+        <Link to="/" className="relative flex items-center gap-2 px-5 pt-3 text-white">
           <LogoMono size={26} className="drop-shadow" />
           <span className="text-[17px] font-bold tracking-tight drop-shadow">Kirayanama</span>
         </Link>
@@ -55,26 +58,18 @@ export default function AuthShell({ title, subtitle, children, footer }) {
       <div className="relative hidden lg:block">
         <div className="sticky top-0 h-screen overflow-hidden bg-brand-900 p-4">
           <div className="relative h-full overflow-hidden rounded-[28px]">
-            <img src="/auth-owner.jpg" alt="A PG owner checking rent on his phone" className="kt-photo absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
+            <StoryPhotos index={slide} />
             {/* scrim only where the text sits */}
             <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#0b1d36]/90 via-brand-900/45 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0b1d36]/40 to-transparent" />
+            <StoryBars index={slide} onPick={setSlide} className="absolute inset-x-8 top-6" />
 
-            {/* one real product moment */}
-            <div className="auth-card absolute left-8 top-8 w-[236px] rounded-2xl bg-white/95 p-3.5 shadow-[0_18px_40px_-16px_rgba(11,16,24,0.5)] backdrop-blur">
-              <div className="flex items-start gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <BadgeCheck className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[13.5px] font-semibold text-slate-900">₹7,500 received</p>
-                  <p className="text-xs text-slate-500">Room 101 · UPI · receipt sent</p>
-                </div>
-              </div>
-            </div>
+            {/* one real product moment, matching the photo */}
+            <StoryCard index={slide} className="auth-card absolute left-8 top-12 w-[268px]" />
 
             <div className="absolute inset-x-0 bottom-0 p-9">
-              <p className="max-w-md text-[32px] font-bold leading-[1.12] tracking-tight text-white">
-                Rent, rooms and tenants.<br />All on your phone.
+              <p key={slide} className="kt-story-card flex min-h-[72px] max-w-md items-end text-[32px] font-bold leading-[1.12] tracking-tight text-white">
+                {STORY[slide].title}
               </p>
               <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-white/80">Made for PG and hostel owners in India — simple enough to run from your phone.</p>
               <ul className="mt-6 grid max-w-md grid-cols-2 gap-x-4 gap-y-2.5">

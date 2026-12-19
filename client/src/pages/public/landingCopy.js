@@ -27,6 +27,8 @@ export const HERO = {
     { en: 'Set up in 10 minutes', hi: '10 मिनट में तैयार' },
     { en: 'Cancel anytime', hi: 'कभी भी बंद करें' },
   ],
+  video: { en: 'Watch the 30-second video', hi: '30 सेकंड का वीडियो देखें' },
+  videoSub: { en: 'How it works, in Hindi', hi: 'कैसे चलता है, हिंदी में' },
   received: { en: 'received', hi: 'मिला' },
   reminders: { en: 'reminders sent', hi: 'रिमाइंडर भेजे' },
   remindersSub: { en: 'on WhatsApp, in one tap', hi: 'WhatsApp पर, एक टैप में' },
