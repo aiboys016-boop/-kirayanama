@@ -72,16 +72,19 @@ const btn = 'inline-flex h-10 sm:h-9 whitespace-nowrap items-center justify-cent
 
 export default function Today() {
   const { t, lang } = useLang();
+  const L = (en, hi) => (lang === 'hi' ? hi : en);
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState({});
   const [queue, setQueue] = useState(null); // index into dues while "remind all" runs
   const [receiptLinks, setReceiptLinks] = useState({});
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
       const { data } = await api.get('/dashboard/today');
       setD(data.data);
-    } catch (e) { toast.error(errMsg(e)); }
+      setFailed(false);
+    } catch (e) { setFailed(true); toast.error(errMsg(e)); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -126,6 +129,15 @@ export default function Today() {
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   }, [d, pgName]);
 
+  if (!d && failed) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center py-20 text-center">
+        <p className="text-[17px] font-semibold text-slate-900 dark:text-white">{L('Could not load today’s work', 'आज का काम लोड नहीं हुआ')}</p>
+        <p className="mt-1 text-sm text-slate-500">{L('Check your internet and try again.', 'इंटरनेट देखें और फिर से कोशिश करें।')}</p>
+        <button onClick={() => { setFailed(false); load(); }} className="mt-5 inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">{L('Try again', 'फिर से कोशिश करें')}</button>
+      </div>
+    );
+  }
   if (!d) {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
@@ -140,7 +152,6 @@ export default function Today() {
   const { claims, dues, leaving, noPolice, complaints, freeRooms, generateRent } = d.tasks;
   const first = (d.owner || '').split(' ')[0];
   const enquiries = d.tasks.enquiries || [];
-  const L = (en, hi) => (lang === 'hi' ? hi : en);
   const setup = d.setup || {};
   const steps = [
     { done: setup.upi, to: '/admin/settings', en: 'Add your UPI ID (rent comes straight to you)', hi: 'अपना UPI ID डालें (किराया सीधे आपके खाते में)' },

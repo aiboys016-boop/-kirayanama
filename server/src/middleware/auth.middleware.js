@@ -12,7 +12,9 @@ const SUBSCRIPTION_EXEMPT = /^\/api\/(auth|billing|platform)(\/|$)/;
  *  every downstream query is scoped by, and freeze writes for lapsed orgs. */
 export const protect = asyncHandler(async (req, _res, next) => {
   const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  // Some proxies (preview windows, corporate gateways) strip or replace the
+  // Authorization header — so the client also sends X-Access-Token.
+  const token = (header.startsWith('Bearer ') ? header.slice(7) : null) || req.headers['x-access-token'] || null;
   if (!token) throw new ApiError(401, 'Not authenticated');
 
   let decoded;

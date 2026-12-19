@@ -183,7 +183,7 @@ const ADV_KEY = 'kirayanama-advanced';
 /** Phone bottom tab bar — big thumb targets, the 4 most-used screens + More. */
 function TabBar({ items, onMore, moreLabel }) {
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] dark:bg-sidebar/95 dark:border-white/10" aria-label="Main">
+    <nav className="select-none lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] dark:bg-sidebar/95 dark:border-white/10" aria-label="Main">
       <div className="grid grid-cols-5">
         {items.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}
@@ -380,7 +380,7 @@ export default function DashboardLayout() {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-[#f7f6f2]/90 backdrop-blur border-b border-slate-200/80 flex items-center gap-3 px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
+        <header className="select-none h-16 bg-[#f7f6f2]/90 backdrop-blur border-b border-slate-200/80 flex items-center gap-3 px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar/80 dark:border-white/10">
           <button className="lg:hidden text-slate-500 hover:text-slate-800 dark:text-slate-300" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu className="w-6 h-6" /></button>
           {/* Command palette trigger */}
           <button
@@ -389,13 +389,13 @@ export default function DashboardLayout() {
             aria-label="Search (Command K)"
           >
             <Search className="w-4 h-4" />
-            <span className="hidden sm:inline">Search…</span>
-            <kbd className="hidden sm:inline rounded-md bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:bg-white/10">⌘K</kbd>
+            <span className="hidden lg:inline">Search…</span>
+            <kbd className="hidden lg:inline rounded-md bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:bg-white/10">⌘K</kbd>
           </button>
-          {demo && <span className="hidden sm:inline-flex items-center rounded-full bg-gold-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-gold-600">Demo</span>}
+          {demo && <span className="hidden md:inline-flex items-center rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-600">Demo</span>}
           {demo && user?.role === 'admin' && (
             <NavLink to="/register" className="inline-flex items-center whitespace-nowrap rounded-full bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700">
-              <span className="sm:hidden">Apna PG</span><span className="hidden sm:inline">Apna PG shuru karein — free</span>
+              <span className="lg:hidden">Start free</span><span className="hidden lg:inline">Start your own PG — free</span>
             </NavLink>
           )}
           <div className="ml-auto flex items-center gap-1.5">
@@ -408,8 +408,8 @@ export default function DashboardLayout() {
                 {user?.profileImage
                   ? <img src={assetUrl(user.profileImage)} alt={user?.name || ''} className="w-8 h-8 rounded-full object-cover" />
                   : <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white text-xs font-bold flex items-center justify-center">{initials}</div>}
-                <div className="hidden sm:block text-left">
-                  <p className="text-sm font-semibold text-slate-800 leading-tight dark:text-slate-100">{user?.name}</p>
+                <div className="hidden xl:block text-left">
+                  <p className="max-w-[150px] truncate whitespace-nowrap text-sm font-semibold text-slate-800 leading-tight dark:text-slate-100">{user?.name}</p>
                   <p className="text-[10px] text-slate-400">{ROLE_LABEL[user?.role] || user?.role}</p>
                 </div>
                 <ChevronDown className="w-4 h-4 text-slate-400" />

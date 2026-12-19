@@ -36,7 +36,10 @@ export const api = axios.create({
 export const warmUp = () => { fetch(`${API_BASE}/health`, { credentials: 'omit' }).catch(() => {}); };
 
 api.interceptors.request.use((config) => {
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+    config.headers['X-Access-Token'] = accessToken; // survives proxies that strip Authorization
+  }
   return config;
 });
 
@@ -71,6 +74,7 @@ api.interceptors.response.use(
         const { data } = await refreshing;
         accessToken = data.data.accessToken;
         original.headers.Authorization = `Bearer ${accessToken}`;
+        original.headers['X-Access-Token'] = accessToken;
         return api(original);
       } catch {
         onSessionExpired();
