@@ -5,12 +5,12 @@ import { Card, EmptyState, Skeleton } from '../ui';
 
 const ICONS = {
   user: { Icon: UserPlus, cls: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' },
-  door: { Icon: DoorOpen, cls: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300' },
+  door: { Icon: DoorOpen, cls: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300' },
   rupee: { Icon: IndianRupee, cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
   check: { Icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
   wrench: { Icon: Wrench, cls: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
-  calendar: { Icon: CalendarCheck, cls: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300' },
-  megaphone: { Icon: Megaphone, cls: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
+  calendar: { Icon: CalendarCheck, cls: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' },
+  megaphone: { Icon: Megaphone, cls: 'bg-gold-50 text-gold-600 dark:bg-gold-500/15 dark:text-gold-400' },
 };
 
 function ago(d) {
@@ -22,8 +22,9 @@ function ago(d) {
   return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-export default function ActivityFeed() {
+export default function ActivityFeed({ limit = 0 }) {
   const [items, setItems] = useState(null);
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     api.get('/dashboard/activity').then(({ data }) => setItems(data.data.items || [])).catch(() => setItems([]));
@@ -39,7 +40,7 @@ export default function ActivityFeed() {
         <ul className="relative space-y-1">
           {/* connecting rail */}
           <span className="absolute bottom-2 left-[18px] top-2 w-px bg-slate-100 dark:bg-white/10" />
-          {items.map((it, i) => {
+          {(limit && !all ? items.slice(0, limit) : items).map((it, i) => {
             const { Icon, cls } = ICONS[it.icon] || { Icon: Activity, cls: 'bg-slate-100 text-slate-500' };
             return (
               <li key={i} className="relative flex items-start gap-3 rounded-lg px-1 py-2">
@@ -49,11 +50,16 @@ export default function ActivityFeed() {
                 <div className="min-w-0 flex-1 pt-1">
                   <p className="text-sm leading-snug text-slate-700 dark:text-slate-200">{it.text}</p>
                 </div>
-                <span className="shrink-0 whitespace-nowrap pt-1 font-mono text-[10px] uppercase tracking-wide text-slate-400">{ago(it.at)}</span>
+                <span className="shrink-0 whitespace-nowrap pt-1 text-[11.5px] text-slate-400">{ago(it.at)}</span>
               </li>
             );
           })}
         </ul>
+      )}
+      {limit > 0 && items && items.length > limit && (
+        <button onClick={() => setAll((v) => !v)} className="mt-2 w-full rounded-xl border border-slate-200 py-2 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
+          {all ? 'Show less' : `Show all (${items.length})`}
+        </button>
       )}
     </Card>
   );

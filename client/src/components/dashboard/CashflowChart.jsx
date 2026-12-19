@@ -92,11 +92,11 @@ export default function CashflowChart({ inEvents = [], outEvents = [] }) {
   const tickInterval = mode === 'daily' ? 4 : mode === 'weekly' ? 1 : 0;
 
   return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-card dark:bg-surface dark:border-white/10 dark:shadow-none">
+    <div className="flex h-full flex-col rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-card dark:bg-surface dark:border-white/10 dark:shadow-none">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Cash flow · {unit}</p>
+          <p className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">Cash flow · {unit}</p>
           <h3 className="mt-0.5 text-[22px] font-bold tracking-tight text-slate-900 dark:text-white">Money in, money out.</h3>
         </div>
         <div className="flex rounded-xl border border-zinc-200 bg-zinc-50 p-0.5 dark:border-white/10 dark:bg-white/5">
@@ -118,12 +118,12 @@ export default function CashflowChart({ inEvents = [], outEvents = [] }) {
 
       {/* Chart */}
       {empty ? (
-        <div className="flex h-64 flex-col items-center justify-center text-center">
+        <div className="flex min-h-64 flex-1 flex-col items-center justify-center text-center">
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">No movement in this range</p>
           <p className="mt-1 text-xs text-slate-400">Collected rent and expenses will plot here.</p>
         </div>
       ) : (
-        <div className="mt-5 h-64">
+        <div className="mt-5 h-64 lg:h-auto lg:min-h-64 lg:flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 8, right: 10, left: -8, bottom: 0 }}>
               <defs>
