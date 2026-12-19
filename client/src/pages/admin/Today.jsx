@@ -198,7 +198,7 @@ export default function Today() {
         </div>
       )}
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           {/* 1. UPI claims to confirm */}
           {claims.length > 0 && (

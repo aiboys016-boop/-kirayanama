@@ -458,56 +458,32 @@ export function EmptyState({ icon: Icon = Inbox, title = 'Nothing here yet', mes
  * the label. `accent` promotes the card to the graphite hero slab.
  */
 export function StatCard({ icon: Icon, label, value, sub, accent = false, tone = 'zinc', spark, series, delta }) {
-  const chipTones = {
-    zinc: 'bg-zinc-100 text-zinc-500 ring-zinc-200/70 dark:bg-white/5 dark:text-zinc-400 dark:ring-white/10',
-    ember: 'bg-brand-500/10 text-brand-600 ring-brand-500/20 dark:bg-brand-500/15 dark:text-brand-400 dark:ring-brand-500/25',
-  };
-  if (accent) {
-    return (
-      <motion.div
-        className="surface-hero relative overflow-hidden rounded-2xl p-5 text-white shadow-hero"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">{label}</p>
-            <Delta value={delta} />
-          </div>
-          {Icon && (
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-brand-400 ring-1 ring-white/15 shrink-0">
-              <Icon className="h-[18px] w-[18px]" strokeWidth={2.1} />
-            </span>
-          )}
-        </div>
-        <p className="mt-2.5 text-[28px] leading-none font-bold tracking-tight tabular-nums truncate">{value}</p>
-        {sub && <p className="mt-2 text-xs font-medium text-brand-300/90">{sub}</p>}
-        {series && <Sparkbars data={series} color={spark || '#4f86bf'} className="mt-3.5 opacity-90" />}
-      </motion.div>
-    );
-  }
+  // Calm, flat number card. `accent` = the one number that matters on the page:
+  // same card, brand-coloured value (no gradient hero blocks).
+  const chip = accent || tone === 'ember'
+    ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300'
+    : 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400';
   return (
     <motion.div
-      className="group relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-card transition-all duration-200 hover:shadow-soft hover:border-zinc-300 dark:bg-surface dark:border-white/10 dark:shadow-none dark:hover:border-white/20"
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+      className="relative rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-card dark:bg-surface dark:border-white/10 dark:shadow-none"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{label}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="text-[13px] font-medium leading-snug text-slate-500 dark:text-slate-400">{label}</p>
           <Delta value={delta} />
         </div>
-        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 shrink-0 transition-transform duration-200 group-hover:scale-105 ${chipTones[tone] || chipTones.zinc}`}>
-          <Icon className="h-[18px] w-[18px]" strokeWidth={2.1} />
-        </span>
+        {Icon && (
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${chip}`}>
+            <Icon className="h-4 w-4" strokeWidth={2} />
+          </span>
+        )}
       </div>
-      <p className="mt-2.5 text-[28px] leading-none font-bold tracking-tight tabular-nums text-slate-900 truncate dark:text-white">{value}</p>
-      {sub && <p className="mt-2 text-xs text-slate-400">{sub}</p>}
-      {series && <Sparkbars data={series} color={spark || '#a1a1aa'} className="mt-3.5" />}
+      <p className={`mt-2 text-[22px] sm:text-[26px] leading-tight font-bold tracking-tight tabular-nums break-words ${accent ? 'text-brand-700 dark:text-brand-300' : 'text-slate-900 dark:text-white'}`}>{value}</p>
+      {sub && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
+      {series && <Sparkbars data={series} color={spark || (accent ? '#4f86bf' : '#a1a1aa')} className="mt-3" />}
     </motion.div>
   );
 }
@@ -518,9 +494,33 @@ export function StatCard({ icon: Icon, label, value, sub, accent = false, tone =
  * work and simply render without animation — fully backward compatible.
  */
 export function Table({ headers, children }) {
+  // On phones the table turns into stacked cards (see .kt-stack in index.css).
+  // Each cell gets its column name as a data-label so the card can show it.
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const primary = headers.findIndex((h) => h);
+    const label = () => {
+      el.querySelectorAll('tbody > tr').forEach((tr) => {
+        Array.from(tr.children).forEach((td, i) => {
+          const h = headers[i] || '';
+          if (td.getAttribute('data-label') !== h) td.setAttribute('data-label', h);
+          td.classList.toggle('kt-primary', i === primary);
+          td.classList.toggle('kt-actions', /^(actions?|pass)?$/i.test(h) && i !== primary);
+          const txt = td.textContent.trim();
+          td.classList.toggle('kt-empty', i !== primary && !td.querySelector('button,a,input,svg,img') && (txt === '' || txt === '—' || txt === '-'));
+        });
+      });
+    };
+    label();
+    const mo = new MutationObserver(label);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [headers.join('|')]);
   return (
     <div className="overflow-x-auto scrollbar-thin">
-      <table className="w-full text-sm">
+      <table ref={ref} className="kt-stack w-full text-sm">
         <thead>
           <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:text-slate-400 dark:border-white/10">
             {headers.map((h) => (

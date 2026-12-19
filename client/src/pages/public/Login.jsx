@@ -113,7 +113,7 @@ export default function Login() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to manage your properties"
+      subtitle="Log in with your email or mobile number"
       footer={
         <>
           Don&apos;t have an account?{' '}
@@ -146,7 +146,7 @@ export default function Login() {
       {showDemo && <div className="mt-8">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-          <p className="text-[11px] text-slate-400 font-semibold tracking-widest uppercase">Quick demo login</p>
+          <p className="text-xs font-medium text-slate-500">Or try the demo as</p>
           <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
         </div>
         <div className="grid grid-cols-3 gap-2.5">
@@ -178,7 +178,7 @@ export default function Login() {
             );
           })}
         </div>
-        <p className="text-[11px] text-slate-400 text-center mt-3">One click — no password needed for demo accounts</p>
+        <p className="text-[11px] text-slate-400 text-center mt-3">One tap, no password. Demo data resets every night.</p>
       </div>}
     </AuthShell>
   );

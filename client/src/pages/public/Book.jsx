@@ -72,7 +72,7 @@ export default function Book() {
     <div className="grid min-h-screen bg-white lg:grid-cols-[1.05fr_1fr]">
       {/* ─────────────  NAVY HERO  ───────────── */}
       <div className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex xl:p-14">
-        <div className="absolute inset-0 z-0 bg-[radial-gradient(140%_120%_at_0%_0%,#3b82f6_0%,#2563eb_45%,#1e3a8a_100%)]" />
+        <div className="absolute inset-0 z-0 bg-[radial-gradient(140%_120%_at_0%_0%,#2a64a3_0%,#1d4e89_50%,#10294a_100%)]" />
         <div className="pointer-events-none absolute -left-28 -top-32 z-0 h-[30rem] w-[30rem] rounded-full bg-slate-300/25 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 top-1/3 z-0 h-80 w-80 rounded-full bg-amber-300/20 blur-3xl" />
         <div
@@ -179,9 +179,9 @@ export default function Book() {
                 <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">This link is not active. Please ask the PG for a new QR / link.</div>
               )}
               {pg && <p className="text-[12px] font-semibold uppercase tracking-wider text-brand-600">{pg.name}</p>}
-              <h1 className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">Bed chahiye? Details bhejiye</h1>
+              <h1 className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">Looking for a bed? Send your details</h1>
               <p className="mt-1.5 text-sm text-slate-500">
-                {pg?.address ? `${pg.address} · ` : ''}No account needed — under a minute.
+                {pg?.address ? `${pg.address} · ` : ''}The owner will call you back. Takes under a minute.
                 {pg && pg.freeBeds > 0 && <span className="mt-2 block font-semibold text-emerald-700">{pg.freeBeds} bed khaali{pg.rentFrom ? ` · ₹${pg.rentFrom.toLocaleString('en-IN')}/month se` : ''}</span>}
               </p>
 

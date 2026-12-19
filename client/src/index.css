@@ -45,7 +45,8 @@
 
   --font-sans: 'Inter', 'Noto Sans Devanagari', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   /* Editorial display + ledger mono (used on the marketing site) */
-  --font-display: 'Fraunces', 'Plus Jakarta Sans', ui-serif, Georgia, serif;
+  /* One clean typeface everywhere (the serif "editorial" look felt templated) */
+  --font-display: 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /* Navy near-black for buttons / high-contrast bands, and a cool surface */
@@ -195,3 +196,86 @@ h1, h2, h3 {
 .tabular { font-variant-numeric: tabular-nums; }
 /* Space for the phone bottom tab bar */
 @media (max-width: 1023px) { .has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+
+/* ── Kirayanama clean-up layer ──────────────────────────────────────────
+   Tiny monospace ALL-CAPS "eyebrow" labels read as template-y and are hard
+   to scan on a phone. Render them as normal sentence-case labels instead. */
+.font-mono.uppercase {
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: max(12px, 1em);
+  font-weight: 500;
+}
+/* Calm motion for people who ask for it */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ── Phone tables → tidy stacked cards ─────────────────────────────── */
+@media (max-width: 639px) {
+  .kt-stack thead { display: none; }
+  .kt-stack, .kt-stack tbody { display: block; }
+  .kt-stack tbody { border: 0 !important; }
+  .kt-stack tbody > tr {
+    display: block;
+    margin: 0 0 10px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .dark .kt-stack tbody > tr { background: var(--color-surface); border-color: rgb(255 255 255 / 0.1); }
+  .kt-stack tbody > tr:hover { background: #fff; }
+  .kt-stack tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0 !important;
+    text-align: right;
+    white-space: normal;
+    border: 0;
+  }
+  .kt-stack tbody > tr > td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
+    text-align: left;
+  }
+  .kt-stack tbody > tr > td[data-label=""]::before,
+  .kt-stack tbody > tr > td.kt-primary::before,
+  .kt-stack tbody > tr > td.kt-actions::before { content: none; }
+  .kt-stack tbody > tr > td.kt-primary {
+    justify-content: flex-start;
+    text-align: left;
+    padding-bottom: 8px !important;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #f1f5f9;
+    font-weight: 600;
+  }
+  .dark .kt-stack tbody > tr > td.kt-primary { border-color: rgb(255 255 255 / 0.08); }
+  .kt-stack tbody > tr > td.kt-actions { justify-content: flex-end; padding-top: 8px !important; }
+  .kt-stack tbody > tr > td[data-label=""]:empty, .kt-stack tbody > tr > td.kt-empty { display: none; }
+  /* a lone colspan cell (empty state) */
+  .kt-stack tbody > tr > td[colspan] { justify-content: center; text-align: center; }
+  .kt-stack tbody > tr > td[colspan]::before { content: none; }
+}
+
+/* ── Small, consistent micro-interactions ──────────────────────────── */
+button:not(:disabled), a[class*="rounded"] { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: scale(0.98); }
+@keyframes kt-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.kt-fade-up { animation: kt-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Tiny ALL-CAPS labels (11px / 10px + wide tracking) are hard to read on
+   phones and look "dashboard-template". Show them as calm sentence case. */
+.text-\[11px\].uppercase, .text-\[10px\].uppercase, .text-\[10\.5px\].uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+}

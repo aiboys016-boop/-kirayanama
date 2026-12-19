@@ -1,100 +1,178 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  BedDouble, Banknote, Wrench, Megaphone, ClipboardList, UtensilsCrossed,
-  ShieldCheck, BarChart3, ArrowRight, ArrowUpRight, Check, Menu, X, Plus, Minus,
+  ArrowRight, Check, Menu, X, Plus, Sun, IndianRupee, MessageCircle, BedDouble,
+  Smartphone, ClipboardList, BadgeCheck, Languages, Timer, Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
-import OccupancyBoard from '../../components/marketing/OccupancyBoard';
-import EngineSection from '../../components/marketing/EngineSection';
 
-const EASE = [0.16, 1, 0.3, 1];
+/* One easing curve for the whole site — quick start, soft landing. */
+const EASE = [0.22, 1, 0.36, 1];
 const reveal = {
-  initial: { opacity: 0, y: 24 },
+  initial: { opacity: 0, y: 16 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-70px' },
-  transition: { duration: 0.6, ease: EASE },
+  viewport: { once: true, margin: '-60px' },
+  transition: { duration: 0.5, ease: EASE },
 };
+const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } };
+const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } };
 
-const FEATURES = [
-  { icon: BedDouble, tag: 'Occupancy', title: 'Occupancy & bookings', desc: 'A live bed map of every floor, a reserve-to-move-in pipeline, and vacancy alerts that turn enquiries into filled beds.' },
-  { icon: Banknote, tag: 'Money', title: 'Rent & UPI', desc: 'Auto-raise monthly rent, collect by scan-to-pay UPI, and hand over a GST-ready receipt the same second.' },
-  { icon: Wrench, tag: 'Upkeep', title: 'Complaints', desc: 'A leaky tap goes from resident to staff to fixed — with the whole trail visible to everyone.' },
-  { icon: ClipboardList, tag: 'Gate', title: 'Visitors', desc: 'Guests pre-register, security checks them in and out, and nothing is left to a paper register.' },
-  { icon: Megaphone, tag: 'Voice', title: 'Notices', desc: 'Pin a notice or fire an urgent alert — on every resident’s screen and in their inbox.' },
-  { icon: UtensilsCrossed, tag: 'Mess', title: 'Food menu', desc: 'Publish the week’s menu and find out, dish by dish, what residents actually want again.' },
-  { icon: BarChart3, tag: 'Numbers', title: 'Reports', desc: 'Revenue, occupancy and dues as charts you can read at a glance — and export when you need them.' },
-  { icon: ShieldCheck, tag: 'Access', title: 'Roles', desc: 'Owner, resident and staff each see their own world, and nothing they shouldn’t.' },
-];
-
-const ROLES = [
-  { label: 'Owners', sub: 'See the whole house', points: ['Live occupancy & revenue', 'One-tap monthly rent run', 'Staff & complaint oversight', 'Exportable reports'] },
-  { label: 'Residents', sub: 'Everything in a tap', points: ['Pay rent, keep receipts', 'Raise & track complaints', 'Pre-register visitors', 'Notices, room & menu'] },
-  { label: 'Staff', sub: 'A clear day’s work', points: ['A tidy task queue', 'Update status on the go', 'Check visitors in / out', 'Stay on the same page'] },
+const FACTS = [
+  { icon: Wallet, text: '0% fee on UPI rent' },
+  { icon: Timer, text: 'Ready in 10 minutes' },
+  { icon: Smartphone, text: 'Works on any phone' },
+  { icon: Languages, text: 'Hindi & English' },
 ];
 
 const STEPS = [
-  { n: '01', title: 'Set up the building', desc: 'Add your floors, rooms and rent. Import an existing list if you have one — it takes a coffee.' },
-  { n: '02', title: 'Invite your people', desc: 'Residents and staff each get a private portal. No training, no manual, no helpdesk.' },
-  { n: '03', title: 'Let it run', desc: 'Rent raises itself, complaints route themselves, the numbers keep themselves. You just watch.' },
+  { n: '1', title: 'Add rooms and tenants', desc: 'Add all your rooms in one go. Each tenant gets a login on their own mobile number — no email needed.' },
+  { n: '2', title: 'Make bills in one tap', desc: 'Rent and electricity for every tenant, every month. A WhatsApp reminder with a pay link goes out with it.' },
+  { n: '3', title: 'Get paid by UPI', desc: 'Tenants pay with GPay, PhonePe or Paytm straight to your account. You see the UTR and tap “Received”.' },
 ];
 
-const STATS = ['92% avg occupancy', '₹40L+ rent collected', '500+ beds managed', '12 hrs saved weekly'];
-
-const TESTIMONIALS = [
-  { quote: 'Rent collection used to eat my first week of every month. Now it closes in a day, and I never chase anyone.', name: 'Rahul Mehta', org: 'Sunrise PG · Pune', initials: 'RM', featured: true },
-  { quote: 'Complaints and visitors stopped being my problem to remember. It’s all just… tracked.', name: 'Anjali Verma', org: 'Nest Co-living · Bengaluru', initials: 'AV' },
-  { quote: 'For the first time I can see occupancy and dues as real numbers. It feels like a business now.', name: 'Suresh Iyer', org: 'Comfort Stay · Chennai', initials: 'SI' },
+const FEATURES = [
+  { icon: Sun, title: 'Today screen', desc: 'Every morning: who paid, who is late, which payments to confirm and which beds are empty.' },
+  { icon: IndianRupee, title: 'Rent direct to you', desc: 'Money goes to your own UPI ID. No gateway, no commission, no waiting for settlements.' },
+  { icon: MessageCircle, title: 'WhatsApp reminders', desc: 'Polite reminders and receipts in one tap — no more typing the same message 30 times.' },
+  { icon: BedDouble, title: 'Beds and enquiries', desc: 'See every room and bed at a glance. A QR on your gate brings new enquiries straight to the app.' },
+  { icon: Smartphone, title: 'App for tenants', desc: 'Tenants see their rent, pay, download receipts, raise complaints and check the mess menu.' },
+  { icon: ClipboardList, title: 'Expenses and reports', desc: 'Note down bills and salaries. See your real monthly profit without a calculator.' },
 ];
 
 const FAQS = [
-  { q: 'Is it for a single PG or a big hostel?', a: 'Either. One 20-bed PG or a multi-floor hostel — Kirayanama scales to your rooms, residents and staff, and you only switch on what you use.' },
-  { q: 'How does online rent work?', a: 'Rent auto-raises each month. Residents pay by UPI, card or net-banking through Razorpay and get an instant PDF receipt. Cash and bank transfers can be recorded by hand too.' },
-  { q: 'Do residents and staff get their own logins?', a: 'Yes — owner, resident and staff each get a separate, permission-scoped portal. Everyone sees exactly their slice and nothing more.' },
-  { q: 'Do I need to be technical?', a: 'No. Add rooms, invite people, done. It’s built to feel like any app you already use on your phone.' },
-  { q: 'Is my data safe?', a: 'Sessions use industry-standard JWT with secure, http-only cookies, strict role-based access and rate-limited APIs. The data is yours.' },
-  { q: 'Can I try before paying?', a: 'Yes — the live demo on the sign-in page opens every role with one click. No signup, no card.' },
+  { q: 'Is it good for a small PG?', a: 'Yes. It works the same for a 10-bed PG or a 200-bed hostel. Start with the Chhota PG plan and move up only if you grow.' },
+  { q: 'How does rent payment work?', a: 'Tenants pay by UPI straight to your UPI ID — there is no payment gateway and no fee. They enter the UTR number, you check your bank app and tap “Received”. Cash can be marked too.' },
+  { q: 'Do my tenants need an email?', a: 'No. Their mobile number is their login. The app makes a simple password and gives you a ready WhatsApp welcome message to send.' },
+  { q: 'I am not good with computers. Can I use it?', a: 'Yes — it is made for the phone and has a simple mode with just five buttons. If you like, we enter your rooms and tenants for you (one-time ₹999).' },
+  { q: 'Is my data safe?', a: 'Each PG’s data is private and only you and your staff can see it. Logins are secure, and the data is always yours.' },
+  { q: 'What happens after 30 days?', a: 'You choose a plan from ₹299 a month and pay by UPI. Nothing is charged automatically and no card is needed.' },
 ];
 
-/* ── Small building blocks ─────────────────────────────────────────── */
-function KeyTag({ children }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-brand-700 ring-1 ring-brand-100">
-      <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-      {children}
-    </span>
-  );
-}
-function Eyebrow({ children, dark }) {
-  return (
-    <p className={`font-mono text-[11px] uppercase tracking-[0.22em] ${dark ? 'text-brand-300' : 'text-brand-600'}`}>{children}</p>
-  );
-}
+const PLANS = [
+  { name: 'Chhota PG', m: 299, y: 2999, blurb: 'Up to 30 beds — right for most PGs.', cta: 'Start free',
+    features: ['Today screen', 'UPI rent direct to you', 'WhatsApp reminders & receipts', 'Beds, tenants & expenses', 'Hindi & English'] },
+  { name: 'Bada PG', m: 499, y: 4999, blurb: 'Up to 80 beds, or 2 PGs.', popular: true, cta: 'Start free',
+    features: ['Everything in Chhota PG', 'Mess menu & complaints', 'Deposit & move-out', 'Police verification list', 'Staff login', 'Phone support'] },
+  { name: 'PG Group', m: 999, y: 9999, blurb: 'Many PGs or a big hostel.', cta: 'Talk to us',
+    features: ['Everything in Bada PG', 'Unlimited beds & PGs', 'Reports & profit/loss', 'Agreements & e-sign', 'Priority support'] },
+];
+
+/* ── Building blocks ─────────────────────────────────────────────── */
 function Section({ id, className = '', children }) {
-  return <section id={id} className={`mx-auto max-w-6xl px-5 ${className}`}>{children}</section>;
+  return <section id={id} className={`mx-auto max-w-6xl px-5 sm:px-8 ${className}`}>{children}</section>;
+}
+function Heading({ kicker, title, sub, center }) {
+  return (
+    <motion.div {...reveal} className={center ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
+      {kicker && <p className="text-sm font-semibold text-brand-600">{kicker}</p>}
+      <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight text-slate-900 sm:text-[36px]">{title}</h2>
+      {sub && <p className="mt-3 text-[16px] leading-relaxed text-slate-600">{sub}</p>}
+    </motion.div>
+  );
+}
+function PrimaryBtn({ to, children, className = '' }) {
+  return (
+    <Link to={to} className={`group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(29,78,137,0.8)] transition-all duration-200 hover:-translate-y-px hover:bg-brand-700 active:translate-y-0 ${className}`}>
+      {children} <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+function SecondaryBtn({ to, children, className = '' }) {
+  return (
+    <Link to={to} className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 text-[15px] font-semibold text-slate-800 transition-colors duration-200 hover:border-slate-400 hover:bg-slate-50 ${className}`}>
+      {children}
+    </Link>
+  );
 }
 
-function PriceTier({ name, price, period, blurb, features, popular, cta }) {
+/* The hero visual: our real Today screen inside a phone, with one live
+   "payment received" note popping in — the moment the product is about. */
+function HeroPhone() {
   return (
-    <motion.div {...reveal}
-      className={`relative flex flex-col rounded-3xl p-7 ${popular ? 'bg-night-900 text-cream-50 shadow-pop' : 'bg-white text-slate-900 ring-1 ring-slate-200/80 shadow-card'}`}>
-      {popular && <span className="absolute -top-3 left-7 rounded-full bg-brand-600 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">Most booked</span>}
-      <p className={`font-mono text-[11px] uppercase tracking-[0.18em] ${popular ? 'text-brand-300' : 'text-slate-400'}`}>{name}</p>
+    <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[320px]">
+      <div className="pointer-events-none absolute -inset-10 -z-10 rounded-full bg-brand-100/70 blur-3xl" />
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.15, ease: EASE }}
+      >
+        <motion.div
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+          className="rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)]"
+        >
+          <div className="relative overflow-hidden rounded-[1.9rem] bg-white">
+            <div className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-slate-900" />
+            <img src="/shot-today.png" alt="Kirayanama Today screen on a phone" className="block aspect-[390/780] w-full object-cover object-top" />
+          </div>
+        </motion.div>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, x: 24, scale: 0.96 }}
+        animate={{ opacity: 1, x: 0, scale: 1 }}
+        transition={{ duration: 0.5, delay: 1.1, ease: EASE }}
+        className="absolute -right-4 top-24 w-[210px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:-right-16"
+      >
+        <div className="flex items-start gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <BadgeCheck className="h-[18px] w-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-slate-900">₹5,500 received</p>
+            <p className="text-xs text-slate-500">Sakshi · Room 103 · UPI</p>
+          </div>
+        </div>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, x: -24, scale: 0.96 }}
+        animate={{ opacity: 1, x: 0, scale: 1 }}
+        transition={{ duration: 0.5, delay: 1.5, ease: EASE }}
+        className="absolute -left-4 bottom-20 w-[190px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:-left-16"
+      >
+        <div className="flex items-start gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-600">
+            <MessageCircle className="h-[18px] w-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-slate-900">3 reminders sent</p>
+            <p className="text-xs text-slate-500">on WhatsApp, in one tap</p>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function PriceTier({ plan, yearly }) {
+  const { name, m, y, blurb, features, popular, cta } = plan;
+  return (
+    <motion.div variants={item}
+      className={`relative flex flex-col rounded-2xl p-6 sm:p-7 ${popular ? 'bg-brand-600 text-white shadow-[0_30px_60px_-30px_rgba(29,78,137,0.9)]' : 'border border-slate-200 bg-white text-slate-900'}`}>
+      {popular && <span className="absolute -top-3 left-6 rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold text-slate-900">Most popular</span>}
+      <p className={`text-[15px] font-semibold ${popular ? 'text-brand-100' : 'text-slate-600'}`}>{name}</p>
       <div className="mt-3 flex items-end gap-1.5">
-        <span className="font-display text-5xl font-semibold leading-none tracking-tight tabular-nums">{price}</span>
-        <span className={`mb-1 text-sm ${popular ? 'text-cream-50/55' : 'text-slate-400'}`}>{period}</span>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={yearly ? 'y' : 'm'}
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
+            className="text-[40px] font-bold leading-none tracking-tight tabular-nums">
+            ₹{(yearly ? y : m).toLocaleString('en-IN')}
+          </motion.span>
+        </AnimatePresence>
+        <span className={`mb-1 text-sm ${popular ? 'text-brand-100' : 'text-slate-500'}`}>{yearly ? '/ year' : '/ month'}</span>
       </div>
-      <p className={`mt-3 text-sm ${popular ? 'text-cream-50/70' : 'text-slate-500'}`}>{blurb}</p>
+      <p className={`mt-2 text-sm ${popular ? 'text-brand-100' : 'text-slate-500'}`}>{blurb}</p>
       <Link to="/register"
-        className={`mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all ${popular ? 'bg-brand-600 text-white hover:bg-brand-500' : 'bg-night-900 text-cream-50 hover:bg-night-800'}`}>
+        className={`mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors duration-200 ${popular ? 'bg-white text-brand-700 hover:bg-brand-50' : 'bg-slate-900 text-white hover:bg-slate-800'}`}>
         {cta} <ArrowRight className="h-4 w-4" />
       </Link>
-      <ul className="mt-7 space-y-3">
+      <ul className="mt-6 space-y-2.5">
         {features.map((f) => (
-          <li key={f} className={`flex items-start gap-2.5 text-sm ${popular ? 'text-cream-50/85' : 'text-slate-600'}`}>
-            <Check className={`mt-0.5 h-4 w-4 shrink-0 ${popular ? 'text-brand-300' : 'text-brand-600'}`} /> {f}
+          <li key={f} className={`flex items-start gap-2.5 text-sm ${popular ? 'text-white/90' : 'text-slate-600'}`}>
+            <Check className={`mt-0.5 h-4 w-4 shrink-0 ${popular ? 'text-gold-400' : 'text-brand-600'}`} strokeWidth={2.5} /> {f}
           </li>
         ))}
       </ul>
@@ -105,14 +183,23 @@ function PriceTier({ name, price, period, blurb, features, popular, cta }) {
 function Faq({ q, a }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border-b border-slate-200/80">
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-6 py-5 text-left">
-        <span className="font-display text-lg font-medium text-slate-900">{q}</span>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-          {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-        </span>
+    <div className="border-b border-slate-200">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="flex w-full items-center justify-between gap-6 py-5 text-left">
+        <span className="text-[16px] font-semibold text-slate-900">{q}</span>
+        <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.2 }}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+          <Plus className="h-4 w-4" />
+        </motion.span>
       </button>
-      {open && <p className="-mt-1 max-w-2xl pb-5 text-[15px] leading-relaxed text-slate-500">{a}</p>}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div key="a" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+            <p className="max-w-2xl pb-5 text-[15px] leading-relaxed text-slate-600">{a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -122,261 +209,206 @@ export default function Landing() {
   const [mobileNav, setMobileNav] = useState(false);
   const [yearly, setYearly] = useState(false);
   const year = new Date().getFullYear();
-  const navLinks = [['What it does', '#features'], ['Pricing', '#pricing'], ['Questions', '#faq']];
-  const price = (m, y) => (yearly ? `₹${y.toLocaleString('en-IN')}` : `₹${m.toLocaleString('en-IN')}`);
+  const navLinks = [['How it works', '#how'], ['Features', '#features'], ['Pricing', '#pricing'], ['FAQ', '#faq']];
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] text-slate-900 selection:bg-brand-200">
-      {/* Announcement strip */}
-      <div className="bg-night-900 text-cream-50">
-        <div className="mx-auto flex max-w-6xl items-center justify-center gap-2 px-5 py-2 font-mono text-[11px] tracking-wide">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-400" />
-          New · a live occupancy board + move-in pipeline · made in India for ₹
-        </div>
-      </div>
-
+    <div className="min-h-screen bg-white text-slate-900 selection:bg-brand-100">
       {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-[#f6f8fa]/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5">
-            <LogoMark size={34} />
-            <span className="text-[18px] font-extrabold tracking-tight">Kirayanama</span>
+            <LogoMark size={32} />
+            <span className="text-[17px] font-bold tracking-tight">Kirayanama</span>
           </a>
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-7 md:flex">
             {navLinks.map(([l, h]) => (
-              <a key={h} href={h} className="font-mono text-[12px] uppercase tracking-wider text-slate-500 transition-colors hover:text-brand-700">{l}</a>
+              <a key={h} href={h} className="text-sm font-medium text-slate-600 transition-colors hover:text-slate-900">{l}</a>
             ))}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
             {user ? (
-              <Link to={`/${user.role}`} className="inline-flex h-10 items-center rounded-full bg-night-900 px-5 text-sm font-semibold text-cream-50 hover:bg-night-800">Open dashboard</Link>
+              <Link to={`/${user.role}`} className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">Open dashboard</Link>
             ) : (
               <>
-                <Link to="/login" className="inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold text-slate-600 hover:text-slate-900">Sign in</Link>
-                <Link to="/register" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Start free <ArrowRight className="h-4 w-4" /></Link>
+                <Link to="/login" className="inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold text-slate-700 transition-colors hover:text-slate-900">Log in</Link>
+                <Link to="/register" className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">Start free</Link>
               </>
             )}
           </div>
-          <button className="text-slate-700 md:hidden" onClick={() => setMobileNav((o) => !o)} aria-label="Menu">
+          <button className="-mr-2 p-2 text-slate-700 md:hidden" onClick={() => setMobileNav((o) => !o)} aria-label="Menu">
             {mobileNav ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
-        {mobileNav && (
-          <div className="border-t border-slate-200/60 px-5 py-4 md:hidden">
-            {navLinks.map(([l, h]) => (
-              <a key={h} href={h} onClick={() => setMobileNav(false)} className="block rounded-lg px-3 py-2.5 font-mono text-xs uppercase tracking-wider text-slate-600 hover:bg-brand-50">{l}</a>
-            ))}
-            <Link to={user ? `/${user.role}` : '/register'} className="mt-2 flex h-11 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{user ? 'Open dashboard' : 'Start free'}</Link>
-          </div>
-        )}
+        <AnimatePresence>
+          {mobileNav && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22, ease: EASE }} className="overflow-hidden border-t border-slate-200/70 md:hidden">
+              <div className="px-5 py-3">
+                {navLinks.map(([l, h]) => (
+                  <a key={h} href={h} onClick={() => setMobileNav(false)} className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-slate-700 hover:bg-slate-50">{l}</a>
+                ))}
+                <div className="mt-2 grid grid-cols-2 gap-2 pb-2">
+                  <Link to="/login" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">Log in</Link>
+                  <Link to={user ? `/${user.role}` : '/register'} className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white">{user ? 'Dashboard' : 'Start free'}</Link>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* Hero */}
-      <div id="top">
-        <Section className="grid items-center gap-12 pt-14 pb-12 lg:grid-cols-[1.05fr_0.95fr] lg:pt-20 lg:pb-16">
-          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
-            <KeyTag>Property OS · made in India</KeyTag>
-            <h1 className="mt-6 font-display text-[3.1rem] font-semibold leading-[0.97] tracking-[-0.025em] sm:text-[5.2rem]">
-              Never run an <span className="italic text-brand-600">empty bed.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-600">
-              Kirayanama is the operating system for PGs &amp; co-living. A live bed map, a move-in
-              pipeline that fills vacancies, and rent that collects itself over UPI — so you see
-              every empty bed and exactly what it’s costing you.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/register" className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-7 font-semibold text-white shadow-[0_14px_30px_-10px_rgba(36,48,71,0.7)] transition-all hover:-translate-y-0.5 hover:bg-brand-700">
-                Start free <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/login" className="group inline-flex h-12 items-center gap-2 rounded-full border border-slate-300 px-7 font-semibold text-slate-700 transition-colors hover:border-night-900 hover:bg-white">
-                View live demo <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </Link>
-            </div>
-            <p className="mt-5 font-mono text-[11px] uppercase tracking-wider text-slate-400">No card needed · one-click demo · ₹ India-ready</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: EASE }} className="relative">
-            <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-brand-200/50 via-rose-100/40 to-transparent blur-2xl" />
-            <OccupancyBoard />
-          </motion.div>
-        </Section>
-      </div>
-
-      {/* Stat ribbon */}
-      <div className="border-y border-slate-200/70 bg-paper">
-        <Section className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 py-4 text-center">
-          {STATS.map((s, i) => (
-            <span key={s} className="flex items-center gap-8 font-mono text-[12px] uppercase tracking-wider text-slate-500">
-              {i > 0 && <span className="hidden text-brand-300 sm:inline">·</span>}
-              <span><span className="font-semibold text-slate-800">{s.split(' ')[0]}</span> {s.split(' ').slice(1).join(' ')}</span>
-            </span>
-          ))}
-        </Section>
-      </div>
-
-      {/* The occupancy engine — GSAP ScrollTrigger showcase (pinned + scrubbed) */}
-      <EngineSection />
-
-      {/* Features */}
-      <Section id="features" className="py-20">
-        <motion.div {...reveal} className="max-w-2xl">
-          <Eyebrow>The system</Eyebrow>
-          <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Everything a property needs, under one roof.</h2>
-        </motion.div>
-        <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, tag, title, desc }) => (
-            <motion.div {...reveal} key={title} className="group">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <Icon className="h-5 w-5 text-brand-600" strokeWidth={2} />
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{tag}</span>
-              </div>
-              <h3 className="mt-4 font-display text-xl font-medium">{title}</h3>
-              <p className="mt-2 text-[14px] leading-relaxed text-slate-500">{desc}</p>
+      <div id="top" className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 to-white">
+        <Section className="grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24 lg:pt-20">
+          <motion.div variants={stagger} initial="hidden" animate="show">
+            <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[13px] font-medium text-brand-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> For PG &amp; hostel owners
+            </motion.p>
+            <motion.h1 variants={item} className="mt-5 text-[38px] font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-[54px]">
+              Rent, rooms and tenants. <span className="text-brand-600">All on your phone.</span>
+            </motion.h1>
+            <motion.p variants={item} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">
+              Put away the rent register. Make bills in one tap, let tenants pay by UPI straight to your
+              account, and see who has paid — every morning, on one screen.
+            </motion.p>
+            <motion.div variants={item} className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <PrimaryBtn to="/register">Start free for 30 days</PrimaryBtn>
+              <SecondaryBtn to="/demo">Try the live demo</SecondaryBtn>
             </motion.div>
-          ))}
-        </div>
-      </Section>
-
-      {/* Roles — dark band */}
-      <div className="bg-night-900 text-cream-50">
-        <Section className="py-20">
-          <motion.div {...reveal} className="max-w-2xl">
-            <Eyebrow dark>Three doors, one building</Eyebrow>
-            <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">A private portal for everyone inside.</h2>
+            <motion.ul variants={item} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
+              {['No card needed', 'Set up in 10 minutes', 'Cancel anytime'].map((t) => (
+                <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />{t}</li>
+              ))}
+            </motion.ul>
           </motion.div>
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {ROLES.map((r) => (
-              <motion.div {...reveal} key={r.label} className="rounded-3xl bg-white/[0.04] p-7 ring-1 ring-white/10">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-brand-300">{r.label}</p>
-                <h3 className="mt-2 font-display text-2xl font-medium">{r.sub}</h3>
-                <ul className="mt-5 space-y-2.5">
-                  {r.points.map((p) => (
-                    <li key={p} className="flex items-start gap-2.5 text-[14.5px] text-cream-50/80">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" /> {p}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
+          <HeroPhone />
+        </Section>
+      </div>
+
+      {/* Facts strip — honest, no made-up numbers */}
+      <div className="border-y border-slate-200/70 bg-slate-50/60">
+        <Section className="grid grid-cols-2 gap-4 py-6 sm:grid-cols-4">
+          {FACTS.map(({ icon: Icon, text }) => (
+            <div key={text} className="flex items-center gap-2.5 text-sm font-medium text-slate-700 sm:justify-center">
+              <Icon className="h-[18px] w-[18px] text-brand-600" /> {text}
+            </div>
+          ))}
         </Section>
       </div>
 
       {/* How it works */}
-      <Section className="py-20">
-        <motion.div {...reveal} className="max-w-2xl">
-          <Eyebrow>Live in an afternoon</Eyebrow>
-          <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">No migration. No consultants. No manual.</h2>
-        </motion.div>
-        <div className="mt-12 grid gap-10 md:grid-cols-3">
+      <Section id="how" className="scroll-mt-20 py-20 sm:py-24">
+        <Heading kicker="How it works" title="Your whole month, in three steps" sub="No training needed. If you can use WhatsApp, you can use Kirayanama." />
+        <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} className="mt-12 grid gap-5 md:grid-cols-3">
           {STEPS.map((s) => (
-            <motion.div {...reveal} key={s.n} className="border-t-2 border-brand-600 pt-5">
-              <span className="font-display text-5xl font-semibold text-brand-600 tabular-nums">{s.n}</span>
-              <h3 className="mt-3 font-display text-xl font-medium">{s.title}</h3>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-slate-500">{s.desc}</p>
+            <motion.div variants={item} key={s.n} className="rounded-2xl border border-slate-200 bg-white p-6">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{s.n}</span>
+              <h3 className="mt-4 text-[17px] font-semibold text-slate-900">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{s.desc}</p>
             </motion.div>
           ))}
-        </div>
+        </motion.div>
       </Section>
 
-      {/* See it in action — warm paper frame */}
-      <Section className="pb-20">
-        <motion.div {...reveal} className="relative rounded-[2rem] bg-paper p-3 ring-1 ring-slate-200/70 shadow-soft sm:p-4">
-          <span className="absolute -top-3 left-8 z-10 rounded-full bg-night-900 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-cream-50">The owner’s view</span>
-          <img src="/preview-admin.png" alt="Kirayanama admin dashboard" className="w-full rounded-2xl ring-1 ring-slate-200" loading="lazy" />
+      {/* Features */}
+      <div className="bg-slate-50/70">
+        <Section id="features" className="scroll-mt-20 py-20 sm:py-24">
+          <Heading kicker="Features" title="Everything a PG needs. Nothing it doesn’t." />
+          <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, desc }) => (
+              <motion.div variants={item} key={title}
+                className="group flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:block sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-20px_rgba(15,23,42,0.3)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors duration-200 group-hover:bg-brand-600 group-hover:text-white">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-900 sm:mt-4">{title}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600 sm:mt-2">{desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </Section>
+      </div>
+
+      {/* Product shot */}
+      <Section className="py-20 sm:py-24">
+        <Heading center kicker="See it" title="Your PG, at a glance" sub="This is the real app, with sample data. Open the demo and click around — nothing you do there is saved." />
+        <motion.div initial={{ opacity: 0, y: 30, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.7, ease: EASE }}
+          className="mt-12 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-2 shadow-[0_40px_80px_-40px_rgba(15,23,42,0.45)] sm:p-3">
+          <div className="mb-2 flex items-center gap-1.5 px-2 sm:mb-3">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+          </div>
+          <img src="/shot-desktop.png" alt="Kirayanama owner dashboard" loading="lazy" className="block w-full rounded-xl border border-slate-200" />
         </motion.div>
+        <div className="mt-8 text-center">
+          <SecondaryBtn to="/demo">Open the live demo</SecondaryBtn>
+        </div>
       </Section>
 
       {/* Pricing */}
-      <div className="border-y border-slate-200/70 bg-paper">
-        <Section className="py-20">
-          <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-6">
-            <div className="max-w-xl">
-              <Eyebrow>Simple pricing</Eyebrow>
-              <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Ek chai-samosa ke daam mein, poora PG.</h2>
-              <p className="mt-3 text-[15px] text-slate-500">First month <span className="font-semibold text-slate-700">free</span>. One-time setup ₹999 — we enter your rooms &amp; tenants for you. UPI rent goes straight to your account, 0% fee.</p>
-            </div>
-            <div className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white p-1 font-mono text-[12px] uppercase tracking-wider">
-              <button onClick={() => setYearly(false)} className={`rounded-full px-4 py-1.5 font-semibold transition-colors ${!yearly ? 'bg-night-900 text-cream-50' : 'text-slate-500'}`}>Monthly</button>
-              <button onClick={() => setYearly(true)} className={`rounded-full px-4 py-1.5 font-semibold transition-colors ${yearly ? 'bg-night-900 text-cream-50' : 'text-slate-500'}`}>Yearly −2 months</button>
+      <div className="border-y border-slate-200/70 bg-slate-50/70">
+        <Section id="pricing" className="scroll-mt-20 py-20 sm:py-24">
+          <Heading center kicker="Pricing" title="Less than a chai-samosa a day"
+            sub="First 30 days free. UPI rent goes straight to your account — we never take a cut." />
+          <motion.div {...reveal} className="mt-8 flex justify-center">
+            <div className="relative inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold">
+              {[['Monthly', false], ['Yearly · 2 months free', true]].map(([l, v]) => (
+                <button key={l} onClick={() => setYearly(v)} className={`relative rounded-lg px-4 py-2 transition-colors ${yearly === v ? 'text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                  {yearly === v && <motion.span layoutId="billing-pill" className="absolute inset-0 rounded-lg bg-slate-900" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                  <span className="relative">{l}</span>
+                </button>
+              ))}
             </div>
           </motion.div>
-          <div className="mt-12 grid items-start gap-6 lg:grid-cols-3">
-            <PriceTier name="Chhota PG" price={price(299, 2999)} period={yearly ? '/ year' : '/ month'} blurb="Up to 30 beds — most Haldwani PGs." cta="Start free month"
-              features={['Aaj screen — daily work in one place', 'Direct UPI pay link + UTR confirm', 'WhatsApp reminders & receipts', 'Beds, tenants & expenses', 'Hindi / English']} />
-            <PriceTier name="Bada PG" price={price(499, 4999)} period={yearly ? '/ year' : '/ month'} blurb="Up to 80 beds, or 2 PGs." popular cta="Start free month"
-              features={['Everything in Chhota PG', 'Mess menu & complaints', 'Deposit settle & move-out', 'Police verification list', 'Staff login', 'Phone support']} />
-            <PriceTier name="PG Group" price={price(999, 9999)} period={yearly ? '/ year' : '/ month'} blurb="Many PGs or a big hostel." cta="Talk to us"
-              features={['Everything in Bada PG', 'Unlimited beds & PGs', 'Reports & P&L', 'Agreements & e-sign', 'Priority support']} />
-          </div>
+          <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} className="mt-10 grid items-start gap-5 lg:grid-cols-3">
+            {PLANS.map((p) => <PriceTier key={p.name} plan={p} yearly={yearly} />)}
+          </motion.div>
+          <p className="mt-8 text-center text-sm text-slate-500">Want us to set it up? We enter all your rooms and tenants for a one-time ₹999.</p>
         </Section>
       </div>
-
-      {/* Testimonials — guest book */}
-      <Section className="py-20">
-        <motion.div {...reveal}><Eyebrow>From the guest book</Eyebrow></motion.div>
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          {TESTIMONIALS.map((t) => (
-            <motion.figure {...reveal} key={t.name}
-              className={`flex flex-col rounded-3xl p-7 ${t.featured ? 'bg-brand-600 text-white lg:row-span-1' : 'bg-white text-slate-900 ring-1 ring-slate-200/80'}`}>
-              <blockquote className={`flex-1 font-display ${t.featured ? 'text-2xl leading-snug' : 'text-lg leading-snug'} font-medium`}>
-                “{t.quote}”
-              </blockquote>
-              <figcaption className="mt-6 flex items-center gap-3">
-                <span className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${t.featured ? 'bg-white/15 text-white' : 'bg-brand-50 text-brand-700'}`}>{t.initials}</span>
-                <span>
-                  <span className="block text-sm font-semibold">{t.name}</span>
-                  <span className={`block font-mono text-[11px] uppercase tracking-wider ${t.featured ? 'text-white/70' : 'text-slate-400'}`}>{t.org}</span>
-                </span>
-              </figcaption>
-            </motion.figure>
-          ))}
-        </div>
-      </Section>
 
       {/* FAQ */}
-      <div id="faq" className="bg-paper">
-        <Section className="grid gap-10 py-20 lg:grid-cols-[0.8fr_1.2fr]">
-          <motion.div {...reveal}>
-            <Eyebrow>Good questions</Eyebrow>
-            <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight">Before you sign in.</h2>
-          </motion.div>
-          <motion.div {...reveal} className="border-t border-slate-200/80">
-            {FAQS.map((f) => <Faq key={f.q} {...f} />)}
-          </motion.div>
-        </Section>
-      </div>
+      <Section id="faq" className="grid scroll-mt-20 gap-10 py-20 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+        <Heading kicker="FAQ" title="Questions owners ask us" sub="Still unsure? Open the demo — it takes one tap and no signup." />
+        <motion.div {...reveal} className="border-t border-slate-200">
+          {FAQS.map((f) => <Faq key={f.q} {...f} />)}
+        </motion.div>
+      </Section>
 
       {/* CTA */}
-      <Section className="py-20">
-        <motion.div {...reveal} className="relative overflow-hidden rounded-[2.5rem] bg-night-900 px-6 py-16 text-center text-cream-50">
-          <div className="pointer-events-none absolute -top-20 left-1/2 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-brand-600/30 blur-3xl" />
+      <Section className="pb-20 sm:pb-24">
+        <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-brand-700 px-6 py-14 text-center text-white sm:py-16">
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-brand-400/30 blur-3xl" />
           <div className="relative">
-            <h2 className="mx-auto max-w-2xl font-display text-4xl font-semibold tracking-tight sm:text-5xl">Put the register down.</h2>
-            <p className="mx-auto mt-4 max-w-md text-cream-50/70">Set your rooms up in ten minutes. Your residents — and your weekends — will notice.</p>
-            <Link to="/register" className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-8 font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-brand-500">
-              Start free <ArrowRight className="h-4 w-4" />
-            </Link>
+            <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]">Start this month’s rent on Kirayanama</h2>
+            <p className="mx-auto mt-3 max-w-md text-brand-100">30 days free. Set up in 10 minutes. Your tenants will thank you.</p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link to="/register" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-700 transition-all duration-200 hover:-translate-y-px hover:bg-brand-50">
+                Start free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link to="/demo" className="inline-flex h-12 items-center justify-center rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">Try the demo</Link>
+            </div>
           </div>
         </motion.div>
       </Section>
 
       {/* Footer */}
       <footer className="border-t border-slate-200/70">
-        <Section className="flex flex-col items-center justify-between gap-6 py-10 sm:flex-row">
+        <Section className="flex flex-col items-center justify-between gap-5 py-8 sm:flex-row">
           <div className="flex items-center gap-2.5">
-            <LogoMark size={30} />
-            <span className="font-extrabold tracking-tight">Kirayanama</span>
+            <LogoMark size={28} />
+            <span className="font-bold tracking-tight">Kirayanama</span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-wider text-slate-400">
-            <a href="#features" className="hover:text-brand-700">Features</a>
-            <a href="#pricing" className="hover:text-brand-700">Pricing</a>
-            <Link to="/login" className="hover:text-brand-700">Live demo</Link>
-            <Link to="/terms" className="hover:text-brand-700">Terms</Link>
-            <Link to="/privacy" className="hover:text-brand-700">Privacy</Link>
-            <a href="mailto:hello@kirayanama.in" className="hover:text-brand-700">Contact</a>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
+            <a href="#pricing" className="hover:text-slate-900">Pricing</a>
+            <Link to="/demo" className="hover:text-slate-900">Demo</Link>
+            <Link to="/terms" className="hover:text-slate-900">Terms</Link>
+            <Link to="/privacy" className="hover:text-slate-900">Privacy</Link>
+            <a href="mailto:hello@kirayanama.in" className="hover:text-slate-900">Contact</a>
           </div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400">© {year} Kirayanama</p>
+          <p className="text-sm text-slate-400">© {year} Kirayanama</p>
         </Section>
       </footer>
     </div>

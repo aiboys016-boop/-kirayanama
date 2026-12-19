@@ -120,8 +120,8 @@ export default function Register() {
 
   return (
     <AuthShell
-      title="Free trial shuru karein"
-      subtitle="Apna PG Kirayanama pe banaiye — pehla mahina free, koi card nahi chahiye"
+      title="Start your free trial"
+      subtitle="Set up your PG in minutes — 30 days free, no card needed"
       footer={
         <>
           Already have an account?{' '}

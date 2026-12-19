@@ -196,15 +196,15 @@ export default function Rents() {
         title="Rent & Payments"
         subtitle={`${MONTHS[filter.month - 1]} ${filter.year} — ${rents.length} record${rents.length === 1 ? '' : 's'}`}
         action={
-          <div className="flex gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <Button onClick={() => setGenOpen(true)} className="col-span-2 sm:order-last">
+              <CalendarPlus className="w-4 h-4" /> Make bills
+            </Button>
             <Button variant="secondary" onClick={remind} loading={busy}>
-              <BellRing className="w-4 h-4" /> Send reminders
+              <BellRing className="w-4 h-4" /> Remind
             </Button>
             <Button variant="secondary" onClick={() => setElecOpen(true)}>
-              <Zap className="w-4 h-4" /> Bill electricity
-            </Button>
-            <Button onClick={() => setGenOpen(true)}>
-              <CalendarPlus className="w-4 h-4" /> Generate month
+              <Zap className="w-4 h-4" /> Electricity
             </Button>
           </div>
         }

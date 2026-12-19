@@ -3,15 +3,15 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
-import { BedDouble, IndianRupee, QrCode } from 'lucide-react';
+import { BedDouble, IndianRupee, MessageCircle } from 'lucide-react';
 import { LogoMark, LogoMono } from '../../components/brand/Logo';
 
 gsap.registerPlugin(SplitText, useGSAP);
 
 const PROOF = [
-  { icon: BedDouble, label: 'Live occupancy' },
-  { icon: IndianRupee, label: 'UPI rent & receipts' },
-  { icon: QrCode, label: 'Visitor QR passes' },
+  { icon: IndianRupee, label: 'UPI rent, 0% fee' },
+  { icon: MessageCircle, label: 'WhatsApp reminders' },
+  { icon: BedDouble, label: 'Beds & tenants' },
 ];
 
 /**
@@ -125,10 +125,10 @@ export default function AuthShell({ title, subtitle, children, footer }) {
 
         {/* motto + proof */}
         <div className="relative">
-          <p ref={mottoRef} className="font-display text-[30px] font-semibold leading-[1.1] text-white drop-shadow-[0_2px_10px_rgba(11,16,24,0.5)]">
-            Run your property,<br />not the paperwork.
+          <p ref={mottoRef} className="text-[30px] font-bold tracking-tight leading-[1.1] text-white drop-shadow-[0_2px_10px_rgba(11,16,24,0.5)]">
+            Rent, rooms and tenants.<br />All on your phone.
           </p>
-          <p className="auth-proof mt-2.5 text-sm text-white/80">The operating system for modern PGs &amp; hostels.</p>
+          <p className="auth-proof mt-2.5 text-sm text-white/80">Simple PG management, made in India.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             {PROOF.map(({ icon: Icon, label }) => (
               <span key={label} className="auth-proof inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/20 backdrop-blur-sm">
