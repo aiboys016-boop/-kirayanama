@@ -8,6 +8,7 @@ import { Mail, Lock, ShieldCheck, User, Wrench, ArrowRight } from 'lucide-react'
 import AuthShell from './AuthShell';
 import { Button, Field, Input, PasswordInput } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { getPublicConfig } from '../../lib/demo';
 import { errMsg } from '../../api/client';
 
 const schema = z.object({
@@ -24,6 +25,9 @@ const DEMO = [
 export default function Login() {
   const { login, loginMfa } = useAuth();
   const navigate = useNavigate();
+  // Demo buttons only on the demo server (or local dev) — never on a real PG's install.
+  const [showDemo, setShowDemo] = useState(import.meta.env.DEV);
+  useEffect(() => { getPublicConfig().then((c) => c?.demo && setShowDemo(true)).catch(() => {}); }, []);
   const [params] = useSearchParams();
   const autoRan = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -139,7 +143,7 @@ export default function Login() {
         </Button>
       </form>
 
-      <div className="mt-8">
+      {showDemo && <div className="mt-8">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
           <p className="text-[11px] text-slate-400 font-semibold tracking-widest uppercase">Quick demo login</p>
@@ -170,7 +174,7 @@ export default function Login() {
           })}
         </div>
         <p className="text-[11px] text-slate-400 text-center mt-3">One click — no password needed for demo accounts</p>
-      </div>
+      </div>}
     </AuthShell>
   );
 }

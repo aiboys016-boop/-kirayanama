@@ -369,7 +369,7 @@ export default function DashboardLayout() {
                   : <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white text-xs font-bold flex items-center justify-center">{initials}</div>}
                 <div className="hidden sm:block text-left">
                   <p className="text-sm font-semibold text-slate-800 leading-tight dark:text-slate-100">{user?.name}</p>
-                  <p className="text-[10px] text-slate-400 capitalize">{user?.role}</p>
+                  <p className="text-[10px] text-slate-400">{ROLE_LABEL[user?.role] || user?.role}</p>
                 </div>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>

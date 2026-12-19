@@ -149,7 +149,7 @@ export const listRents = asyncHandler(async (req, res) => {
   const { status, month, year, tenantId, claim, page = 1, limit = 50 } = req.query;
   const q = {};
   if (status) q.status = status;
-  if (claim) q['claim.status'] = claim;
+  if (claim) q['claim.status'] = String(claim);
   if (month) q.month = Number(month);
   if (year) q.year = Number(year);
   if (tenantId) q.tenantId = tenantId;

@@ -1,37 +1,38 @@
 /**
  * SaaS plan catalog — the single source of truth for pricing and limits.
+ * Prices are INR. One-time setup (rooms + tenants entered for you): ₹999.
  * Prices are INR. `null` limit = unlimited. The FE fetches this via
  * GET /api/billing/plans — never hardcode plan data client-side.
  */
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 30; // first month free
 export const TRIAL_PLAN = 'pro';
 export const GRACE_DAYS = 3; // post-expiry grace before writes are blocked
 
 export const PLANS = [
   {
     id: 'starter',
-    name: 'Starter',
-    tagline: 'For a single small PG',
-    priceMonthly: 799,
-    priceYearly: 7990, // 2 months free
-    limits: { rooms: 15, residents: 50, staff: 5 },
+    name: 'Chhota PG',
+    tagline: 'Up to 30 beds',
+    priceMonthly: 299,
+    priceYearly: 2999, // ~2 months free
+    limits: { rooms: 15, residents: 30, staff: 3 },
     features: [
-      'Rooms, beds & occupancy engine',
-      'Residents, rent & digital receipts',
-      'Complaints, visitors & notices',
-      'Email notifications',
+      'Aaj screen — daily work in one place',
+      'Direct UPI pay link + UTR confirm (0% fee)',
+      'WhatsApp rent reminders & receipts',
+      'Beds, tenants, expenses, Hindi / English',
     ],
   },
   {
     id: 'pro',
-    name: 'Pro',
-    tagline: 'For growing PGs & co-living',
+    name: 'Bada PG',
+    tagline: 'Up to 80 beds',
     popular: true,
-    priceMonthly: 1999,
-    priceYearly: 19990,
-    limits: { rooms: 60, residents: 200, staff: 20 },
+    priceMonthly: 499,
+    priceYearly: 4999,
+    limits: { rooms: 40, residents: 80, staff: 10 },
     features: [
-      'Everything in Starter',
+      'Everything in Chhota PG',
       'WhatsApp + SMS reminders',
       'Maintenance, assets & inspections',
       'Staff attendance, payroll & access control',
@@ -41,13 +42,13 @@ export const PLANS = [
   },
   {
     id: 'business',
-    name: 'Business',
-    tagline: 'For multi-floor & premium operators',
-    priceMonthly: 4999,
-    priceYearly: 49990,
+    name: 'PG Group',
+    tagline: 'Many PGs / hostels',
+    priceMonthly: 999,
+    priceYearly: 9999,
     limits: { rooms: null, residents: null, staff: null },
     features: [
-      'Everything in Pro',
+      'Everything in Bada PG',
       'Unlimited rooms, residents & staff',
       'Approvals workflow & recycle bin',
       'Priority support',

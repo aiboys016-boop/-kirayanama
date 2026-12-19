@@ -123,7 +123,7 @@ export default function Landing() {
   const [yearly, setYearly] = useState(false);
   const year = new Date().getFullYear();
   const navLinks = [['What it does', '#features'], ['Pricing', '#pricing'], ['Questions', '#faq']];
-  const price = (m) => (yearly ? `₹${Math.round(m * 0.8).toLocaleString('en-IN')}` : `₹${m.toLocaleString('en-IN')}`);
+  const price = (m, y) => (yearly ? `₹${y.toLocaleString('en-IN')}` : `₹${m.toLocaleString('en-IN')}`);
 
   return (
     <div className="min-h-screen bg-[#f6f8fa] text-slate-900 selection:bg-brand-200">
@@ -292,22 +292,22 @@ export default function Landing() {
         <Section className="py-20">
           <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-xl">
-              <Eyebrow>Per-bed pricing</Eyebrow>
-              <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Pay for the beds, not the buzzwords.</h2>
-              <p className="mt-3 text-[15px] text-slate-500">A 40-bed PG on Growth runs about <span className="font-semibold text-slate-700">₹1,000/month</span>. No setup fee, cancel anytime.</p>
+              <Eyebrow>Simple pricing</Eyebrow>
+              <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Ek chai-samosa ke daam mein, poora PG.</h2>
+              <p className="mt-3 text-[15px] text-slate-500">First month <span className="font-semibold text-slate-700">free</span>. One-time setup ₹999 — we enter your rooms &amp; tenants for you. UPI rent goes straight to your account, 0% fee.</p>
             </div>
             <div className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white p-1 font-mono text-[12px] uppercase tracking-wider">
               <button onClick={() => setYearly(false)} className={`rounded-full px-4 py-1.5 font-semibold transition-colors ${!yearly ? 'bg-night-900 text-cream-50' : 'text-slate-500'}`}>Monthly</button>
-              <button onClick={() => setYearly(true)} className={`rounded-full px-4 py-1.5 font-semibold transition-colors ${yearly ? 'bg-night-900 text-cream-50' : 'text-slate-500'}`}>Yearly −20%</button>
+              <button onClick={() => setYearly(true)} className={`rounded-full px-4 py-1.5 font-semibold transition-colors ${yearly ? 'bg-night-900 text-cream-50' : 'text-slate-500'}`}>Yearly −2 months</button>
             </div>
           </motion.div>
           <div className="mt-12 grid items-start gap-6 lg:grid-cols-3">
-            <PriceTier name="Starter" price="₹0" period="/ up to 15 beds" blurb="A single small PG finding its feet." cta="Start free"
-              features={['Up to 15 beds', 'Live occupancy & bed map', 'Bookings & rent tracking', 'Complaints & notices', 'Email support']} />
-            <PriceTier name="Growth" price={price(25)} period="per bed / month" blurb="The full system for a filling property." popular cta="Start 14-day trial"
-              features={['Unlimited beds', 'Occupancy + booking pipeline', 'UPI collections & GST receipts', 'Visitors, QR passes & analytics', 'Staff portal & roles', 'Priority support']} />
-            <PriceTier name="Scale" price={price(18)} period="per bed / month" blurb="Multi-property operators & chains." cta="Talk to us"
-              features={['Everything in Growth', 'Volume per-bed rate', 'Multiple properties', 'Onboarding & training', 'Dedicated manager · SLA · SSO']} />
+            <PriceTier name="Chhota PG" price={price(299, 2999)} period={yearly ? '/ year' : '/ month'} blurb="Up to 30 beds — most Haldwani PGs." cta="Start free month"
+              features={['Aaj screen — daily work in one place', 'Direct UPI pay link + UTR confirm', 'WhatsApp reminders & receipts', 'Beds, tenants & expenses', 'Hindi / English']} />
+            <PriceTier name="Bada PG" price={price(499, 4999)} period={yearly ? '/ year' : '/ month'} blurb="Up to 80 beds, or 2 PGs." popular cta="Start free month"
+              features={['Everything in Chhota PG', 'Mess menu & complaints', 'Deposit settle & move-out', 'Police verification list', 'Staff login', 'Phone support']} />
+            <PriceTier name="PG Group" price={price(999, 9999)} period={yearly ? '/ year' : '/ month'} blurb="Many PGs or a big hostel." cta="Talk to us"
+              features={['Everything in Bada PG', 'Unlimited beds & PGs', 'Reports & P&L', 'Agreements & e-sign', 'Priority support']} />
           </div>
         </Section>
       </div>

@@ -30,7 +30,8 @@ export default function Rents() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/rents', { params: filter });
+      const params = filter.status === 'claimed' ? { ...filter, status: '', claim: 'claimed' } : filter;
+      const { data } = await api.get('/rents', { params });
       setRents(data.data.rents);
     } catch (e) {
       toast.error(errMsg(e));
@@ -255,6 +256,7 @@ export default function Rents() {
             <option value="pending">Pending</option>
             <option value="paid">Paid</option>
             <option value="overdue">Overdue</option>
+            <option value="claimed">UPI paid — confirm</option>
           </Select>
         </div>
       </Card>
@@ -323,7 +325,12 @@ export default function Rents() {
                 <Td className={r.discount ? 'text-emerald-500 font-medium tabular-nums' : 'text-slate-400'}>{r.discount ? `-${inr(r.discount)}` : '—'}</Td>
                 <Td className="font-bold text-slate-900 dark:text-white tabular-nums">{inr(r.totalAmount)}</Td>
                 <Td className="text-slate-500">{fmtDate(r.dueDate)}</Td>
-                <Td><StatusBadge status={r.status} /></Td>
+                <Td>
+                  <StatusBadge status={r.status} />
+                  {r.status !== 'paid' && r.claim?.status === 'claimed' && (
+                    <span title={`UTR ${r.claim.utr}`} className="ml-1 inline-block whitespace-nowrap rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">UPI claimed</span>
+                  )}
+                </Td>
                 <Td>
                   <div className="flex items-center gap-1">
                     {r.status !== 'paid' ? (
