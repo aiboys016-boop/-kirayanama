@@ -10,7 +10,7 @@ import { LogoMark } from '../../components/brand/Logo';
 import { warmUp } from '../../api/client';
 import { useLang, LangToggle } from '../../lib/i18n.jsx';
 import { getPublicConfig } from '../../lib/demo';
-import { NAV, HERO, FACTS, PAIN, STEPS, SHOWCASE, SHOT, PRICE, FAQ, CTA, FOOT } from './landingCopy';
+import { NAV, HERO, FACTS, PAIN, STEPS, SHOWCASE, PRICE, FAQ, CTA, FOOT } from './landingCopy';
 
 /* One easing curve for the whole site — quick start, soft landing. */
 const EASE = [0.22, 1, 0.36, 1];
@@ -90,7 +90,7 @@ function HeroPhone({ L }) {
   }, [reduce]);
   const p = PAYMENTS[i];
   return (
-    <div className="relative isolate mx-auto w-full max-w-[290px] sm:max-w-[320px]">
+    <div className="relative isolate mx-auto w-full max-w-[250px] sm:max-w-[320px]">
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }}>
         <PhoneShot src="/shot-today.jpg" alt="Kirayanama Today screen on a phone" float eager />
       </motion.div>
@@ -134,7 +134,7 @@ function HeroPhone({ L }) {
 /* Register vs Kirayanama — the owner's real monthly pain, side by side. */
 function PainCompare({ L }) {
   return (
-    <motion.div variants={stagger} {...inView} className="mt-12 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_50px_-35px_rgba(15,23,42,0.35)]">
+    <motion.div variants={stagger} {...inView} className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_50px_-35px_rgba(15,23,42,0.35)]">
       <div className="hidden grid-cols-2 border-b border-slate-200 text-[13px] font-semibold sm:grid">
         <p className="flex items-center gap-2 bg-slate-50 px-6 py-3.5 text-slate-500"><XCircle className="h-4 w-4 text-slate-400" />{L(PAIN.before)}</p>
         <p className="flex items-center gap-2 bg-brand-50/60 px-6 py-3.5 text-brand-700"><CheckCircle2 className="h-4 w-4 text-brand-600" />{L(PAIN.after)}</p>
@@ -155,29 +155,52 @@ function PainCompare({ L }) {
   );
 }
 
-function ShowRow({ row, flip, L }) {
+/* Features as tabs: one phone, three real screens. Keeps the page short —
+   the visitor taps what they care about instead of scrolling past it. */
+function FeatureTabs({ L }) {
+  const [t, setT] = useState(0);
+  const rows = SHOWCASE.rows;
+  const row = rows[t];
   return (
-    <div className="grid items-center gap-10 py-10 lg:grid-cols-2 lg:gap-16 lg:py-14">
-      <motion.div {...reveal} className={flip ? 'lg:order-2' : ''}>
-        <span className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-[12.5px] font-semibold text-brand-700">{L(row.tag)}</span>
-        <h3 className="mt-4 text-[24px] font-bold leading-tight tracking-tight text-slate-900 sm:text-[30px]">{L(row.title)}</h3>
-        <p className="mt-3 text-[16px] leading-relaxed text-slate-600">{L(row.desc)}</p>
-        <ul className="mt-6 space-y-3">
-          {row.points.map((pt, k) => (
-            <li key={k} className="flex items-start gap-3 text-[15px] text-slate-700">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>
-              {L(pt)}
-            </li>
+    <div className="mt-10 grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+      <div>
+        <div role="tablist" className="relative grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-[13.5px] font-semibold sm:text-sm">
+          {rows.map((r, k) => (
+            <button key={r.img} role="tab" aria-selected={t === k} onClick={() => setT(k)}
+              className={`relative rounded-lg px-2 py-2.5 transition-colors ${t === k ? 'text-brand-700' : 'text-slate-500 hover:text-slate-800'}`}>
+              {t === k && <motion.span layoutId="feature-tab" className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_3px_rgba(15,23,42,0.12)]" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+              <span className="relative">{L(r.tab)}</span>
+            </button>
           ))}
-        </ul>
-      </motion.div>
-      <motion.div
-        initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.7, ease: EASE }}
-        className={`relative isolate mx-auto w-full max-w-[270px] sm:max-w-[290px] ${flip ? 'lg:order-1' : ''}`}
-      >
-        <div className="pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] bg-brand-50" />
-        <PhoneShot src={row.img} alt={L(row.title)} />
-      </motion.div>
+        </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={t} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: EASE }}
+            className="mt-6 lg:min-h-[300px]">
+            <h3 className="text-[22px] font-bold leading-tight tracking-tight text-slate-900 sm:text-[28px]">{L(row.title)}</h3>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-slate-600">{L(row.desc)}</p>
+            <ul className="mt-5 space-y-2.5">
+              {row.points.map((pt, k) => (
+                <li key={k} className="flex items-start gap-3 text-[15px] text-slate-700">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>
+                  {L(pt)}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <div className="relative isolate mx-auto w-full max-w-[230px] sm:max-w-[270px]">
+        <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[3rem] bg-brand-50" />
+        <div className="rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)]">
+          <div className="relative aspect-[390/780] overflow-hidden rounded-[1.9rem] bg-white">
+            <AnimatePresence initial={false}>
+              <motion.img key={row.img} src={row.img} alt={L(row.title)}
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}
+                className="absolute inset-0 h-full w-full object-cover object-top" />
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -192,7 +215,7 @@ function BedCalculator({ L, yearly }) {
   const fmt = (n) => (n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n).toLocaleString('en-IN'));
   const pct = ((beds - 5) / (150 - 5)) * 100;
   return (
-    <motion.div {...reveal} className="mx-auto mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+    <motion.div {...reveal} className="mx-auto mt-8 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="text-[15px] font-semibold text-slate-900">{L(PRICE.calcTitle)}</p>
         <p className="text-[28px] font-bold leading-none tracking-tight text-brand-700 tabular-nums">{beds} <span className="text-[15px] font-semibold text-slate-500">{L(PRICE.calcBeds)}</span></p>
@@ -225,7 +248,7 @@ function PriceTier({ plan, yearly, L }) {
   const { name, m, y, blurb, features, popular, cta } = plan;
   return (
     <motion.div variants={item}
-      className={`relative flex flex-col rounded-2xl p-6 sm:p-7 ${popular ? 'bg-brand-600 text-white shadow-[0_30px_60px_-30px_rgba(29,78,137,0.9)]' : 'border border-slate-200 bg-white text-slate-900'}`}>
+      className={`relative flex w-[84%] max-w-[360px] shrink-0 snap-center flex-col rounded-2xl p-6 sm:p-7 lg:w-auto lg:max-w-none ${popular ? 'order-first lg:order-none ' : ''}${popular ? 'bg-brand-600 text-white shadow-[0_30px_60px_-30px_rgba(29,78,137,0.9)]' : 'border border-slate-200 bg-white text-slate-900'}`}>
       {popular && <span className="absolute -top-3 left-6 rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold text-slate-900">{L(PRICE.popular)}</span>}
       <p className={`text-[15px] font-semibold ${popular ? 'text-brand-100' : 'text-slate-600'}`}>{name}</p>
       <div className="mt-3 flex items-end gap-1.5">
@@ -359,7 +382,7 @@ export default function Landing() {
 
       {/* Hero */}
       <div id="top" className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 to-white">
-        <Section className="grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24 lg:pt-20">
+        <Section className="grid items-center gap-12 pb-14 pt-10 sm:pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pb-20 lg:pt-16">
           <motion.div key={lang} variants={stagger} initial="hidden" animate="show">
             <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[13px] font-medium text-brand-700">
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" /></span>
@@ -398,23 +421,25 @@ export default function Landing() {
       </div>
 
       {/* Register vs Kirayanama */}
-      <Section className="py-20 sm:py-24">
+      <Section className="py-16 sm:py-20">
         <Heading kicker={L(PAIN.kicker)} title={L(PAIN.title)} sub={L(PAIN.sub)} />
         <PainCompare L={L} />
       </Section>
 
       {/* How it works */}
       <div className="bg-slate-50/70">
-        <Section id="how" className="scroll-mt-20 py-20 sm:py-24">
+        <Section id="how" className="scroll-mt-20 py-16 sm:py-20">
           <Heading kicker={L(STEPS.kicker)} title={L(STEPS.title)} sub={L(STEPS.sub)} />
-          <motion.ol variants={stagger} {...inView} className="relative mt-12 grid gap-5 md:grid-cols-3">
+          <motion.ol variants={stagger} {...inView} className="relative mt-10 grid gap-6 md:grid-cols-3 md:gap-8">
             {/* connecting line behind the step numbers (desktop) */}
-            <span className="pointer-events-none absolute left-[16%] right-[16%] top-[42px] hidden h-px bg-brand-200 md:block" />
+            <span className="pointer-events-none absolute left-9 right-[30%] top-[18px] hidden h-px bg-brand-200 md:block" />
             {STEPS.items.map((s, i) => (
-              <motion.li variants={item} key={i} className="relative rounded-2xl border border-slate-200 bg-white p-6 transition-shadow duration-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.35)]">
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white ring-4 ring-brand-50">{i + 1}</span>
-                <h3 className="mt-4 text-[17px] font-semibold text-slate-900">{L(s.title)}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{L(s.desc)}</p>
+              <motion.li variants={item} key={i} className="relative flex gap-4 md:block">
+                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white ring-4 ring-slate-50">{i + 1}</span>
+                <div>
+                  <h3 className="text-[17px] font-semibold text-slate-900 md:mt-4">{L(s.title)}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">{L(s.desc)}</p>
+                </div>
               </motion.li>
             ))}
           </motion.ol>
@@ -422,23 +447,22 @@ export default function Landing() {
       </div>
 
       {/* Features — real screens */}
-      <Section id="features" className="scroll-mt-20 pt-20 sm:pt-24">
+      <Section id="features" className="scroll-mt-20 pt-16 sm:pt-20">
         <Heading kicker={L(SHOWCASE.kicker)} title={L(SHOWCASE.title)} />
-        <div className="mt-4 divide-y divide-slate-100">
-          {SHOWCASE.rows.map((row, i) => <ShowRow key={row.img} row={row} flip={i % 2 === 1} L={L} />)}
-        </div>
-        <motion.div variants={stagger} {...inView} className="grid gap-3 pb-20 pt-4 sm:grid-cols-2 sm:pb-24 lg:grid-cols-3">
+        <FeatureTabs L={L} />
+        <motion.p {...reveal} className="mt-14 text-sm font-semibold text-slate-500">{L(SHOWCASE.alsoTitle)}</motion.p>
+        <motion.div variants={stagger} {...inView} className="mt-4 grid grid-cols-2 gap-2.5 pb-16 sm:gap-3 sm:pb-20 lg:grid-cols-3">
           {SHOWCASE.more.map((m) => {
             const Icon = MORE_ICONS[m.k];
             return (
               <motion.div variants={item} key={m.k}
-                className="group flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.3)]">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors duration-200 group-hover:bg-brand-600 group-hover:text-white">
+                className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition-all sm:items-start sm:p-3.5 duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.3)]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors sm:h-10 sm:w-10 duration-200 group-hover:bg-brand-600 group-hover:text-white">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-[15.5px] font-semibold text-slate-900">{L(m.title)}</h3>
-                  <p className="mt-0.5 text-[14px] leading-snug text-slate-600">{L(m.desc)}</p>
+                  <h3 className="text-[14px] font-semibold leading-snug text-slate-900 sm:text-[15.5px]">{L(m.title)}</h3>
+                  <p className="mt-0.5 hidden text-[14px] leading-snug text-slate-600 sm:block">{L(m.desc)}</p>
                 </div>
               </motion.div>
             );
@@ -446,27 +470,8 @@ export default function Landing() {
         </motion.div>
       </Section>
 
-      {/* Product shot */}
-      <div className="bg-slate-50/70">
-        <Section className="py-20 sm:py-24">
-          <Heading center kicker={L(SHOT.kicker)} title={L(SHOT.title)} sub={L(SHOT.sub)} />
-          <motion.div initial={{ opacity: 0, y: 30, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.7, ease: EASE }}
-            className="mt-12 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_40px_80px_-40px_rgba(15,23,42,0.45)] sm:p-3">
-            <div className="mb-2 flex items-center gap-1.5 px-2 sm:mb-3">
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-              <span className="ml-3 hidden rounded-md bg-slate-100 px-3 py-0.5 text-[11px] text-slate-400 sm:inline">kirayanama.in/admin</span>
-            </div>
-            <img src="/shot-desktop.jpg" alt="Kirayanama owner dashboard" loading="lazy" className="block w-full rounded-xl border border-slate-200" />
-          </motion.div>
-          <div className="mt-8 text-center">
-            <PrimaryBtn to="/demo">{L(SHOT.open)}</PrimaryBtn>
-          </div>
-        </Section>
-      </div>
-
       {/* Pricing */}
-      <Section id="pricing" className="scroll-mt-20 py-20 sm:py-24">
+      <Section id="pricing" className="scroll-mt-20 py-16 sm:py-20">
         <Heading center kicker={L(PRICE.kicker)} title={L(PRICE.title)} sub={L(PRICE.sub)} />
         <motion.div {...reveal} className="mt-8 flex justify-center">
           <div className="relative inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold">
@@ -479,15 +484,16 @@ export default function Landing() {
           </div>
         </motion.div>
         <BedCalculator L={L} yearly={yearly} />
-        <motion.div variants={stagger} {...inView} className="mt-10 grid items-start gap-5 lg:grid-cols-3">
+        <motion.div variants={stagger} {...inView} className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-4 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:items-start lg:gap-5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
           {PRICE.plans.map((p) => <PriceTier key={p.name} plan={p} yearly={yearly} L={L} />)}
         </motion.div>
-        <p className="mt-8 text-center text-sm text-slate-500">{L(PRICE.setup)}</p>
+        <p className="mt-2 text-center text-xs text-slate-400 lg:hidden">← {L(PRICE.swipe)} →</p>
+        <p className="mt-6 text-center text-sm text-slate-500">{L(PRICE.setup)}</p>
       </Section>
 
       {/* FAQ */}
       <div className="border-t border-slate-200/70 bg-slate-50/70">
-        <Section id="faq" className="grid scroll-mt-20 gap-10 py-20 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+        <Section id="faq" className="grid scroll-mt-20 gap-10 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr]">
           <Heading kicker={L(FAQ.kicker)} title={L(FAQ.title)} sub={L(FAQ.sub)} />
           <motion.div {...reveal} className="border-t border-slate-200">
             {FAQ.items.map((f) => <Faq key={f.q.en} q={L(f.q)} a={L(f.a)} />)}
@@ -496,8 +502,8 @@ export default function Landing() {
       </div>
 
       {/* CTA */}
-      <Section className="py-20 sm:py-24">
-        <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-brand-700 px-6 py-14 text-center text-white sm:py-16">
+      <Section className="py-16 sm:py-20">
+        <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-brand-700 px-6 py-12 text-center text-white sm:py-14">
           <div className="relative">
             <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]">{L(CTA.title)}</h2>
             <p className="mx-auto mt-3 max-w-md text-brand-100">{L(CTA.sub)}</p>

@@ -65,14 +65,6 @@ export const PAIN = {
       b: { en: 'Arguments about the deposit when someone leaves', hi: 'कोई जाए तो डिपॉज़िट पर बहस' },
       a: { en: 'Clear deposit ledger and a move-out statement', hi: 'साफ़ डिपॉज़िट हिसाब और जाने का स्टेटमेंट' },
     },
-    {
-      b: { en: 'Filling police verification forms by hand', hi: 'पुलिस वेरिफ़िकेशन फ़ॉर्म हाथ से भरना' },
-      a: { en: 'Police verification form ready as a PDF', hi: 'पुलिस वेरिफ़िकेशन फ़ॉर्म PDF में तैयार' },
-    },
-    {
-      b: { en: 'Not sure which bed is free this month', hi: 'पता नहीं इस महीने कौन-सा बेड खाली है' },
-      a: { en: 'Live bed map + a QR on your gate for new enquiries', hi: 'लाइव बेड मैप + गेट पर QR से नई पूछताछ' },
-    },
   ],
 };
 
@@ -93,6 +85,7 @@ export const SHOWCASE = {
   rows: [
     {
       img: '/shot-pay.jpg',
+      tab: { en: 'UPI rent', hi: 'UPI किराया' },
       tag: { en: 'Rent direct to you', hi: 'किराया सीधे आपको' },
       title: { en: 'Tenants pay by UPI. Money comes to you.', hi: 'किरायेदार UPI से दें, पैसा सीधे आपके पास।' },
       desc: { en: 'Each tenant gets a pay link on WhatsApp. It opens GPay, PhonePe or Paytm with the right amount and your UPI ID — no app download, no gateway.', hi: 'हर किरायेदार को WhatsApp पर पेमेंट लिंक मिलता है। सही रकम और आपकी UPI ID के साथ GPay, PhonePe या Paytm खुलता है — न ऐप डाउनलोड, न गेटवे।' },
@@ -104,6 +97,7 @@ export const SHOWCASE = {
     },
     {
       img: '/shot-beds.jpg',
+      tab: { en: 'Bed map', hi: 'बेड मैप' },
       tag: { en: 'Beds and enquiries', hi: 'बेड और पूछताछ' },
       title: { en: 'Every bed, at a glance.', hi: 'हर बेड एक नज़र में।' },
       desc: { en: 'See which beds are filled, free or reserved, floor by floor. Put a QR on your gate and new enquiries come straight into the app.', hi: 'फ़्लोर के हिसाब से देखें कौन-सा बेड भरा, खाली या बुक है। गेट पर QR लगाइए, नई पूछताछ सीधे ऐप में आएगी।' },
@@ -115,6 +109,7 @@ export const SHOWCASE = {
     },
     {
       img: '/shot-tenant.jpg',
+      tab: { en: 'Tenant app', hi: 'किरायेदार ऐप' },
       tag: { en: 'App for tenants', hi: 'किरायेदारों के लिए ऐप' },
       title: { en: 'Tenants help themselves.', hi: 'किरायेदार अपना काम ख़ुद करें।' },
       desc: { en: 'Each tenant logs in with their mobile number and sees their rent, receipts and complaints. Fewer calls to you, fewer arguments.', hi: 'हर किरायेदार अपने मोबाइल नंबर से लॉग इन करके अपना किराया, रसीद और शिकायतें देखता है। आपको कम फ़ोन, कम बहस।' },
@@ -125,6 +120,7 @@ export const SHOWCASE = {
       ],
     },
   ],
+  alsoTitle: { en: 'Also included', hi: 'ये भी साथ में' },
   more: [
     { k: 'wa', title: { en: 'WhatsApp reminders', hi: 'WhatsApp रिमाइंडर' }, desc: { en: 'Polite reminders and receipts in one tap.', hi: 'एक टैप में रिमाइंडर और रसीद।' } },
     { k: 'elec', title: { en: 'Electricity split', hi: 'बिजली का बँटवारा' }, desc: { en: 'Room meter units shared fairly on each bill.', hi: 'कमरे की मीटर यूनिट हर बिल में बराबर बँटें।' } },
@@ -135,13 +131,6 @@ export const SHOWCASE = {
   ],
 };
 
-export const SHOT = {
-  kicker: { en: 'See it', hi: 'देखिए' },
-  title: { en: 'Your PG, at a glance', hi: 'आपका PG, एक नज़र में' },
-  sub: { en: 'This is the real app with sample data. Open the demo and click around — nothing you do there is saved.', hi: 'ये असली ऐप है, सैंपल डेटा के साथ। डेमो खोलकर कुछ भी दबाइए — वहाँ कुछ सेव नहीं होता।' },
-  open: { en: 'Open the live demo', hi: 'लाइव डेमो खोलें' },
-};
-
 export const PRICE = {
   kicker: { en: 'Pricing', hi: 'कीमत' },
   title: { en: 'Less than a chai-samosa a day', hi: 'रोज़ एक चाय-समोसे से भी कम' },
@@ -150,6 +139,7 @@ export const PRICE = {
   yearly: { en: 'Yearly · 2 months free', hi: 'साल का · 2 महीने फ़्री' },
   perMonth: { en: '/ month', hi: '/ महीना' },
   perYear: { en: '/ year', hi: '/ साल' },
+  swipe: { en: 'Swipe to see all plans', hi: 'सारे प्लान देखने के लिए स्वाइप करें' },
   popular: { en: 'Most popular', hi: 'सबसे ज़्यादा चुना गया' },
   setup: { en: 'Want us to set it up? We enter all your rooms and tenants for a one-time ₹999.', hi: 'सेटअप हम करें? सारे कमरे और किरायेदार हम डाल देंगे — एक बार ₹999।' },
   calcTitle: { en: 'How many beds do you have?', hi: 'आपके PG में कितने बेड हैं?' },
