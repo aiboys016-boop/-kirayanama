@@ -221,18 +221,27 @@ function NavItem({ item, onPick }) {
       end={end}
       onClick={onPick}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-all duration-150 ${
+        `group relative flex items-center gap-3 px-3 py-2 rounded-xl text-[14px] font-medium transition-colors duration-150 ${
           isActive
-            ? 'bg-brand-50 text-brand-700 dark:bg-white/[0.07] dark:text-white'
-            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100'
+            ? 'text-brand-700 dark:text-white'
+            : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100'
         }`
       }
     >
       {({ isActive }) => (
         <>
-          {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-brand-600" />}
-          <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-400 group-hover:text-slate-600 dark:text-zinc-500'}`} strokeWidth={2.1} />
-          {label}
+          {/* One shared highlight that glides to whichever item is active */}
+          {isActive && (
+            <motion.span
+              layoutId="nav-active"
+              className="absolute inset-0 rounded-xl bg-brand-50 ring-1 ring-inset ring-brand-100 dark:bg-white/[0.07] dark:ring-white/[0.06]"
+              transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.8 }}
+            >
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-brand-600 dark:bg-brand-300" />
+            </motion.span>
+          )}
+          <Icon className={`relative w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-400 group-hover:text-slate-600 dark:text-zinc-500'}`} strokeWidth={isActive ? 2.3 : 2} />
+          <span className={`relative truncate ${isActive ? 'font-semibold' : ''}`}>{label}</span>
         </>
       )}
     </NavLink>
@@ -357,7 +366,7 @@ export default function DashboardLayout() {
 
         <nav className="flex-1 overflow-y-auto scrollbar-thin px-3 pt-2 pb-4 space-y-0.5">
           {nav.map((item) => (item.group ? (
-            <p key={item.group} className="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 select-none dark:text-zinc-600">
+            <p key={item.group} className="px-3 pt-3.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 select-none dark:text-zinc-600">
               {item.group}
             </p>
           ) : (
@@ -372,19 +381,19 @@ export default function DashboardLayout() {
             </button>
           </div>
         )}
-        <div className="p-3 border-t border-slate-200/80 dark:border-white/[0.06]">
-          <div className="flex items-center gap-3 px-2 py-2 mb-1">
+        <div className="px-3 py-2.5 border-t border-slate-200/80 dark:border-white/[0.06]">
+          <div className="flex items-center gap-3 rounded-xl px-2 py-1.5">
             {user?.profileImage
               ? <img src={assetUrl(user.profileImage)} alt={user?.name || ''} className="w-9 h-9 rounded-full object-cover shrink-0" />
               : <div className="w-9 h-9 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials}</div>}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-slate-800 truncate dark:text-zinc-100">{user?.name}</p>
               <p className="text-[11px] text-slate-500 truncate">{roleLabel(user)}</p>
             </div>
+            <button onClick={handleLogout} title="Log out" aria-label="Log out" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-300">
+              <LogOut className="w-[18px] h-[18px]" />
+            </button>
           </div>
-          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors dark:text-zinc-400 dark:hover:bg-rose-500/15">
-            <LogOut className="w-[18px] h-[18px]" /> Log out
-          </button>
         </div>
       </aside>
 

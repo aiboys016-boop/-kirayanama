@@ -15,6 +15,7 @@ import { api, errMsg } from '../../api/client';
 import { useLang } from '../../lib/i18n.jsx';
 import { pgDisplayName } from '../../lib/demo';
 import { inr, fmtDate, Skeleton } from '../../components/ui';
+import { AnimatedNumber, Stagger, StaggerItem } from '../../components/ui/motion';
 
 const ago = (d, lang) => {
   if (!d) return '';
@@ -26,43 +27,69 @@ const ago = (d, lang) => {
   return lang === 'hi' ? `${dd} दिन पहले` : `${dd}d ago`;
 };
 
-function Kpi({ icon: Icon, label, value, sub, tone = 'blue' }) {
+const fmtInr = (n) => `${n < 0 ? '−' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
+
+function Kpi({ icon: Icon, label, value, num, format, suffix = '', pct, sub, tone = 'blue' }) {
   const tones = {
-    blue: 'bg-brand-50 text-brand-600 dark:bg-white/10 dark:text-brand-300',
-    green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
-    amber: 'bg-gold-50 text-gold-600 dark:bg-gold-500/15 dark:text-gold-400',
-    slate: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
+    blue: 'bg-brand-50 text-brand-600 ring-brand-100 dark:bg-white/10 dark:text-brand-300 dark:ring-white/5',
+    green: 'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-white/5',
+    amber: 'bg-gold-50 text-gold-600 ring-gold-100 dark:bg-gold-500/15 dark:text-gold-400 dark:ring-white/5',
+    slate: 'bg-slate-100 text-slate-600 ring-slate-200/70 dark:bg-white/10 dark:text-slate-300 dark:ring-white/5',
   };
+  const barTone = { blue: 'bg-brand-500', green: 'bg-emerald-500', amber: 'bg-gold-500', slate: 'bg-slate-400' }[tone];
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-card dark:bg-surface dark:border-white/10">
+    <StaggerItem
+      whileHover={{ y: -2 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+      className="group rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-card transition-shadow hover:shadow-soft dark:bg-surface dark:border-white/10"
+    >
       <div className="flex items-center gap-2">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
+        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ring-1 ring-inset ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
         <p className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
       </div>
-      <p className="mt-2 text-[22px] sm:text-2xl font-bold tracking-tight text-slate-900 tabular dark:text-white">{value}</p>
-      {sub && <p className="text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
-    </div>
+      <p className="mt-2.5 text-[22px] sm:text-[26px] font-bold leading-none tracking-tight text-slate-900 tabular dark:text-white">
+        {typeof num === 'number' ? <AnimatedNumber value={num} format={format} /> : value}
+        {suffix && <span className="text-[15px] font-semibold text-slate-400 dark:text-slate-500">{suffix}</span>}
+      </p>
+      {typeof pct === 'number' && (
+        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+          <div className={`kt-grow h-full rounded-full ${barTone}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+        </div>
+      )}
+      {sub && <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
+    </StaggerItem>
   );
 }
 
 function TaskCard({ icon: Icon, title, sub, count, tone = 'blue', action, children }) {
-  const bar = { blue: 'bg-brand-600', gold: 'bg-gold-500', red: 'bg-orange-600', slate: 'bg-slate-400', green: 'bg-emerald-600' }[tone];
-  const ic = { blue: 'text-brand-600', gold: 'text-gold-600', red: 'text-orange-700', slate: 'text-slate-500', green: 'text-emerald-600' }[tone];
+  const chip = {
+    blue: 'bg-brand-50 text-brand-600 dark:bg-white/10 dark:text-brand-300',
+    gold: 'bg-gold-50 text-gold-600 dark:bg-gold-500/15 dark:text-gold-400',
+    red: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300',
+    slate: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300',
+    green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+  }[tone];
+  const badge = {
+    blue: 'bg-brand-600 text-white',
+    gold: 'bg-gold-500 text-white',
+    red: 'bg-orange-600 text-white',
+    slate: 'bg-slate-200 text-slate-700 dark:bg-white/15 dark:text-slate-200',
+    green: 'bg-emerald-600 text-white',
+  }[tone];
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card dark:bg-surface dark:border-white/10">
-      <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} />
-      <header className="flex items-start gap-3 px-4 pt-4 pb-3 sm:px-5">
-        <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${ic}`} />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">
-            {title}{typeof count === 'number' && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular dark:bg-white/10 dark:text-slate-300">{count}</span>}
+    <StaggerItem as="section" className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card transition-shadow hover:shadow-soft dark:bg-surface dark:border-white/10">
+      <header className="flex items-start gap-3 px-4 pt-4 pb-3.5 sm:px-5">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${chip}`}><Icon className="h-[18px] w-[18px]" /></span>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold leading-tight text-slate-900 dark:text-white">
+            {title}{typeof count === 'number' && <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular ${badge}`}>{count}</span>}
           </h2>
-          {sub && <p className="mt-0.5 text-[13px] leading-snug text-slate-500 dark:text-slate-400">{sub}</p>}
+          {sub && <p className="mt-1 text-[13px] leading-snug text-slate-500 dark:text-slate-400">{sub}</p>}
         </div>
         {action}
       </header>
       {children && <div className="border-t border-slate-100 dark:border-white/5">{children}</div>}
-    </section>
+    </StaggerItem>
   );
 }
 
@@ -166,12 +193,15 @@ export default function Today() {
   return (
     <div className="mx-auto max-w-5xl">
       {/* Greeting */}
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">{t('today.hello')}, {first} ji 🙏</h1>
-          <p className="text-[13.5px] text-slate-500 dark:text-slate-400">{pgName} · {new Date(d.date).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        </div>
-        <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{t('today.sub')}</p>
+      <div className="mb-6">
+        <h1 className="text-[22px] sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white">{t('today.hello')}, {first} ji 🙏</h1>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13.5px] text-slate-500 dark:text-slate-400">
+          <span className="font-medium text-slate-700 dark:text-slate-300">{pgName}</span>
+          <span className="text-slate-300 dark:text-slate-600">•</span>
+          <span>{new Date(d.date).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <span className="hidden sm:inline text-slate-300 dark:text-slate-600">•</span>
+          <span className="hidden sm:inline">{t('today.sub')}</span>
+        </p>
       </div>
 
       {setupLeft > 0 && (
@@ -195,23 +225,23 @@ export default function Today() {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi icon={BedDouble} label={t('kpi.beds')} value={`${k.filledBeds}/${k.totalBeds}`} sub={`${k.freeBeds} ${t('kpi.free')} · ${k.occupancyPct}%`} />
+      <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Kpi icon={BedDouble} label={t('kpi.beds')} num={k.filledBeds} suffix={`/${k.totalBeds}`} pct={k.occupancyPct} sub={`${k.freeBeds} ${t('kpi.free')} · ${k.occupancyPct}%`} />
         {k.collected === null ? (
           <>
             {/* Manager without money access: work counts instead of rupees */}
-            <Kpi icon={Clock} tone="amber" label={L('Rent pending', 'किराया बाकी')} value={String(dues.length)} sub={L('tenants', 'किरायेदार')} />
-            <Kpi icon={Wrench} tone="slate" label={L('Open complaints', 'खुली शिकायतें')} value={String(complaints.length)} sub={L('to fix', 'ठीक करनी हैं')} />
-            <Kpi icon={Hourglass} tone="slate" label={L('Leaving soon', 'जल्द जा रहे')} value={String(leaving.length)} sub={L('notices', 'नोटिस')} />
+            <Kpi icon={Clock} tone="amber" label={L('Rent pending', 'किराया बाकी')} num={dues.length} sub={L('tenants', 'किरायेदार')} />
+            <Kpi icon={Wrench} tone="slate" label={L('Open complaints', 'खुली शिकायतें')} num={complaints.length} sub={L('to fix', 'ठीक करनी हैं')} />
+            <Kpi icon={Hourglass} tone="slate" label={L('Leaving soon', 'जल्द जा रहे')} num={leaving.length} sub={L('notices', 'नोटिस')} />
           </>
         ) : (
           <>
-            <Kpi icon={IndianRupee} tone="green" label={t('kpi.collected')} value={inr(k.collected)} sub={`${d.monthLabel}`} />
-            <Kpi icon={Clock} tone="amber" label={t('kpi.pending')} value={inr(k.pending)} sub={t('kpi.thisMonth')} />
-            <Kpi icon={TrendingUp} tone="slate" label={t('kpi.profit')} value={inr(k.profit)} sub={t('kpi.afterExp')} />
+            <Kpi icon={IndianRupee} tone="green" label={t('kpi.collected')} num={k.collected} format={fmtInr} pct={k.collected + k.pending > 0 ? (k.collected / (k.collected + k.pending)) * 100 : undefined} sub={`${d.monthLabel}`} />
+            <Kpi icon={Clock} tone="amber" label={t('kpi.pending')} num={k.pending} format={fmtInr} sub={t('kpi.thisMonth')} />
+            <Kpi icon={TrendingUp} tone="slate" label={t('kpi.profit')} num={k.profit} format={fmtInr} sub={t('kpi.afterExp')} />
           </>
         )}
-      </div>
+      </Stagger>
 
       {nothing && (
         <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:bg-emerald-500/10 dark:border-emerald-500/20">
@@ -221,7 +251,7 @@ export default function Today() {
       )}
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-4">
+        <Stagger className="space-y-4">
           {/* 1. UPI claims to confirm */}
           {claims.length > 0 && (
             <TaskCard icon={BadgeCheck} tone="gold" title={t('task.confirm')} count={claims.length} sub={t('task.confirmSub')}>
@@ -302,9 +332,9 @@ export default function Today() {
               ))}
             </TaskCard>
           )}
-        </div>
+        </Stagger>
 
-        <div className="space-y-4">
+        <Stagger className="space-y-4">
           {enquiries.length > 0 && (
             <TaskCard icon={Send} tone="gold" title={L('New enquiries (Join QR)', 'नई पूछताछ (जॉइन QR)')} count={enquiries.length}
               sub={L('Call them back today — they are looking for a bed.', 'आज ही कॉल करें — इन्हें बेड चाहिए।')}
@@ -372,7 +402,7 @@ export default function Today() {
               sub={noPolice.slice(0, 5).map((x) => x.name).join(', ') + (noPolice.length > 5 ? ` +${noPolice.length - 5}` : '')}
               action={<Link to="/admin/tenants" className="inline-flex items-center text-[13px] font-semibold text-brand-600">{t('task.view')}<ChevronRight className="h-4 w-4" /></Link>} />
           )}
-        </div>
+        </Stagger>
       </div>
     </div>
   );
