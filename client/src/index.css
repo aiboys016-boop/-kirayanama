@@ -1,0 +1,188 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode: `dark:` applies when <html> (or an ancestor) has .dark */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Dark theme surfaces — clear elevation: canvas < sidebar < card < raised */
+  --color-night-950: #0c0c0e;
+  --color-sidebar: #111113;
+  --color-surface: #1b1b1f;   /* cards — clearly lifted off the canvas */
+  --color-surface2: #26262b;  /* inputs / raised tiles */
+  /* Brand — professional blue (replaces the old ink-navy; light surfaces stay white) */
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
+
+  /* Secondary — cool light surfaces */
+  --color-cream-50: #f8fafc;
+  --color-cream-100: #eef1f5;
+  --color-cream-200: #e2e7ee;
+  --color-cream-300: #cdd5e0;
+
+  /* Status accent (sparing) */
+  --color-sun-400: #fbbf24;
+  --color-sun-500: #f59e0b;
+
+  /* Cool-neutral ink */
+  --color-ink-50: #f4f6f9;
+  --color-ink-100: #e9edf2;
+  --color-ink-200: #dbe1ea;
+
+  --font-sans: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Editorial display + ledger mono (used on the marketing site) */
+  --font-display: 'Fraunces', 'Plus Jakarta Sans', ui-serif, Georgia, serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Navy near-black for buttons / high-contrast bands, and a cool surface */
+  --color-night-900: #18181b;
+  --color-night-800: #27272a;
+  --color-paper: #eef1f5;
+
+  /* Layered shadows (cool slate tint) — more depth, still restrained */
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 2px 6px -1px rgb(16 24 40 / 0.06);
+  --shadow-soft: 0 6px 20px -6px rgb(16 24 40 / 0.12), 0 2px 8px -3px rgb(16 24 40 / 0.07);
+  --shadow-pop: 0 24px 50px -16px rgb(16 24 40 / 0.22), 0 8px 20px -10px rgb(16 24 40 / 0.12);
+  --shadow-hero: 0 26px 50px -22px rgb(13 18 29 / 0.6), 0 10px 22px -12px rgb(13 18 29 / 0.45);
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Always reserve the scrollbar gutter so pages of different heights (and
+     modal scroll-locks) never shift content sideways — kills the nav "shake". */
+  scrollbar-gutter: stable;
+}
+
+/* Data-viz colours — reactive to dark mode via CSS variables (used by charts
+   and the SVG progress donut). */
+:root {
+  --chart-line: #ea580c;
+  --chart-fill: #f97316;
+  --chart-faint: #fed7aa;
+  --chart-grid: #ececea;
+  --chart-axis: #94a3b8;
+  --ring-track: #ececea;
+  --ring-brand: #ea580c;
+
+  /* Toasts — soft elevated card; flips with .dark so the toaster re-themes. */
+  --toast-bg: #ffffff;
+  --toast-fg: #0f172a;
+  --toast-border: rgba(15, 23, 42, 0.08);
+  --toast-shadow: 0 18px 40px -16px rgb(16 24 40 / 0.24), 0 6px 16px -8px rgb(16 24 40 / 0.14);
+}
+.dark {
+  --chart-line: #fb923c;
+  --chart-fill: #f97316;
+  --chart-faint: #7c2d12;
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: #64748b;
+  --ring-track: rgba(255, 255, 255, 0.08);
+  --ring-brand: #fb923c;
+
+  --toast-bg: #272e3b;
+  --toast-fg: #e2e8f0;
+  --toast-border: rgba(255, 255, 255, 0.10);
+  --toast-shadow: 0 22px 44px -18px rgb(0 0 0 / 0.62), 0 8px 20px -10px rgb(0 0 0 / 0.5);
+}
+
+body {
+  @apply text-slate-900;
+  background-color: #f5f5f4; /* warm stone canvas — graphite & ember */
+  /* Inter: tabular-ish lining, subtle optical tracking for a crisp SaaS feel */
+  font-feature-settings: 'cv11', 'ss01';
+  letter-spacing: -0.006em;
+}
+
+/* Confident, tightly-tracked headings (Inter looks best slightly negative). */
+h1, h2, h3, h4 {
+  letter-spacing: -0.021em;
+}
+
+/* ── Dark theme ───────────────────────────────────────────────── */
+.dark body {
+  background-color: #0d0d0f; /* graphite-black canvas */
+  @apply text-slate-200;
+}
+.dark ::selection {
+  background: var(--color-brand-500);
+  color: #fff;
+}
+.dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #2a3548; }
+.dark .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #3a4760; }
+
+/* Friendly, confident headings */
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+/* Light scrollbars */
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #d6d6d3; border-radius: 9999px; }
+.scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #b3b3af; }
+
+/* Subtle motion */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in-up { animation: fade-in-up 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-pop-in { animation: pop-in 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* ── Premium surfaces ─────────────────────────────────────────── */
+/* Ink-navy hero surface for featured cards / bands — gradient + faint dot grid
+   layered in a single declaration so neither overrides the other. */
+.surface-hero {
+  /* Graphite slab with a faint ember glow — the app's one dark accent card */
+  background-color: #18181b;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0),
+    radial-gradient(120% 150% at 100% 0%, rgb(249 115 22 / 0.32) 0%, rgb(24 24 27 / 0) 52%),
+    linear-gradient(135deg, #202024 0%, #18181b 55%, #101012 100%);
+  background-size: 22px 22px, 100% 100%, 100% 100%;
+}
+/* Subtle top-light sheen on light cards */
+.sheen-top::before {
+  content: '';
+  position: absolute; inset: 0 0 auto 0; height: 40%;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.6), transparent);
+  pointer-events: none;
+}
+/* Card hover-raise helper */
+.raise { transition: box-shadow .2s cubic-bezier(0.16,1,0.3,1), transform .2s cubic-bezier(0.16,1,0.3,1); }
+.raise:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+
+/* Slow cinematic drift for hero/auth imagery */
+@keyframes ken-burns {
+  from { transform: scale(1.06) translate3d(0, 0, 0); }
+  to   { transform: scale(1.16) translate3d(-1.5%, -1.5%, 0); }
+}
+.animate-ken-burns { animation: ken-burns 24s ease-in-out infinite alternate; }
+
+/* Gentle float for a glass badge */
+@keyframes float-soft { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+.animate-float-soft { animation: float-soft 5s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns, .animate-float-soft { animation: none; }
+}

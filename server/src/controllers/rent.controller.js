@@ -1,0 +1,404 @@
+import Rent from '../models/Rent.js';
+import Payment from '../models/Payment.js';
+import User from '../models/User.js';
+import Room from '../models/Room.js';
+import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
+import { createOrder, verifySignature, paymentMode } from '../services/payment.service.js';
+import { generateReceipt } from '../services/receipt.service.js';
+import { sendEmail, emailTemplates } from '../services/email.service.js';
+import { sendWhatsApp, sendSms, messageTemplates } from '../services/messaging.service.js';
+import { notify } from '../services/notification.service.js';
+import { getSettings } from '../services/settings.service.js';
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthLabel = (m, y) => `${MONTHS[m - 1]} ${y}`;
+
+/** POST /api/rents/generate { month, year, dueDay } (admin)
+ *  Creates a rent record for every ACTIVE tenant with a room. Skips existing. */
+export const generateRents = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const month = Number(req.body.month) || now.getMonth() + 1;
+  const year = Number(req.body.year) || now.getFullYear();
+  const dueDay = Number(req.body.dueDay) || (await getSettings()).rent?.dueDay || 5;
+
+  const tenants = await User.find({
+    role: 'tenant',
+    isActive: true,
+    'tenantProfile.status': 'active',
+    'tenantProfile.roomId': { $ne: null },
+  });
+
+  let created = 0;
+  let skipped = 0;
+  for (const t of tenants) {
+    const exists = await Rent.findOne({ tenantId: t._id, month, year });
+    if (exists) {
+      skipped++;
+      continue;
+    }
+    await Rent.create({
+      tenantId: t._id,
+      roomId: t.tenantProfile.roomId,
+      month,
+      year,
+      rentAmount: t.tenantProfile.rentAmount || 0,
+      totalAmount: t.tenantProfile.rentAmount || 0,
+      dueDate: new Date(year, month - 1, dueDay),
+    });
+    created++;
+    await notify(t._id, {
+      title: 'Rent generated',
+      message: `Your rent for ${monthLabel(month, year)} is ready. Due by ${dueDay}/${month}/${year}.`,
+      type: 'rent_due',
+      link: '/tenant/rent',
+    });
+  }
+
+  res.json({ success: true, data: { created, skipped, month, year } });
+});
+
+/** POST /api/rents/electricity (admin)
+ *  Split a room's electricity bill across its active occupants and fold the
+ *  per-head share into each tenant's rent invoice for the month.
+ *  Body: { roomId, month, year, units?, ratePerUnit?, amount? }
+ *  Total is `amount` if given, else units * ratePerUnit. Paid invoices are
+ *  skipped (a closed invoice must not change). Missing invoices are created. */
+export const applyElectricity = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const roomId = req.body.roomId;
+  const month = Number(req.body.month) || now.getMonth() + 1;
+  const year = Number(req.body.year) || now.getFullYear();
+  const units = Math.max(0, Number(req.body.units) || 0);
+  const ratePerUnit = Math.max(0, Number(req.body.ratePerUnit) || 0);
+  const amount = req.body.amount !== undefined ? Math.max(0, Number(req.body.amount)) : units * ratePerUnit;
+
+  if (!roomId) throw new ApiError(400, 'roomId is required');
+  if (amount <= 0) throw new ApiError(422, 'Provide a positive amount, or units and a rate per unit');
+
+  const room = await Room.findById(roomId);
+  if (!room) throw new ApiError(404, 'Room not found');
+
+  const occupants = await User.find({
+    role: 'tenant',
+    isActive: true,
+    'tenantProfile.status': 'active',
+    'tenantProfile.roomId': roomId,
+  });
+  if (occupants.length === 0) throw new ApiError(422, 'This room has no active occupants to bill');
+
+  // Split into whole rupees; the last occupant absorbs the rounding remainder.
+  const base = Math.floor(amount / occupants.length);
+  const remainder = amount - base * occupants.length;
+
+  let charged = 0;
+  let skippedPaid = 0;
+  const dueDay = Number(req.body.dueDay) || 5;
+  for (let i = 0; i < occupants.length; i++) {
+    const t = occupants[i];
+    const share = base + (i === occupants.length - 1 ? remainder : 0);
+    let rent = await Rent.findOne({ tenantId: t._id, month, year });
+    if (!rent) {
+      rent = new Rent({
+        tenantId: t._id,
+        roomId,
+        month,
+        year,
+        rentAmount: t.tenantProfile.rentAmount || 0,
+        dueDate: new Date(year, month - 1, dueDay),
+      });
+    }
+    if (rent.status === 'paid') {
+      skippedPaid++;
+      continue;
+    }
+    rent.electricityCharge = share;
+    rent.electricityMeta = { units, ratePerUnit, occupants: occupants.length };
+    await rent.save();
+    charged++;
+    await notify(t._id, {
+      title: 'Electricity charge added',
+      message: `₹${share} electricity for ${monthLabel(month, year)} was added to your rent (Room ${room.roomNumber}).`,
+      type: 'rent_due',
+      link: '/tenant/rent',
+    });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      roomNumber: room.roomNumber,
+      month,
+      year,
+      total: amount,
+      occupants: occupants.length,
+      perHead: base,
+      charged,
+      skippedPaid,
+    },
+  });
+});
+
+/** GET /api/rents?status=&month=&year=&tenantId=&page=&limit= */
+export const listRents = asyncHandler(async (req, res) => {
+  const { status, month, year, tenantId, page = 1, limit = 50 } = req.query;
+  const q = {};
+  if (status) q.status = status;
+  if (month) q.month = Number(month);
+  if (year) q.year = Number(year);
+  if (tenantId) q.tenantId = tenantId;
+  // Tenants only see their own rent
+  if (req.user.role === 'tenant') q.tenantId = req.user._id;
+
+  // Auto-flag overdue
+  await Rent.updateMany(
+    { status: 'pending', dueDate: { $lt: new Date() } },
+    { $set: { status: 'overdue' } },
+  );
+
+  const [rents, total] = await Promise.all([
+    Rent.find(q)
+      .populate('tenantId', 'name email phone')
+      .populate('roomId', 'roomNumber floor')
+      .sort({ year: -1, month: -1, createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(Number(limit)),
+    Rent.countDocuments(q),
+  ]);
+
+  res.json({ success: true, data: { rents, total, page: Number(page), limit: Number(limit) } });
+});
+
+/** GET /api/rents/:id */
+export const getRent = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id)
+    .populate('tenantId', 'name email phone')
+    .populate('roomId', 'roomNumber floor roomType');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (req.user.role === 'tenant' && String(rent.tenantId._id) !== String(req.user._id)) {
+    throw new ApiError(403, 'Not your rent record');
+  }
+  res.json({ success: true, data: { rent } });
+});
+
+/** PUT /api/rents/:id  { lateFee, discount } (admin) — adjust amounts */
+export const updateRent = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id);
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (rent.status === 'paid') throw new ApiError(422, 'Cannot adjust a paid rent');
+
+  if (req.body.lateFee !== undefined) rent.lateFee = Math.max(0, Number(req.body.lateFee));
+  if (req.body.discount !== undefined) rent.discount = Math.max(0, Number(req.body.discount));
+  await rent.save();
+  res.json({ success: true, data: { rent } });
+});
+
+/** PUT /api/rents/:id/mark-paid { method, transactionId } (admin) */
+export const markPaid = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id).populate('tenantId').populate('roomId');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (rent.status === 'paid') throw new ApiError(409, 'Already paid');
+
+  rent.status = 'paid';
+  rent.paymentMethod = req.body.method || 'cash';
+  rent.transactionId = req.body.transactionId || `MANUAL-${Date.now()}`;
+  rent.paidAt = new Date();
+  rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
+  await rent.save();
+
+  await Payment.create({
+    rentId: rent._id,
+    tenantId: rent.tenantId._id,
+    amount: rent.totalAmount,
+    method: rent.paymentMethod,
+    status: 'success',
+  });
+
+  await notify(rent.tenantId._id, {
+    title: 'Payment recorded',
+    message: `Your rent for ${monthLabel(rent.month, rent.year)} was marked paid (₹${rent.totalAmount}).`,
+    type: 'payment',
+    link: '/tenant/rent',
+  });
+
+  res.json({ success: true, data: { rent } });
+});
+
+/** POST /api/rents/:id/pay — tenant initiates online payment, returns order */
+export const initiatePayment = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id);
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (String(rent.tenantId) !== String(req.user._id)) throw new ApiError(403, 'Not your rent record');
+  if (rent.status === 'paid') throw new ApiError(409, 'Already paid');
+
+  const { mode, keyId, order } = await createOrder({
+    amountInRupees: rent.totalAmount,
+    receiptId: String(rent._id),
+  });
+
+  await Payment.create({
+    rentId: rent._id,
+    tenantId: req.user._id,
+    amount: rent.totalAmount,
+    method: 'razorpay',
+    gatewayOrderId: order.id,
+    status: 'created',
+  });
+
+  res.json({ success: true, data: { mode, keyId, order } });
+});
+
+/** GET /api/rents/:id/upi (tenant) — UPI deep-link + payee for a scan-to-pay QR.
+ *  Payee details come from config (UPI_VPA / UPI_PAYEE_NAME), never hardcoded.
+ *  In dev (no config) a demo VPA is returned so the QR is demonstrable; in
+ *  production UPI_VPA must be set or the QR is omitted. */
+export const getUpiIntent = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id);
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (String(rent.tenantId) !== String(req.user._id)) throw new ApiError(403, 'Not your rent record');
+  if (rent.status === 'paid') throw new ApiError(409, 'This rent is already paid');
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const s = await getSettings();
+  const vpa = s.payments?.upiVpa || process.env.UPI_VPA || (isProd ? '' : 'quarters.demo@okhdfcbank');
+  const payeeName = s.payments?.upiPayeeName || s.business?.name || process.env.UPI_PAYEE_NAME || process.env.BUSINESS_NAME || 'Quarters';
+  if (!vpa) return res.json({ success: true, data: { configured: false } });
+
+  const amount = Number(rent.totalAmount || 0).toFixed(2);
+  const note = `Rent ${monthLabel(rent.month, rent.year)}`;
+  const enc = encodeURIComponent;
+  const intent =
+    `upi://pay?pa=${enc(vpa)}&pn=${enc(payeeName)}&am=${amount}&cu=INR&tn=${enc(note)}&tr=${enc(String(rent._id))}`;
+
+  res.json({ success: true, data: { configured: true, vpa, payeeName, amount, note, intent } });
+});
+
+/** POST /api/rents/:id/verify — payment callback verification */
+export const verifyPayment = asyncHandler(async (req, res) => {
+  const { orderId, paymentId, signature } = req.body;
+  const rent = await Rent.findById(req.params.id).populate('tenantId').populate('roomId');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (String(rent.tenantId._id) !== String(req.user._id)) throw new ApiError(403, 'Not your rent record');
+
+  const payment = await Payment.findOne({ rentId: rent._id, gatewayOrderId: orderId });
+  if (!payment) throw new ApiError(404, 'Payment order not found');
+  // Idempotency / replay guard — never process the same payment twice.
+  if (payment.status === 'success' || rent.status === 'paid') {
+    throw new ApiError(409, 'This payment has already been processed');
+  }
+
+  const valid = verifySignature({ orderId, paymentId, signature });
+  if (!valid) {
+    payment.status = 'failed';
+    payment.failureReason = 'Signature verification failed';
+    await payment.save();
+    throw new ApiError(400, 'Payment verification failed');
+  }
+
+  payment.status = 'success';
+  payment.gatewayPaymentId = paymentId;
+  payment.gatewaySignature = signature || null;
+  await payment.save();
+
+  rent.status = 'paid';
+  rent.paymentMethod = 'razorpay';
+  rent.transactionId = paymentId;
+  rent.paidAt = new Date();
+  rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
+  await rent.save();
+
+  const label = monthLabel(rent.month, rent.year);
+  const tpl = emailTemplates.paymentReceipt(rent.tenantId.name, label, rent.totalAmount, paymentId);
+  await sendEmail({ to: rent.tenantId.email, ...tpl });
+  await notify(rent.tenantId._id, {
+    title: 'Payment successful 🎉',
+    message: `₹${rent.totalAmount} received for ${label}. Receipt is ready.`,
+    type: 'payment',
+    link: '/tenant/rent',
+  });
+
+  res.json({ success: true, data: { rent, paymentMode: paymentMode() } });
+});
+
+/** GET /api/rents/:id/receipt — download URL.
+ *  Lazily generates the PDF for a paid rent that doesn't have one yet
+ *  (e.g. seeded/imported records), so the receipt is always downloadable. */
+export const getReceipt = asyncHandler(async (req, res) => {
+  const rent = await Rent.findById(req.params.id)
+    .populate('tenantId', 'name email')
+    .populate('roomId', 'roomNumber floor roomType');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  if (req.user.role === 'tenant' && String(rent.tenantId?._id) !== String(req.user._id)) {
+    throw new ApiError(403, 'Not your rent record');
+  }
+  if (!rent.receiptUrl) {
+    if (rent.status !== 'paid') throw new ApiError(404, 'Receipt is available once the rent is paid');
+    rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
+    await rent.save();
+  }
+  res.json({ success: true, data: { receiptUrl: rent.receiptUrl } });
+});
+
+/** POST /api/rents/:id/remind { channel: 'whatsapp'|'sms'|'email' } (admin)
+ *  WhatsApp/SMS: in free (link) mode returns a click-to-send URL the admin opens;
+ *  in live mode (provider configured) it sends directly. Email sends immediately. */
+export const remindRent = asyncHandler(async (req, res) => {
+  const channel = String(req.body.channel || 'whatsapp').toLowerCase();
+  const rent = await Rent.findById(req.params.id).populate('tenantId', 'name email phone');
+  if (!rent) throw new ApiError(404, 'Rent record not found');
+  const tenant = rent.tenantId;
+  if (!tenant) throw new ApiError(422, 'This rent has no tenant attached');
+
+  const label = monthLabel(rent.month, rent.year);
+  const dueDate = rent.dueDate ? new Date(rent.dueDate).toLocaleDateString('en-IN') : '';
+
+  if (channel === 'email') {
+    const tpl = emailTemplates.rentReminder(tenant.name, label, rent.totalAmount, dueDate);
+    await sendEmail({ to: tenant.email, ...tpl });
+    await notify(tenant._id, { title: 'Rent reminder', message: `₹${rent.totalAmount} for ${label} is ${rent.status}.`, type: 'rent_due', link: '/tenant/rent' });
+    return res.json({ success: true, data: { channel: 'email', mode: 'sent' } });
+  }
+
+  if (channel === 'whatsapp' || channel === 'sms') {
+    if (!tenant.phone) throw new ApiError(422, `${tenant.name} has no phone number on file`);
+    const text = messageTemplates.rentReminder(tenant.name, label, rent.totalAmount, dueDate);
+    const result = channel === 'whatsapp'
+      ? await sendWhatsApp({ to: tenant.phone, text })
+      : await sendSms({ to: tenant.phone, text });
+    // Only record a notification once the message is actually delivered (live mode);
+    // in link mode the admin still has to tap "send", so we don't claim it was sent.
+    if (result.sent) {
+      await notify(tenant._id, { title: 'Rent reminder sent', message: `A ${label} rent reminder was sent via ${channel}.`, type: 'rent_due', link: '/tenant/rent' });
+    }
+    return res.json({ success: true, data: { channel, message: text, ...result } });
+  }
+
+  throw new ApiError(400, 'Invalid channel — use whatsapp, sms or email');
+});
+
+/** POST /api/rents/send-reminders (admin) — email + notify all pending/overdue */
+export const sendReminders = asyncHandler(async (req, res) => {
+  const { rentIds } = req.body || {};
+  const query = { status: { $in: ['pending', 'overdue'] } };
+  if (Array.isArray(rentIds) && rentIds.length) query._id = { $in: rentIds };
+  const rents = await Rent.find(query).populate('tenantId', 'name email');
+  let sent = 0;
+  for (const rent of rents) {
+    if (!rent.tenantId) continue;
+    const label = monthLabel(rent.month, rent.year);
+    const tpl = emailTemplates.rentReminder(
+      rent.tenantId.name,
+      label,
+      rent.totalAmount,
+      rent.dueDate.toLocaleDateString('en-IN'),
+    );
+    await sendEmail({ to: rent.tenantId.email, ...tpl });
+    await notify(rent.tenantId._id, {
+      title: 'Rent reminder',
+      message: `₹${rent.totalAmount} for ${label} is ${rent.status}. Please pay soon.`,
+      type: 'rent_due',
+      link: '/tenant/rent',
+    });
+    sent++;
+  }
+  res.json({ success: true, data: { remindersSent: sent } });
+});

@@ -1,0 +1,166 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import compression from 'compression';
+import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+import { corsOrigins, isProduction, isTest } from './config/env.js';
+import { sanitizeRequest } from './middleware/sanitize.middleware.js';
+
+import authRoutes from './routes/auth.routes.js';
+import roomRoutes from './routes/room.routes.js';
+import tenantRoutes from './routes/tenant.routes.js';
+import staffRoutes from './routes/staff.routes.js';
+import rentRoutes from './routes/rent.routes.js';
+import complaintRoutes from './routes/complaint.routes.js';
+import noticeRoutes from './routes/notice.routes.js';
+import visitorRoutes from './routes/visitor.routes.js';
+import foodMenuRoutes from './routes/foodMenu.routes.js';
+import documentRoutes from './routes/document.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
+import reportRoutes from './routes/report.routes.js';
+import dashboardRoutes from './routes/dashboard.routes.js';
+import expenseRoutes from './routes/expense.routes.js';
+import leadRoutes from './routes/lead.routes.js';
+import settlementRoutes from './routes/settlement.routes.js';
+import occupancyRoutes from './routes/occupancy.routes.js';
+import bookingRoutes from './routes/booking.routes.js';
+import settingsRoutes from './routes/settings.routes.js';
+import vendorRoutes from './routes/vendor.routes.js';
+import workOrderRoutes from './routes/workorder.routes.js';
+import inspectionRoutes from './routes/inspection.routes.js';
+import attendanceRoutes from './routes/attendance.routes.js';
+import payrollRoutes from './routes/payroll.routes.js';
+import assetRoutes from './routes/asset.routes.js';
+import approvalRoutes from './routes/approval.routes.js';
+import agreementRoutes from './routes/agreement.routes.js';
+import recycleBinRoutes from './routes/recyclebin.routes.js';
+import publicRoutes from './routes/public.routes.js';
+import billingRoutes from './routes/billing.routes.js';
+import searchRoutes from './routes/search.routes.js';
+import auditRoutes from './routes/audit.routes.js';
+import { handleWebhook } from './controllers/billing.controller.js';
+
+import { errorHandler, notFound } from './middleware/error.middleware.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const app = express();
+
+// Trust the first proxy hop (nginx / Render / Vercel) so req.ip, rate-limiting
+// and secure cookies work correctly behind a reverse proxy.
+app.set('trust proxy', 1);
+
+// ── Security & parsing ────────────────────────────────────────────────
+// CSP tuned for the app's real dependencies: Razorpay checkout, Cloudinary
+// images, inline styles (Tailwind/framer-motion). script-src stays tight (no
+// unsafe-inline) — the main XSS lever. connect-src allows https so a split
+// deploy (SPA on Vercel, API on Render) still reaches its API.
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
+      fontSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'", 'https:'],
+      frameSrc: ["'self'", 'https://checkout.razorpay.com', 'https://api.razorpay.com'],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+}));
+app.use(compression());
+if (!isTest) app.use(morgan(isProduction ? 'combined' : 'dev'));
+app.use(
+  cors({
+    origin: corsOrigins(),
+    credentials: true,
+  }),
+);
+// Razorpay webhook needs the RAW body for HMAC verification, so it is mounted
+// BEFORE the JSON parser (which would otherwise consume and re-stringify it).
+app.post('/api/billing/webhook', express.raw({ type: '*/*' }), handleWebhook);
+
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb', parameterLimit: 100 }));
+app.use(cookieParser());
+app.use(sanitizeRequest); // strip NoSQL operator keys ($, .) from inputs
+
+// Rate limiting (disabled under test to keep suites deterministic).
+if (!isTest) {
+  // Broad guard across the whole API.
+  app.use('/api', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 1000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many requests — please slow down.' },
+  }));
+  // Stricter brute-force guard on auth endpoints.
+  app.use('/api/auth', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 50,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many attempts — try again in 15 minutes.' },
+  }));
+}
+
+// Static uploads (dev local storage; swap for Cloudinary in prod)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// ── Routes ────────────────────────────────────────────────────────────
+app.get('/api/health', (_req, res) => res.json({ success: true, status: 'ok' }));
+// Readiness probe — only 200 once the DB connection is live (for k8s/load balancers).
+app.get('/api/ready', (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ success: ready, status: ready ? 'ready' : 'connecting' });
+});
+app.use('/api/public', publicRoutes); // unauthenticated (QR receipt verification)
+app.use('/api/auth', authRoutes);
+app.use('/api/rooms', roomRoutes);
+app.use('/api/tenants', tenantRoutes);
+app.use('/api/staff', staffRoutes);
+app.use('/api/rents', rentRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/notices', noticeRoutes);
+app.use('/api/visitors', visitorRoutes);
+app.use('/api/food-menu', foodMenuRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/expenses', expenseRoutes);
+app.use('/api/leads', leadRoutes);
+app.use('/api/settlements', settlementRoutes);
+app.use('/api/occupancy', occupancyRoutes);
+app.use('/api/bookings', bookingRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/vendors', vendorRoutes);
+app.use('/api/work-orders', workOrderRoutes);
+app.use('/api/inspections', inspectionRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/payroll', payrollRoutes);
+app.use('/api/assets', assetRoutes);
+app.use('/api/approvals', approvalRoutes);
+app.use('/api/agreements', agreementRoutes);
+app.use('/api/recyclebin', recycleBinRoutes);
+app.use('/api/billing', billingRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/audit-logs', auditRoutes);
+
+// ── Errors ────────────────────────────────────────────────────────────
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
