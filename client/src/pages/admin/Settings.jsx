@@ -108,6 +108,24 @@ export default function Settings() {
           <ReceiptIndianRupee className="h-3.5 w-3.5" /> Defaults applied when you generate monthly rent and bill electricity.
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Fee cycle" hint="How often residents pay (college hostels often take 3 or 6 months)">
+            <Select value={form.rent.cycleMonths || 1} onChange={setNum('rent', 'cycleMonths')}>
+              <option value={1}>Every month</option>
+              <option value={3}>Every 3 months</option>
+              <option value={6}>Every 6 months (semester)</option>
+              <option value={12}>Once a year</option>
+            </Select>
+          </Field>
+          <Field label="First month rent" hint="For someone joining mid-month">
+            <Select value={form.rent.prorateFirstMonth === false ? 'full' : 'prorate'}
+              onChange={(e) => setForm((f) => ({ ...f, rent: { ...f.rent, prorateFirstMonth: e.target.value === 'prorate' } }))}>
+              <option value="prorate">Only for days stayed</option>
+              <option value="full">Full month</option>
+            </Select>
+          </Field>
+          <Field label="Notice period (days)" hint="Asked before a resident leaves">
+            <Input type="number" min={0} max={90} value={form.rent.noticeDays ?? 30} onChange={setNum('rent', 'noticeDays')} />
+          </Field>
           <Field label="Rent due day" hint="Day of month (1–28)">
             <Input type="number" min={1} max={28} value={form.rent.dueDay} onChange={setNum('rent', 'dueDay')} />
           </Field>

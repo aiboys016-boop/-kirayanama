@@ -44,8 +44,36 @@ export const authorize =
     if (!roles.includes(req.user.role)) {
       return next(new ApiError(403, 'You do not have permission for this action'));
     }
+    if (req.user.role === 'admin' && req.user.managerProfile) {
+      const blocked = managerBlock(req);
+      if (blocked) return next(new ApiError(403, blocked));
+    }
     next();
   };
+
+// ── Manager / Warden limits ────────────────────────────────────────────
+// A manager is an admin who is not the owner. Some things stay with the owner
+// always; money pages are open only if the owner switched "can see money" on.
+const OWNER_ONLY = [
+  { re: /^\/api\/billing(\/|$)/, write: true },          // plan & payment to Kirayanama
+  { re: /^\/api\/settings(\/|$)/, write: true },         // UPI ID, PG details
+  { re: /^\/api\/platform(\/|$)/ },
+  { re: /^\/api\/audit-logs(\/|$)/ },
+  { re: /^\/api\/staff\/[^/]+\/manager$/ },               // who is a manager
+];
+const MONEY = [
+  /^\/api\/(reports|expenses|settlements|payroll)(\/|$)/,
+  /^\/api\/dashboard\/admin(\/|$)/,
+];
+export function managerBlock(req) {
+  const path = (req.originalUrl || '').split('?')[0];
+  const write = req.method !== 'GET';
+  if (OWNER_ONLY.some((r) => r.re.test(path) && (!r.write || write))) return 'Only the PG owner can do this';
+  if (!req.user.managerProfile.canSeeMoney && MONEY.some((re) => re.test(path))) {
+    return 'The owner has not given you access to money and accounts';
+  }
+  return null;
+}
 
 /** Fine-grained gate for staff actions. Admins always pass; staff pass only if
  *  the capability is in their staffProfile.permissions. Use AFTER authorize(). */

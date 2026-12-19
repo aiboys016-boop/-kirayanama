@@ -25,6 +25,12 @@ const settingsSchema = new mongoose.Schema(
       lateFeeMode: { type: String, enum: ['none', 'flat', 'percent'], default: 'none' },
       lateFeeValue: { type: Number, default: 0, min: 0 },
       electricityRatePerUnit: { type: Number, default: 8, min: 0 },
+      // Owner chooses how often rent is billed: every 1 / 3 / 6 / 12 months.
+      cycleMonths: { type: Number, enum: [1, 3, 6, 12], default: 1 },
+      // First bill for a tenant who joins mid-month is charged only for the days stayed.
+      prorateFirstMonth: { type: Boolean, default: true },
+      // Days of notice a tenant must give before leaving.
+      noticeDays: { type: Number, default: 30, min: 0, max: 90 },
     },
 
     deposit: {

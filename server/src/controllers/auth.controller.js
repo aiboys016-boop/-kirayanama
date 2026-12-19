@@ -52,6 +52,7 @@ async function issueTokens(res, user, replaceHash = null) {
  *  Residents and staff are added by the admin from inside the app. */
 export const register = asyncHandler(async (req, res) => {
   const { hostelName, name, email, phone, password } = req.body;
+  const propertyType = req.body.propertyType === 'hostel' ? 'hostel' : 'pg';
   if (!hostelName?.trim()) throw new ApiError(400, 'Hostel / PG name is required');
   const exists = await User.findOne({ email });
   if (exists) throw new ApiError(409, 'An account with this email already exists');
@@ -59,6 +60,7 @@ export const register = asyncHandler(async (req, res) => {
   const org = await Organization.create({
     name: hostelName.trim(),
     slug: await Organization.generateSlug(hostelName),
+    propertyType,
     email,
     phone,
     subscription: {

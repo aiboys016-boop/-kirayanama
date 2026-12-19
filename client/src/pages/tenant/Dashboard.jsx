@@ -12,6 +12,7 @@ import { api, errMsg } from '../../api/client';
 import { Card, Skeleton, EmptyState, StatusBadge, StatCard, inr, fmtDate } from '../../components/ui';
 import { StatDonut } from '../../components/dashboard/widgets';
 import { useAuth } from '../../context/AuthContext';
+import NoticeCard from '../../components/NoticeCard';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const M3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -134,8 +135,8 @@ export default function TenantDashboard() {
             {dueRent ? (
               <>
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Rent due</p>
-                <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{inr(dueRent.totalAmount)}</p>
-                <p className="mt-1 text-xs text-slate-500">{MONTHS[dueRent.month - 1]} {dueRent.year} · due {fmtDate(dueRent.dueDate)}</p>
+                <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{inr(dueRent.balance ?? dueRent.totalAmount)}</p>
+                <p className="mt-1 text-xs text-slate-500">{dueRent.periodLabel || `${MONTHS[dueRent.month - 1]} ${dueRent.year}`} · due {fmtDate(dueRent.dueDate)}{dueRent.amountPaid > 0 ? ` · ${inr(dueRent.amountPaid)} paid` : ''}</p>
                 <Link to="/tenant/rent" className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-bold text-white transition-colors hover:bg-brand-700">
                   <CreditCard className="w-4 h-4" /> Pay now
                 </Link>
@@ -263,6 +264,8 @@ export default function TenantDashboard() {
           )}
         </Card>
       </div>
+
+      <NoticeCard profile={data.profile?.tenantProfile} noticeDays={data.noticeDays} onDone={load} />
     </div>
   );
 }

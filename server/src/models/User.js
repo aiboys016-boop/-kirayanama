@@ -13,6 +13,20 @@ const tenantProfileSchema = new mongoose.Schema(
     roomId: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', default: null },
     joiningDate: { type: Date },
     moveOutDate: { type: Date, default: null },
+    // Notice to leave — recorded with a timestamp so neither side can dispute it.
+    notice: {
+      givenAt: { type: Date, default: null },
+      by: { type: String, enum: ['tenant', 'owner', null], default: null },
+      reason: { type: String, default: '', maxlength: 300 },
+    },
+    // null = use the PG's default billing cycle (Settings → rent.cycleMonths).
+    cycleMonths: { type: Number, enum: [1, 3, 6, 12, null], default: null },
+    // Police-verification form details (Uttarakhand Police tenant verification).
+    fatherName: { type: String, default: '', trim: true, maxlength: 100 },
+    dateOfBirth: { type: Date, default: null },
+    permanentAddress: { type: String, default: '', trim: true, maxlength: 400 },
+    // College + course for students, or company for working people.
+    college: { type: String, default: '', trim: true, maxlength: 150 },
     securityDeposit: { type: Number, default: 0, min: 0 },
     rentAmount: { type: Number, default: 0, min: 0 },
     status: {
@@ -86,6 +100,13 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
 
     tenantProfile: { type: tenantProfileSchema, default: undefined },
+    // Present only for a Manager / Warden: an admin who is NOT the owner.
+    // The owner decides whether the manager can see money (profit, expenses,
+    // reports, deposits, salaries). Billing, settings and managers stay owner-only.
+    managerProfile: {
+      type: new mongoose.Schema({ canSeeMoney: { type: Boolean, default: false }, since: { type: Date, default: Date.now } }, { _id: false }),
+      default: undefined,
+    },
     staffProfile: { type: staffProfileSchema, default: undefined },
 
     resetPasswordToken: { type: String, select: false },

@@ -37,7 +37,7 @@ function CheckoutModal({ checkout, onClose, onDone }) {
 
   if (!checkout) return null;
   const { rent, order } = checkout;
-  const amount = rent.totalAmount;
+  const amount = rent.balance ?? rent.totalAmount;
 
   const payNow = async () => {
     setPhase('processing');
@@ -176,7 +176,8 @@ function CheckoutModal({ checkout, onClose, onDone }) {
 }
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const monthLabel = (r) => `${MONTHS[r.month - 1]} ${r.year}`;
+const monthLabel = (r) => r.periodLabel || `${MONTHS[r.month - 1]} ${r.year}`;
+const left = (r) => r.balance ?? Math.max(0, (r.totalAmount || 0) - (r.amountPaid || 0));
 
 export default function MyRent() {
   const { user } = useAuth();
@@ -275,8 +276,8 @@ export default function MyRent() {
   const paidRents = rents.filter((r) => r.status === 'paid');
 
   // ── KPIs computed from loaded data ────────────────────────────────────
-  const totalPaid = paidRents.reduce((s, r) => s + (r.totalAmount || 0), 0);
-  const totalPending = due.reduce((s, r) => s + (r.totalAmount || 0), 0);
+  const totalPaid = paidRents.reduce((s, r) => s + (r.totalAmount || 0), 0) + due.reduce((s, r) => s + (r.amountPaid || 0), 0);
+  const totalPending = due.reduce((s, r) => s + left(r), 0);
   const onTimeCount = paidRents.filter((r) => !r.lateFee).length;
   const onTimePct = paidRents.length ? Math.round((onTimeCount / paidRents.length) * 100) : 100;
   const nextDue = due[0];
@@ -360,7 +361,10 @@ export default function MyRent() {
                 <Td className={`tabular-nums ${r.electricityCharge ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>{r.electricityCharge ? inr(r.electricityCharge) : '—'}</Td>
                 <Td className={`tabular-nums ${r.lateFee ? 'text-rose-500 font-medium' : 'text-slate-400'}`}>{r.lateFee ? inr(r.lateFee) : '—'}</Td>
                 <Td className={`tabular-nums ${r.discount ? 'text-emerald-500 font-medium' : 'text-slate-400'}`}>{r.discount ? `-${inr(r.discount)}` : '—'}</Td>
-                <Td className="font-bold text-slate-900 dark:text-white tabular-nums">{inr(r.totalAmount)}</Td>
+                <Td className="tabular-nums">
+                  <span className="font-bold text-slate-900 dark:text-white">{inr(r.totalAmount)}</span>
+                  {r.status !== 'paid' && r.amountPaid > 0 && <span className="block whitespace-nowrap text-[11px] text-amber-700">{inr(r.amountPaid)} paid · {inr(left(r))} left</span>}
+                </Td>
                 <Td className="text-slate-500">{fmtDate(r.dueDate)}</Td>
                 <Td><StatusBadge status={r.status} /></Td>
                 <Td>
@@ -422,7 +426,7 @@ export default function MyRent() {
               )}
               <div className="flex items-center justify-between border-t border-slate-200 dark:border-white/10 pt-3 mt-1">
                 <dt className="text-base font-semibold text-slate-900 dark:text-white">Total payable</dt>
-                <dd className="text-xl font-bold text-brand-700 dark:text-brand-300 tabular-nums">{inr(paying.totalAmount)}</dd>
+                <dd className="text-xl font-bold text-brand-700 dark:text-brand-300 tabular-nums">{inr(left(paying))}</dd>
               </div>
             </dl>
 

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import Rent from '../models/Rent.js';
+import Rent, { periodLabel, rentBalance } from '../models/Rent.js';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
 import Room from '../models/Room.js';
@@ -41,27 +41,59 @@ export const generateRents = asyncHandler(async (req, res) => {
   if (due < now) due = grace;
   const dueLabel = `${due.getDate()}/${due.getMonth() + 1}/${due.getFullYear()}`;
 
+  const settings = await getSettings();
+  const defaultCycle = Number(settings.rent?.cycleMonths) || 1;
+  const prorate = settings.rent?.prorateFirstMonth !== false;
+  const target = year * 12 + (month - 1);
+  const daysInMonth = new Date(year, month, 0).getDate();
+
   let created = 0;
   let skipped = 0;
   for (const t of tenants) {
-    const exists = await Rent.findOne({ tenantId: t._id, month, year });
-    if (exists) {
+    // Already billed for this month — either a bill for this month, or a
+    // 3/6/12-month bill that started earlier and still covers it.
+    const recent = await Rent.find({ tenantId: t._id, year: { $gte: year - 1, $lte: year } }).select('month year periodMonths');
+    const covered = recent.some((r) => {
+      const start = r.year * 12 + (r.month - 1);
+      return target >= start && target < start + (r.periodMonths || 1);
+    });
+    if (covered) {
       skipped++;
       continue;
     }
-    await Rent.create({
+    // Not billed for months before they joined.
+    const jd = t.tenantProfile.joiningDate ? new Date(t.tenantProfile.joiningDate) : null;
+    if (jd && jd.getFullYear() * 12 + jd.getMonth() > target) {
+      skipped++;
+      continue;
+    }
+    const monthly = Number(t.tenantProfile.rentAmount) || 0;
+    const cycle = Number(t.tenantProfile.cycleMonths) || defaultCycle;
+    let amount = monthly * cycle;
+    let note = cycle > 1 ? `${cycle} months × ₹${monthly.toLocaleString('en-IN')}` : '';
+    // First month, joined after the 1st → charge only the days stayed.
+    const firstMonth = jd && jd.getFullYear() === year && jd.getMonth() === month - 1;
+    if (prorate && firstMonth && jd.getDate() > 1) {
+      const days = daysInMonth - jd.getDate() + 1;
+      const firstPart = Math.round((monthly * days) / daysInMonth);
+      amount = firstPart + monthly * (cycle - 1);
+      note = `Joined ${jd.getDate()} ${MONTHS[month - 1].slice(0, 3)} — ${days} of ${daysInMonth} days${cycle > 1 ? ` + ${cycle - 1} months` : ''}`;
+    }
+    const rent = await Rent.create({
       tenantId: t._id,
       roomId: t.tenantProfile.roomId,
       month,
       year,
-      rentAmount: t.tenantProfile.rentAmount || 0,
-      totalAmount: t.tenantProfile.rentAmount || 0,
+      periodMonths: cycle,
+      note,
+      rentAmount: amount,
+      totalAmount: amount,
       dueDate: due,
     });
     created++;
     await notify(t._id, {
       title: 'Rent generated',
-      message: `Your rent for ${monthLabel(month, year)} is ready. Due by ${dueLabel}.`,
+      message: `Your rent for ${periodLabel(rent)} (₹${amount.toLocaleString('en-IN')}) is ready. Due by ${dueLabel}.`,
       type: 'rent_due',
       link: '/tenant/rent',
     });
@@ -212,30 +244,63 @@ export const markPaid = asyncHandler(async (req, res) => {
   if (!rent) throw new ApiError(404, 'Rent record not found');
   if (rent.status === 'paid') throw new ApiError(409, 'Already paid');
 
-  rent.status = 'paid';
-  rent.paymentMethod = req.body.method || 'cash';
-  rent.transactionId = req.body.transactionId || `MANUAL-${Date.now()}`;
-  rent.paidAt = new Date();
-  rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
-  await rent.save();
+  const method = req.body.method || 'cash';
+  const ref = String(req.body.transactionId || '').trim();
+  if (ref && method !== 'cash') await assertUtrUnused(ref, rent._id);
+  const result = await recordPayment(rent, {
+    amount: req.body.amount,
+    method,
+    ref: ref || `MANUAL-${Date.now()}`,
+  });
+  res.json({ success: true, data: { rent, ...result } });
+});
 
+/** The same UPI reference can't pay two bills — stops a reused / fake UTR. */
+export async function assertUtrUnused(utr, rentId) {
+  const clean = String(utr).replace(/\s+/g, '').toUpperCase();
+  if (!clean || clean.startsWith('MANUAL-') || clean.startsWith('UPI-')) return;
+  const used = await Rent.findOne({
+    _id: { $ne: rentId },
+    $or: [{ 'claim.utr': clean }, { transactionId: clean }, { 'payments.ref': clean }],
+  }).select('month year periodMonths tenantId').populate('tenantId', 'name');
+  if (used) {
+    throw new ApiError(409, `This UTR ${clean} was already used for ${used.tenantId?.name || 'another bill'} (${periodLabel(used)}). Ask for the correct UTR.`);
+  }
+  const paidBefore = await Payment.findOne({ rentId: { $ne: rentId }, gatewayPaymentId: clean }).select('_id');
+  if (paidBefore) throw new ApiError(409, `This UTR ${clean} was already used for another payment. Ask for the correct UTR.`);
+}
+
+/** Adds a payment (full or part) to a bill. Full → marks paid + receipt. */
+export async function recordPayment(rent, { amount, method, ref }) {
+  const due = rentBalance(rent);
+  let amt = amount === undefined || amount === null || amount === '' ? due : Math.round(Number(amount));
+  if (!Number.isFinite(amt) || amt <= 0) throw new ApiError(422, 'Enter the amount received');
+  if (amt > due) amt = due; // never record more than what is due
+  rent.amountPaid = (rent.amountPaid || 0) + amt;
+  rent.payments = [...(rent.payments || []), { amount: amt, method, ref, at: new Date() }];
+  const full = rent.amountPaid >= rent.totalAmount;
+  if (full) {
+    rent.status = 'paid';
+    rent.paymentMethod = method;
+    rent.transactionId = ref;
+    rent.paidAt = new Date();
+    rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
+  }
+  await rent.save();
   await Payment.create({
     rentId: rent._id,
-    tenantId: rent.tenantId._id,
-    amount: rent.totalAmount,
-    method: rent.paymentMethod,
+    tenantId: rent.tenantId._id || rent.tenantId,
+    amount: amt,
+    method,
+    gatewayPaymentId: method === 'cash' ? undefined : ref,
     status: 'success',
   });
-
-  await notify(rent.tenantId._id, {
-    title: 'Payment recorded',
-    message: `Your rent for ${monthLabel(rent.month, rent.year)} was marked paid (₹${rent.totalAmount}).`,
-    type: 'payment',
-    link: '/tenant/rent',
-  });
-
-  res.json({ success: true, data: { rent } });
-});
+  const left = rentBalance(rent);
+  await notify(rent.tenantId._id || rent.tenantId, full
+    ? { title: 'Payment recorded ✅', message: `Your rent for ${periodLabel(rent)} is fully paid (₹${rent.totalAmount}).`, type: 'payment', link: '/tenant/rent' }
+    : { title: 'Part payment recorded', message: `₹${amt} received for ${periodLabel(rent)}. ₹${left} still due.`, type: 'payment', link: '/tenant/rent' });
+  return { received: amt, balance: full ? 0 : left, full };
+}
 
 /** POST /api/rents/:id/pay — tenant initiates online payment, returns order */
 export const initiatePayment = asyncHandler(async (req, res) => {
@@ -251,14 +316,14 @@ export const initiatePayment = asyncHandler(async (req, res) => {
   }
 
   const { mode, keyId, order } = await createOrder({
-    amountInRupees: rent.totalAmount,
+    amountInRupees: rentBalance(rent),
     receiptId: String(rent._id),
   });
 
   await Payment.create({
     rentId: rent._id,
     tenantId: req.user._id,
-    amount: rent.totalAmount,
+    amount: rentBalance(rent),
     method: 'razorpay',
     gatewayOrderId: order.id,
     status: 'created',
@@ -283,7 +348,7 @@ export const getUpiIntent = asyncHandler(async (req, res) => {
   const payeeName = s.payments?.upiPayeeName || s.business?.name || process.env.UPI_PAYEE_NAME || process.env.BUSINESS_NAME || 'Kirayanama';
   if (!vpa) return res.json({ success: true, data: { configured: false } });
 
-  const amount = Number(rent.totalAmount || 0).toFixed(2);
+  const amount = Number(rentBalance(rent) || 0).toFixed(2);
   const note = `Rent ${monthLabel(rent.month, rent.year)}`;
   const enc = encodeURIComponent;
   const intent =
@@ -372,16 +437,16 @@ export const remindRent = asyncHandler(async (req, res) => {
   const dueDate = rent.dueDate ? new Date(rent.dueDate).toLocaleDateString('en-IN') : '';
 
   if (channel === 'email') {
-    const tpl = emailTemplates.rentReminder(tenant.name, label, rent.totalAmount, dueDate);
+    const tpl = emailTemplates.rentReminder(tenant.name, label, rentBalance(rent), dueDate);
     await sendEmail({ to: tenant.email, ...tpl });
-    await notify(tenant._id, { title: 'Rent reminder', message: `₹${rent.totalAmount} for ${label} is ${rent.status}.`, type: 'rent_due', link: '/tenant/rent' });
+    await notify(tenant._id, { title: 'Rent reminder', message: `₹${rentBalance(rent)} for ${label} is ${rent.status}.`, type: 'rent_due', link: '/tenant/rent' });
     return res.json({ success: true, data: { channel: 'email', mode: 'sent' } });
   }
 
   if (channel === 'whatsapp' || channel === 'sms') {
     if (!tenant.phone) throw new ApiError(422, `${tenant.name} has no phone number on file`);
     const s = await getSettings();
-    const text = messageTemplates.rentReminder(tenant.name, label, rent.totalAmount, dueDate, payUrlFor(req, rent), s.business?.name);
+    const text = messageTemplates.rentReminder(tenant.name, label, rentBalance(rent), dueDate, payUrlFor(req, rent), s.business?.name);
     const result = channel === 'whatsapp'
       ? await sendWhatsApp({ to: tenant.phone, text })
       : await sendSms({ to: tenant.phone, text });
@@ -409,13 +474,13 @@ export const sendReminders = asyncHandler(async (req, res) => {
     const tpl = emailTemplates.rentReminder(
       rent.tenantId.name,
       label,
-      rent.totalAmount,
+      rentBalance(rent),
       rent.dueDate.toLocaleDateString('en-IN'),
     );
     await sendEmail({ to: rent.tenantId.email, ...tpl });
     await notify(rent.tenantId._id, {
       title: 'Rent reminder',
-      message: `₹${rent.totalAmount} for ${label} is ${rent.status}. Please pay soon.`,
+      message: `₹${rentBalance(rent)} for ${label} is ${rent.status}. Please pay soon.`,
       type: 'rent_due',
       link: '/tenant/rent',
     });
@@ -432,7 +497,7 @@ export const getPayLink = asyncHandler(async (req, res) => {
   const s = await getSettings();
   const url = payUrlFor(req, rent);
   const dueDate = rent.dueDate ? new Date(rent.dueDate).toLocaleDateString('en-IN') : '';
-  const text = messageTemplates.rentReminder(rent.tenantId?.name || '', monthLabel(rent.month, rent.year), rent.totalAmount, dueDate, url, s.business?.name);
+  const text = messageTemplates.rentReminder(rent.tenantId?.name || '', monthLabel(rent.month, rent.year), rentBalance(rent), dueDate, url, s.business?.name);
   res.json({ success: true, data: { url, text, whatsapp: rent.tenantId?.phone ? waLink(rent.tenantId.phone, text) : '' } });
 });
 
@@ -443,20 +508,17 @@ export const confirmClaim = asyncHandler(async (req, res) => {
   if (rent.status === 'paid') throw new ApiError(409, 'Already paid');
   if (rent.claim?.status !== 'claimed') throw new ApiError(422, 'No payment claim to confirm');
 
-  rent.status = 'paid';
-  rent.paymentMethod = 'upi';
-  rent.transactionId = rent.claim.utr || `UPI-${Date.now()}`;
-  rent.paidAt = new Date();
+  const claimed = rent.claim.amount || rentBalance(rent);
+  const utr = rent.claim.utr || `UPI-${Date.now()}`;
   rent.claim.status = 'none';
-  rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
-  await rent.save();
-  await Payment.create({ rentId: rent._id, tenantId: rent.tenantId._id, amount: rent.totalAmount, method: 'upi', gatewayPaymentId: rent.transactionId, status: 'success' });
-  await notify(rent.tenantId._id, { title: 'Payment confirmed ✅', message: `₹${rent.totalAmount} for ${monthLabel(rent.month, rent.year)} confirmed by owner.`, type: 'payment', link: '/tenant/rent' });
+  const result = await recordPayment(rent, { amount: claimed, method: 'upi', ref: utr });
 
   const s = await getSettings();
   const verifyUrl = `${publicBase(req)}/verify/${rent._id}`;
-  const text = messageTemplates.paymentReceived(rent.tenantId.name, monthLabel(rent.month, rent.year), rent.totalAmount, verifyUrl, s.business?.name);
-  res.json({ success: true, data: { rent, whatsapp: rent.tenantId.phone ? waLink(rent.tenantId.phone, text) : '' } });
+  const text = result.full
+    ? messageTemplates.paymentReceived(rent.tenantId.name, periodLabel(rent), rent.totalAmount, verifyUrl, s.business?.name)
+    : `Namaste ${rent.tenantId.name}, ₹${result.received} received for ${periodLabel(rent)}. ₹${result.balance} is still due. Thank you! — ${s.business?.name || 'PG'}`;
+  res.json({ success: true, data: { rent, ...result, whatsapp: rent.tenantId.phone ? waLink(rent.tenantId.phone, text) : '' } });
 });
 
 /** PUT /api/rents/:id/claim/reject { note } (admin) — payment not found in UPI app. */

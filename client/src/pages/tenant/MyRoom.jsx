@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
 import { Card, Spinner, EmptyState, StatusBadge, PageHeader, inr, fmtDate } from '../../components/ui';
+import NoticeCard from '../../components/NoticeCard';
 
 // Friendly icon per facility keyword (falls back to a check).
 const FACILITY_ICON = [
@@ -54,7 +55,7 @@ export default function MyRoom() {
     { icon: Wallet, label: 'Monthly rent', value: inr(room.rentAmount), tone: 'bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300' },
     profile?.securityDeposit != null
       ? { icon: ShieldCheck, label: 'Deposit', value: inr(profile.securityDeposit), tone: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300' }
-      : { icon: Calendar, label: 'Move-in', value: profile?.moveInDate ? fmtDate(profile.moveInDate) : '—', tone: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300' },
+      : { icon: Calendar, label: 'Move-in', value: profile?.joiningDate ? fmtDate(profile.joiningDate) : '—', tone: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300' },
   ];
 
   return (
@@ -136,7 +137,7 @@ export default function MyRoom() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-sm text-slate-500">Move-in date</dt>
-              <dd className="text-sm font-medium text-slate-900 dark:text-white">{profile?.moveInDate ? fmtDate(profile.moveInDate) : '—'}</dd>
+              <dd className="text-sm font-medium text-slate-900 dark:text-white">{profile?.joiningDate ? fmtDate(profile.joiningDate) : '—'}</dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-sm text-slate-500">Security deposit</dt>
@@ -149,6 +150,7 @@ export default function MyRoom() {
           </dl>
         </Card>
       </div>
+      <NoticeCard profile={profile} noticeDays={data?.noticeDays} onDone={load} />
     </div>
   );
 }

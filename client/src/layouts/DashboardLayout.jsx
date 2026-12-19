@@ -153,6 +153,16 @@ function NotificationBell() {
 }
 
 const ROLE_LABEL = { admin: 'Owner', tenant: 'Resident', staff: 'Staff' };
+const roleLabel = (u) => (u?.role === 'admin' && u?.managerProfile ? 'Manager' : ROLE_LABEL[u?.role] || u?.role);
+// A Manager / Warden runs the PG but some screens stay with the owner.
+const OWNER_ONLY_NAV = ['/admin/billing', '/admin/settings', '/admin/audit', '/admin/platform'];
+const MONEY_NAV = ['/admin/expenses', '/admin/settlements', '/admin/reports', '/admin/overview'];
+const allowedFor = (u) => (item) => {
+  if (!item.to || !(u?.role === 'admin' && u?.managerProfile)) return true;
+  if (OWNER_ONLY_NAV.includes(item.to)) return false;
+  if (!u.managerProfile.canSeeMoney && MONEY_NAV.includes(item.to)) return false;
+  return true;
+};
 
 /* Kirayanama Simple mode — the owner's whole month fits in these 6 screens
    (+ a few "also useful" ones). "All features" reveals the full Kirayanama set. */
@@ -236,7 +246,7 @@ function SubscriptionBanner() {
   const [billing, setBilling] = useState(null);
 
   useEffect(() => {
-    if (user?.role !== 'admin') return;
+    if (user?.role !== 'admin' || user?.managerProfile) return; // plan is the owner's business
     api.get('/billing')
       .then(({ data }) => setBilling(data.data))
       .catch(() => {}); // legacy accounts without an org — no banner
@@ -292,9 +302,9 @@ export default function DashboardLayout() {
       ? SIMPLE_ADMIN.map((n) => (n.group ? { group: t(n.group) } : { ...n, label: t(n.k) }))
       : (NAV[user?.role] || [])),
     ...platformItem,
-  ];
+  ].filter(allowedFor(user));
   const tabs = user?.role === 'admin'
-    ? SIMPLE_ADMIN.filter((n) => n.tab).map((n) => ({ ...n, label: t(n.short || n.k) }))
+    ? SIMPLE_ADMIN.filter((n) => n.tab).filter(allowedFor(user)).map((n) => ({ ...n, label: t(n.short || n.k) }))
     : user?.role === 'tenant' ? TENANT_TABS.map((n) => ({ ...n, label: t(n.k) })) : null;
   const pgName = pgDisplayName(orgName);
 
@@ -369,7 +379,7 @@ export default function DashboardLayout() {
               : <div className="w-9 h-9 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials}</div>}
             <div className="min-w-0">
               <p className="text-sm font-semibold text-slate-800 truncate dark:text-zinc-100">{user?.name}</p>
-              <p className="text-[11px] text-slate-500 truncate">{ROLE_LABEL[user?.role]}</p>
+              <p className="text-[11px] text-slate-500 truncate">{roleLabel(user)}</p>
             </div>
           </div>
           <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors dark:text-zinc-400 dark:hover:bg-rose-500/15">
@@ -410,7 +420,7 @@ export default function DashboardLayout() {
                   : <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white text-xs font-bold flex items-center justify-center">{initials}</div>}
                 <div className="hidden xl:block text-left">
                   <p className="max-w-[150px] truncate whitespace-nowrap text-sm font-semibold text-slate-800 leading-tight dark:text-slate-100">{user?.name}</p>
-                  <p className="text-[10px] text-slate-400">{ROLE_LABEL[user?.role] || user?.role}</p>
+                  <p className="text-[10px] text-slate-400">{roleLabel(user)}</p>
                 </div>
                 <ChevronDown className="hidden sm:block w-4 h-4 text-slate-400" />
               </button>

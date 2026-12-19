@@ -7,6 +7,8 @@ import { auditReq } from '../services/audit.service.js';
 import crypto from 'node:crypto';
 import { getSettings } from '../services/settings.service.js';
 import { publicBase } from './rent.controller.js';
+import { notify } from '../services/notification.service.js';
+import PDFDocument from 'pdfkit';
 
 /** Tenants without email get an internal placeholder (login is by mobile number). */
 export const NO_EMAIL_DOMAIN = 'noemail.kirayanama.in';
@@ -190,4 +192,171 @@ export const tenantComplaints = asyncHandler(async (req, res) => {
     .populate('assignedStaffId', 'name')
     .sort({ createdAt: -1 });
   res.json({ success: true, data: { complaints } });
+});
+
+// ── Notice to leave ──────────────────────────────────────────────────────
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+async function applyNotice(tenant, { moveOutDate, reason, by }) {
+  if (tenant.tenantProfile?.status !== 'active') throw new ApiError(422, 'This tenant has already moved out');
+  const settings = await getSettings();
+  const noticeDays = Number(settings.rent?.noticeDays ?? 30);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let date = moveOutDate ? new Date(moveOutDate) : new Date(today.getTime() + noticeDays * 86400000);
+  if (Number.isNaN(date.getTime())) throw new ApiError(422, 'Choose a valid leaving date');
+  if (date < today) throw new ApiError(422, 'Leaving date cannot be in the past');
+  const givenAt = new Date();
+  tenant.tenantProfile.moveOutDate = date;
+  tenant.tenantProfile.notice = { givenAt, by, reason: String(reason || '').slice(0, 300) };
+  await tenant.save({ validateBeforeSave: false });
+  const shortBy = Math.max(0, noticeDays - Math.round((date - today) / 86400000));
+  return { givenAt, moveOutDate: date, noticeDays, shortByDays: shortBy };
+}
+
+/** POST /api/tenants/me/notice { moveOutDate?, reason? } (tenant)
+ *  Tenant tells the PG they are leaving. Always accepted and time-stamped —
+ *  the app never blocks a notice, so it can't be used to hold a deposit. */
+export const giveNotice = asyncHandler(async (req, res) => {
+  const tenant = await User.findOne({ _id: req.user._id, role: 'tenant' });
+  if (!tenant) throw new ApiError(404, 'Tenant not found');
+  const info = await applyNotice(tenant, { ...req.body, by: 'tenant' });
+  const admins = await User.find({ role: 'admin', isActive: true }).select('_id');
+  for (const a of admins) {
+    await notify(a._id, {
+      title: 'Notice to leave',
+      message: `${tenant.name} gave notice on ${fmtDate(info.givenAt)}. Leaving on ${fmtDate(info.moveOutDate)}.${req.body.reason ? ` Reason: ${String(req.body.reason).slice(0, 80)}` : ''}`,
+      type: 'general',
+      link: '/admin',
+    });
+  }
+  await notify(tenant._id, {
+    title: 'Notice recorded ✅',
+    message: `Your notice was recorded on ${fmtDate(info.givenAt)}. Leaving date: ${fmtDate(info.moveOutDate)}. Keep this as proof.`,
+    type: 'general',
+    link: '/tenant',
+  });
+  await auditReq(req, 'notice_given', { targetType: 'User', targetId: tenant._id, meta: { by: 'tenant', moveOutDate: info.moveOutDate } });
+  res.json({ success: true, data: { notice: tenant.tenantProfile.notice, ...info } });
+});
+
+/** POST /api/tenants/:id/notice { moveOutDate?, reason? } (admin) — owner records a notice. */
+export const ownerNotice = asyncHandler(async (req, res) => {
+  const tenant = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  if (!tenant) throw new ApiError(404, 'Tenant not found');
+  const info = await applyNotice(tenant, { ...req.body, by: 'owner' });
+  await notify(tenant._id, {
+    title: 'Notice to leave',
+    message: `The PG recorded a notice for you on ${fmtDate(info.givenAt)}. Leaving date: ${fmtDate(info.moveOutDate)}.`,
+    type: 'general',
+    link: '/tenant',
+  });
+  await auditReq(req, 'notice_given', { targetType: 'User', targetId: tenant._id, meta: { by: 'owner', moveOutDate: info.moveOutDate } });
+  res.json({ success: true, data: { notice: tenant.tenantProfile.notice, ...info } });
+});
+
+/** DELETE /api/tenants/:id/notice (admin) — tenant is staying after all. */
+export const cancelNotice = asyncHandler(async (req, res) => {
+  const tenant = await User.findOne({ _id: req.params.id, role: 'tenant' });
+  if (!tenant) throw new ApiError(404, 'Tenant not found');
+  tenant.tenantProfile.moveOutDate = null;
+  tenant.tenantProfile.notice = { givenAt: null, by: null, reason: '' };
+  await tenant.save({ validateBeforeSave: false });
+  await notify(tenant._id, { title: 'Notice cancelled', message: 'Your notice to leave was cancelled. You are staying on.', type: 'general', link: '/tenant' });
+  await auditReq(req, 'notice_cancelled', { targetType: 'User', targetId: tenant._id, meta: {} });
+  res.json({ success: true, data: { tenant } });
+});
+
+// ── Police verification form (PDF) ───────────────────────────────────────
+/** GET /api/tenants/:id/police-form (admin) — pre-filled tenant verification
+ *  form to print, sign and submit at the police station / upload on the
+ *  Uttarakhand Police citizen portal. */
+export const policeForm = asyncHandler(async (req, res) => {
+  const tenant = await User.findOne({ _id: req.params.id, role: 'tenant' }).populate('tenantProfile.roomId', 'roomNumber');
+  if (!tenant) throw new ApiError(404, 'Tenant not found');
+  const settings = await getSettings();
+  const owner = await User.findOne({ role: 'admin', managerProfile: { $exists: false } }).select('name phone');
+  const tp = tenant.tenantProfile || {};
+  const realEmail = tenant.email && !tenant.email.endsWith(`@${NO_EMAIL_DOMAIN}`) ? tenant.email : '';
+  const idLabel = { aadhaar: 'Aadhaar', passport: 'Passport', driving_license: 'Driving licence', voter_id: 'Voter ID', other: 'Other' }[tp.idProof?.type] || '';
+
+  const doc = new PDFDocument({ size: 'A4', margin: 40 });
+  const safe = String(tenant.name || 'tenant').replace(/[^a-z0-9]+/gi, '_');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="Police_Verification_${safe}.pdf"`);
+  doc.pipe(res);
+
+  const W = doc.page.width - 80;
+  doc.font('Helvetica-Bold').fontSize(15).fillColor('#1D4E89').text('TENANT / PG RESIDENT VERIFICATION FORM', { align: 'center' });
+  doc.moveDown(0.2).font('Helvetica').fontSize(9).fillColor('#555')
+    .text('For the local police station / Uttarakhand Police citizen portal (policecitizenportal.uk.gov.in)', { align: 'center' });
+  doc.moveDown(0.8);
+
+  // Photo box
+  const top = doc.y;
+  doc.rect(40 + W - 95, top, 95, 115).strokeColor('#999').stroke();
+  doc.fontSize(8).fillColor('#999').text('Paste recent\npassport-size\nphoto', 40 + W - 95, top + 45, { width: 95, align: 'center' });
+  doc.fillColor('#000');
+
+  const section = (title, y) => {
+    doc.font('Helvetica-Bold').fontSize(11).fillColor('#1D4E89').text(title, 40, y ?? doc.y);
+    doc.moveTo(40, doc.y + 2).lineTo(40 + W, doc.y + 2).strokeColor('#1D4E89').lineWidth(0.7).stroke();
+    doc.moveDown(0.5).fillColor('#000');
+  };
+  const row = (label, value, width = W) => {
+    const y = doc.y;
+    doc.font('Helvetica').fontSize(9.5).fillColor('#555').text(label, 40, y, { width: 150 });
+    doc.font('Helvetica-Bold').fillColor('#000').text(value || ' ', 195, y, { width: width - 155 });
+    const lineY = Math.max(doc.y, y + 13) + 1;
+    doc.moveTo(195, lineY).lineTo(40 + width, lineY).strokeColor('#ccc').lineWidth(0.5).stroke();
+    doc.y = lineY + 5;
+  };
+
+  section('1. Landlord / PG details', top);
+  const narrow = W - 105;
+  row('PG / Hostel name', settings.business?.name, narrow);
+  row('Address', settings.business?.address, narrow);
+  row('Owner name', owner?.name, narrow);
+  row('Owner mobile', owner?.phone || settings.business?.phone, narrow);
+  doc.y = Math.max(doc.y, top + 125);
+  doc.moveDown(0.5);
+
+  section('2. Tenant details');
+  row('Full name', tenant.name);
+  row("Father's name", tp.fatherName);
+  row('Date of birth', tp.dateOfBirth ? fmtDate(tp.dateOfBirth) : '');
+  row('Mobile', tenant.phone);
+  row('Email', realEmail);
+  row('Permanent address', tp.permanentAddress || tp.guardianDetails?.address);
+  row('ID proof', idLabel ? `${idLabel}${tp.idProof?.number ? ` - ${tp.idProof.number}` : ''}` : '');
+  row('College / course / work', tp.college);
+  doc.moveDown(0.5);
+
+  section('3. Stay details');
+  row('Room / bed', tp.roomId?.roomNumber ? `Room ${tp.roomId.roomNumber}` : '');
+  row('Staying since', tp.joiningDate ? fmtDate(tp.joiningDate) : '');
+  row('Monthly rent (Rs.)', tp.rentAmount ? String(tp.rentAmount) : '');
+  doc.moveDown(0.5);
+
+  section('4. Family / emergency contact');
+  const g = tp.guardianDetails || {};
+  const e = tp.emergencyContact || {};
+  row('Guardian name & mobile', [g.name, g.phone].filter(Boolean).join(' - '));
+  row('Emergency contact', [e.name, e.relation && `(${e.relation})`, e.phone].filter(Boolean).join(' '));
+  doc.moveDown(0.8);
+
+  doc.font('Helvetica').fontSize(9).fillColor('#333').text(
+    'Declaration: I confirm that the details above are true. I have attached a self-attested copy of my ID proof and a recent photograph.',
+    40, doc.y, { width: W });
+  doc.moveDown(2.2);
+  const sy = doc.y;
+  doc.moveTo(40, sy).lineTo(220, sy).strokeColor('#000').stroke();
+  doc.moveTo(40 + W - 180, sy).lineTo(40 + W, sy).stroke();
+  doc.fontSize(9).text('Tenant signature & date', 40, sy + 4);
+  doc.text('Owner signature & date', 40 + W - 180, sy + 4);
+  doc.moveDown(2);
+  doc.fontSize(8).fillColor('#777').text(
+    'Attach: ID proof copy (Aadhaar / Voter ID / DL / Passport), photo. Residents from outside Uttarakhand may also need a character certificate from their home police station. '
+    + 'Submit at your local police station, or fill the same details online on the citizen portal under "Tenant/PG Verification Request". Generated by Kirayanama.',
+    40, doc.y, { width: W });
+  doc.end();
 });

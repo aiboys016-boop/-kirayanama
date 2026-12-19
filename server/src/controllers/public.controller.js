@@ -1,4 +1,5 @@
-import Rent from '../models/Rent.js';
+import Rent, { periodLabel, rentBalance } from '../models/Rent.js';
+import { assertUtrUnused } from './rent.controller.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import User from '../models/User.js';
 import { runWithTenant } from '../lib/tenantContext.js';
@@ -42,7 +43,7 @@ export const verifyReceipt = asyncHandler(async (req, res) => {
       valid: true,
       receiptNo: receiptNo(rent._id),
       business: (await runWithTenant(rent.orgId, () => getSettings()))?.business?.name || process.env.BUSINESS_NAME || 'Kirayanama',
-      amount: rent.totalAmount,
+      amount: rent.status === 'paid' ? rent.totalAmount : rentBalance(rent),
       period: `${MONTHS[rent.month - 1]} ${rent.year}`,
       paidAt: rent.paidAt,
       tenant: maskName(rent.tenantId?.name),
@@ -65,8 +66,8 @@ async function rentByToken(token) {
 function payView(rent, settings) {
   const vpa = settings?.payments?.upiVpa || process.env.UPI_VPA || '';
   const payee = settings?.payments?.upiPayeeName || settings?.business?.name || 'PG';
-  const period = `${MONTHS[rent.month - 1]} ${rent.year}`;
-  const amount = Number(rent.totalAmount || 0);
+  const period = periodLabel(rent);
+  const amount = rentBalance(rent);
   const enc = encodeURIComponent;
   const intent = vpa
     ? `upi://pay?pa=${enc(vpa)}&pn=${enc(payee)}&am=${amount.toFixed(2)}&cu=INR&tn=${enc(`Rent ${period} ${rent.roomId?.roomNumber ? `Room ${rent.roomId.roomNumber}` : ''}`.trim())}`
@@ -83,6 +84,9 @@ function payView(rent, settings) {
       electricityMeta: rent.electricityMeta || null, lateFee: rent.lateFee || 0, discount: rent.discount || 0,
     },
     amount,
+    total: Number(rent.totalAmount || 0),
+    paidSoFar: Number(rent.amountPaid || 0),
+    note: rent.note || '',
     upi: { configured: !!vpa, vpa, payee, intent },
     claim: { status: rent.claim?.status || 'none', utr: rent.claim?.utr || null, note: rent.claim?.note || null },
     paidAt: rent.paidAt,
@@ -108,7 +112,13 @@ export const claimPayment = asyncHandler(async (req, res) => {
   const utr = String(req.body?.utr || '').replace(/\s+/g, '').toUpperCase();
   if (!/^[A-Z0-9]{6,30}$/.test(utr)) throw new ApiError(422, 'Enter the 12-digit UTR / UPI reference number from your payment app');
 
-  rent.claim = { status: 'claimed', utr, amount: rent.totalAmount, at: new Date(), note: null };
+  const due = rentBalance(rent);
+  let amount = req.body?.amount === undefined || req.body?.amount === '' ? due : Math.round(Number(req.body.amount));
+  if (!Number.isFinite(amount) || amount <= 0) throw new ApiError(422, 'Enter the amount you paid');
+  if (amount > due) amount = due;
+  await runWithTenant(rent.orgId, () => assertUtrUnused(utr, rent._id));
+
+  rent.claim = { status: 'claimed', utr, amount, at: new Date(), note: null };
   await rent.save();
 
   await runWithTenant(rent.orgId, async () => {
@@ -116,7 +126,7 @@ export const claimPayment = asyncHandler(async (req, res) => {
     for (const a of admins) {
       await notify(a._id, {
         title: 'Payment to confirm',
-        message: `${rent.tenantId?.name || 'Tenant'} says ₹${rent.totalAmount} paid by UPI (UTR ${utr}). Check your UPI app and confirm.`,
+        message: `${rent.tenantId?.name || 'Tenant'} says ₹${amount}${amount < due ? ` (part of ₹${due})` : ''} paid by UPI (UTR ${utr}). Check your UPI app and confirm.`,
         type: 'payment',
         link: '/admin',
       });

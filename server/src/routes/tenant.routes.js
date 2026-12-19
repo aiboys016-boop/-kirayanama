@@ -8,6 +8,10 @@ router.use(protect);
 
 router.get('/', authorize('admin', 'staff'), ctrl.listTenants);
 router.post('/', authorize('admin'), enforceLimit('residents'), ctrl.createTenant);
+router.post('/me/notice', authorize('tenant'), ctrl.giveNotice);
+router.get('/:id/police-form', authorize('admin'), ctrl.policeForm);
+router.post('/:id/notice', authorize('admin'), ctrl.ownerNotice);
+router.delete('/:id/notice', authorize('admin'), ctrl.cancelNotice);
 router.get('/:id', ctrl.getTenant);
 router.put('/:id', authorize('admin'), ctrl.updateTenant);
 router.delete('/:id', authorize('admin'), ctrl.deactivateTenant);

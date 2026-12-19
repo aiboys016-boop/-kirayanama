@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, UserX, Users, FileUp, Check, ArrowLeft, ArrowRight, ShieldCheck, FileSignature, BedDouble, User as UserIcon, Eye } from 'lucide-react';
+import { Plus, Pencil, UserX, Users, FileUp, Check, ArrowLeft, ArrowRight, ShieldCheck, FileSignature, BedDouble, User as UserIcon, Eye, FileText, LogOut, Undo2 } from 'lucide-react';
 import { api, errMsg, assetUrl } from '../../api/client';
 import {
   Button, Card, Field, Input, Select, Modal, ConfirmDialog, TableSkeleton, EmptyState,
@@ -15,6 +15,8 @@ const EMPTY = {
   roomId: '', rentAmount: '', securityDeposit: '',
   emergencyName: '', emergencyPhone: '', emergencyRelation: '',
   guardianName: '', guardianPhone: '',
+  fatherName: '', dateOfBirth: '', permanentAddress: '', college: '', cycleMonths: '',
+  joiningDate: '',
   idType: 'aadhaar', idNumber: '',
   policeVerification: 'pending', agreementStatus: 'not_sent',
 };
@@ -66,6 +68,7 @@ export default function Tenants() {
   const [docType, setDocType] = useState('id_proof');
   const [docFile, setDocFile] = useState(null);
   const [viewing, setViewing] = useState(null);
+  const [noticeFor, setNoticeFor] = useState(null); // { tenant, date, reason }
   const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(tenants, 8);
 
   const load = useCallback(async () => {
@@ -98,6 +101,10 @@ export default function Tenants() {
       idProof: { type: form.idType, number: form.idNumber },
       policeVerification: form.policeVerification,
       agreementStatus: form.agreementStatus,
+      fatherName: form.fatherName, permanentAddress: form.permanentAddress, college: form.college,
+      ...(form.dateOfBirth ? { dateOfBirth: form.dateOfBirth } : {}),
+      ...(form.joiningDate ? { joiningDate: form.joiningDate } : {}),
+      cycleMonths: form.cycleMonths ? Number(form.cycleMonths) : null,
     };
     try {
       if (form._id) {
@@ -127,6 +134,39 @@ export default function Tenants() {
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
 
+  const policeForm = async (t) => {
+    try {
+      const res = await api.get(`/tenants/${t._id}/police-form`, { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url; a.download = `Police-verification-${t.name.replace(/\s+/g, '-')}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err) { toast.error(errMsg(err)); }
+  };
+
+  const saveNotice = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/tenants/${noticeFor.tenant._id}/notice`, {
+        moveOutDate: noticeFor.date || undefined, reason: noticeFor.reason || undefined,
+      });
+      const n = data.data;
+      toast.success(n.shortByDays > 0 ? `Notice saved · ${n.shortByDays} days short of the notice period` : 'Notice saved');
+      setNoticeFor(null); setViewing(null);
+      load();
+    } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
+  };
+
+  const cancelNotice = async (t) => {
+    try {
+      await api.delete(`/tenants/${t._id}/notice`);
+      toast.success('Notice cancelled — staying on');
+      setViewing(null);
+      load();
+    } catch (err) { toast.error(errMsg(err)); }
+  };
+
   const uploadDoc = async () => {
     if (!docFile) return toast.error('Choose a file');
     setBusy(true);
@@ -152,6 +192,9 @@ export default function Tenants() {
       guardianName: p.guardianDetails?.name || '', guardianPhone: p.guardianDetails?.phone || '',
       idType: p.idProof?.type || 'aadhaar', idNumber: p.idProof?.number || '',
       policeVerification: p.policeVerification || 'pending', agreementStatus: p.agreementStatus || 'not_sent',
+      fatherName: p.fatherName || '', permanentAddress: p.permanentAddress || '', college: p.college || '',
+      dateOfBirth: p.dateOfBirth ? String(p.dateOfBirth).slice(0, 10) : '',
+      cycleMonths: p.cycleMonths || '',
     });
     setStep(0);
   };
@@ -245,7 +288,19 @@ export default function Tenants() {
         title={viewing?.name}
         subtitle={showEmail(viewing?.email) || viewing?.phone}
         footer={viewing && (
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => policeForm(viewing)}>
+              <FileText className="w-3.5 h-3.5" /> Police form
+            </Button>
+            {viewing.tenantProfile?.status === 'active' && (viewing.tenantProfile?.notice?.givenAt ? (
+              <Button variant="secondary" size="sm" onClick={() => cancelNotice(viewing)}>
+                <Undo2 className="w-3.5 h-3.5" /> Cancel notice
+              </Button>
+            ) : (
+              <Button variant="secondary" size="sm" onClick={() => setNoticeFor({ tenant: viewing, date: '', reason: '' })}>
+                <LogOut className="w-3.5 h-3.5" /> Record notice
+              </Button>
+            ))}
             <Button variant="secondary" size="sm" onClick={() => { const t = viewing; setViewing(null); editTenant(t); }}>
               <Pencil className="w-3.5 h-3.5" /> Edit
             </Button>
@@ -275,14 +330,26 @@ export default function Tenants() {
                 <DetailRow label="Monthly rent">{inr(p.rentAmount)}</DetailRow>
                 <DetailRow label="Security deposit">{inr(p.securityDeposit)}</DetailRow>
                 <DetailRow label="Joined">{fmtDate(p.joiningDate)}</DetailRow>
-                {p.moveOutDate && <DetailRow label="Moved out">{fmtDate(p.moveOutDate)}</DetailRow>}
+                {p.moveOutDate && <DetailRow label={p.status === 'active' ? 'Leaving on' : 'Moved out'}>{fmtDate(p.moveOutDate)}</DetailRow>}
+                {p.cycleMonths > 1 && <DetailRow label="Pays every">{p.cycleMonths} months</DetailRow>}
               </div>
+
+              {p.notice?.givenAt && p.status === 'active' && (
+                <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100">
+                  <b>Notice to leave</b> given {fmtDate(p.notice.givenAt)} {p.notice.by === 'tenant' ? 'by the tenant (in app)' : 'recorded by you'}
+                  {p.moveOutDate ? ` · leaving ${fmtDate(p.moveOutDate)}` : ''}
+                  {p.notice.reason ? <span className="block text-[13px] opacity-80">Reason: {p.notice.reason}</span> : null}
+                </div>
+              )}
 
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 mb-1">Contact</p>
                 <DetailRow label="Phone">{viewing.phone || '—'}</DetailRow>
                 <DetailRow label="Emergency">{p.emergencyContact?.name ? `${p.emergencyContact.name}${p.emergencyContact.phone ? ` · ${p.emergencyContact.phone}` : ''}` : '—'}</DetailRow>
                 <DetailRow label="Guardian">{p.guardianDetails?.name ? `${p.guardianDetails.name}${p.guardianDetails.phone ? ` · ${p.guardianDetails.phone}` : ''}` : '—'}</DetailRow>
+                {p.fatherName && <DetailRow label="Father's name">{p.fatherName}</DetailRow>}
+                {p.college && <DetailRow label="College / work">{p.college}</DetailRow>}
+                {p.permanentAddress && <DetailRow label="Home address">{p.permanentAddress}</DetailRow>}
               </div>
 
               <div>
@@ -322,6 +389,13 @@ export default function Tenants() {
               <Field label="Agreement">
                 <Select value={form.agreementStatus} onChange={set('agreementStatus')}><option value="not_sent">Not sent</option><option value="sent">Sent</option><option value="signed">Signed</option></Select>
               </Field>
+              <Field label="Pays every" hint="Blank = PG default from Settings">
+                <Select value={form.cycleMonths} onChange={set('cycleMonths')}><option value="">PG default</option><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></Select>
+              </Field>
+              <Field label="Father's name"><Input value={form.fatherName} onChange={set('fatherName')} /></Field>
+              <Field label="Date of birth"><Input type="date" value={form.dateOfBirth} onChange={set('dateOfBirth')} /></Field>
+              <Field label="College / course / work"><Input value={form.college} onChange={set('college')} /></Field>
+              <Field label="Permanent home address"><Input value={form.permanentAddress} onChange={set('permanentAddress')} /></Field>
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <Button type="button" variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
@@ -360,7 +434,11 @@ export default function Tenants() {
                 </Field>
                 <Field label="Guardian name"><Input value={form.guardianName} onChange={set('guardianName')} /></Field>
                 <Field label="Guardian phone"><Input value={form.guardianPhone} onChange={set('guardianPhone')} /></Field>
-                <p className="sm:col-span-2 text-xs text-slate-400">You can upload the ID / agreement files from the tenant row after onboarding.</p>
+                <Field label="Father's name" hint="For police verification"><Input value={form.fatherName} onChange={set('fatherName')} /></Field>
+                <Field label="Date of birth"><Input type="date" value={form.dateOfBirth} onChange={set('dateOfBirth')} /></Field>
+                <Field label="College / course / work"><Input value={form.college} onChange={set('college')} placeholder="e.g. MBPG College, B.Com 1st yr" /></Field>
+                <Field label="Permanent home address"><Input value={form.permanentAddress} onChange={set('permanentAddress')} placeholder="Village / city, district, state" /></Field>
+                <p className="sm:col-span-2 text-xs text-slate-400">These fill the police verification form automatically. You can upload the ID / agreement files from the tenant row after onboarding.</p>
               </div>
             )}
 
@@ -377,7 +455,11 @@ export default function Tenants() {
                 </Field>
                 <Field label="Monthly rent (₹)"><Input type="number" min={0} value={form.rentAmount} onChange={set('rentAmount')} /></Field>
                 <Field label="Security deposit (₹)"><Input type="number" min={0} value={form.securityDeposit} onChange={set('securityDeposit')} /></Field>
-                <p className="sm:col-span-3 text-xs text-slate-400">Move-in date defaults to today. Pick the room and the rent auto-fills from the room.</p>
+                <Field label="Move-in date" hint="Blank = today"><Input type="date" value={form.joiningDate} onChange={set('joiningDate')} /></Field>
+                <Field label="Pays every" hint="Blank = PG default">
+                  <Select value={form.cycleMonths} onChange={set('cycleMonths')}><option value="">PG default</option><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></Select>
+                </Field>
+                <p className="sm:col-span-3 text-xs text-slate-400">Pick the room and the rent auto-fills. Joining mid-month? The first bill is only for the days stayed (change this in Settings).</p>
               </div>
             )}
 
@@ -440,6 +522,24 @@ export default function Tenants() {
             <Button onClick={uploadDoc} loading={busy}>Upload</Button>
           </div>
         </div>
+      </Modal>
+
+      <Modal open={!!noticeFor} onClose={() => setNoticeFor(null)} title={`Notice to leave — ${noticeFor?.tenant?.name || ''}`}>
+        {noticeFor && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300">Record that this resident told you they are leaving. The date is saved, so there is no fight later about the notice period or the deposit.</p>
+            <Field label="Leaving on" hint="Blank = today + notice period from Settings">
+              <Input type="date" value={noticeFor.date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setNoticeFor((n) => ({ ...n, date: e.target.value }))} />
+            </Field>
+            <Field label="Reason" hint="Optional">
+              <Input value={noticeFor.reason} onChange={(e) => setNoticeFor((n) => ({ ...n, reason: e.target.value }))} placeholder="e.g. exams over, job in Delhi" />
+            </Field>
+            <div className="flex justify-end gap-3 pt-1">
+              <Button variant="secondary" onClick={() => setNoticeFor(null)}>Cancel</Button>
+              <Button onClick={saveNotice} loading={busy}>Save notice</Button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <ConfirmDialog

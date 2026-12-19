@@ -20,6 +20,10 @@ export default function Rents() {
   const [gen, setGen] = useState({ month: now.getMonth() + 1, year: now.getFullYear(), dueDay: 5 });
   const [markFor, setMarkFor] = useState(null);
   const [markMethod, setMarkMethod] = useState('cash');
+  const [markAmount, setMarkAmount] = useState('');
+  const [markRef, setMarkRef] = useState('');
+  const due = (r) => (r ? (r.balance ?? Math.max(0, (r.totalAmount || 0) - (r.amountPaid || 0))) : 0);
+  const openMark = (r) => { setMarkFor(r); setMarkAmount(String(due(r))); setMarkRef(''); };
   const [adjustFor, setAdjustFor] = useState(null);
   const [adjust, setAdjust] = useState({ lateFee: 0, discount: 0 });
   const [selected, setSelected] = useState(new Set());
@@ -92,8 +96,13 @@ export default function Rents() {
   const markPaid = async () => {
     setBusy(true);
     try {
-      await api.put(`/rents/${markFor._id}/mark-paid`, { method: markMethod });
-      toast.success('Marked paid + receipt generated');
+      const amount = Number(markAmount) || due(markFor);
+      const { data } = await api.put(`/rents/${markFor._id}/mark-paid`, {
+        method: markMethod, amount, transactionId: markRef.trim() || undefined,
+      });
+      toast.success(data.data?.full === false
+        ? `₹${amount.toLocaleString('en-IN')} recorded · ₹${Number(data.data.balance).toLocaleString('en-IN')} still due`
+        : 'Marked paid + receipt generated');
       setMarkFor(null);
       load();
     } catch (err) {
@@ -178,7 +187,7 @@ export default function Rents() {
     (acc, r) => {
       acc.monthTotal += r.totalAmount;
       if (r.status === 'paid') acc.collected += r.totalAmount;
-      else acc.pending += r.totalAmount;
+      else { acc.collected += r.amountPaid || 0; acc.pending += due(r); }
       if (r.status === 'overdue') acc.overdue += 1;
       return acc;
     },
@@ -323,7 +332,15 @@ export default function Rents() {
                 </Td>
                 <Td className={r.lateFee ? 'text-rose-500 font-medium tabular-nums' : 'text-slate-400'}>{r.lateFee ? inr(r.lateFee) : '—'}</Td>
                 <Td className={r.discount ? 'text-emerald-500 font-medium tabular-nums' : 'text-slate-400'}>{r.discount ? `-${inr(r.discount)}` : '—'}</Td>
-                <Td className="font-bold text-slate-900 dark:text-white tabular-nums">{inr(r.totalAmount)}</Td>
+                <Td className="tabular-nums">
+                  <span className="font-bold text-slate-900 dark:text-white">{inr(r.totalAmount)}</span>
+                  {r.status !== 'paid' && r.amountPaid > 0 && (
+                    <span className="block whitespace-nowrap text-[11px] font-medium text-amber-700 dark:text-amber-300">{inr(r.amountPaid)} paid · {inr(due(r))} left</span>
+                  )}
+                  {(r.periodMonths > 1 || r.note) && (
+                    <span className="block max-w-[170px] truncate text-[11px] text-slate-500" title={r.note || r.periodLabel}>{r.periodMonths > 1 ? r.periodLabel : r.note}</span>
+                  )}
+                </Td>
                 <Td className="text-slate-500">{fmtDate(r.dueDate)}</Td>
                 <Td>
                   <StatusBadge status={r.status} />
@@ -364,7 +381,7 @@ export default function Rents() {
                           <Pencil className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => setMarkFor(r)}
+                          onClick={() => openMark(r)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
                           title="Mark paid"
                         >
@@ -503,13 +520,21 @@ export default function Rents() {
           <Avatar name={markFor?.tenantId?.name} size="md" />
           <div className="min-w-0">
             <p className="font-semibold text-slate-900 dark:text-white truncate">{markFor?.tenantId?.name}</p>
-            <p className="text-xs text-slate-500">{MONTHS[(markFor?.month || 1) - 1]} {markFor?.year}</p>
+            <p className="text-xs text-slate-500">{markFor?.periodLabel || `${MONTHS[(markFor?.month || 1) - 1]} ${markFor?.year}`}</p>
           </div>
-          <p className="ml-auto text-lg font-bold text-slate-900 dark:text-white tabular-nums">{inr(markFor?.totalAmount)}</p>
+          <div className="ml-auto text-right">
+            <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums">{inr(due(markFor))}</p>
+            {markFor?.amountPaid > 0 && <p className="text-[11px] text-slate-500">of {inr(markFor.totalAmount)} · {inr(markFor.amountPaid)} paid</p>}
+          </div>
         </div>
-        <p className="text-sm text-slate-500 mb-4">
-          A PDF receipt is generated automatically once the payment is recorded.
-        </p>
+        <Field label="Amount received (₹)" hint="Took less? Enter what you got — the rest stays due. Receipt is made when the full bill is paid.">
+          <Input type="number" min={1} max={due(markFor)} value={markAmount} onChange={(e) => setMarkAmount(e.target.value)} />
+        </Field>
+        {Number(markAmount) > 0 && Number(markAmount) < due(markFor) && (
+          <p className="-mt-2 mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+            Part payment — {inr(due(markFor) - Number(markAmount))} will still be due.
+          </p>
+        )}
         <Field label="Payment method">
           <Select value={markMethod} onChange={(e) => setMarkMethod(e.target.value)}>
             <option value="cash">Cash</option>
@@ -518,6 +543,13 @@ export default function Rents() {
             <option value="bank_transfer">Bank transfer</option>
           </Select>
         </Field>
+        {markMethod !== 'cash' && (
+          <div className="mt-4">
+            <Field label="UTR / reference no." hint="Optional · we warn you if this UTR was already used">
+              <Input value={markRef} onChange={(e) => setMarkRef(e.target.value)} placeholder="12-digit UTR" />
+            </Field>
+          </div>
+        )}
         <div className="flex justify-end gap-3 mt-6">
           <Button variant="secondary" onClick={() => setMarkFor(null)}>Cancel</Button>
           <Button variant="success" onClick={markPaid} loading={busy}>Confirm payment</Button>

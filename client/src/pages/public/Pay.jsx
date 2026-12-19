@@ -23,12 +23,14 @@ export default function Pay() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [utr, setUtr] = useState('');
+  const [amt, setAmt] = useState('');
+  const L = (en, hi) => (lang === 'hi' ? hi : en);
   const [sending, setSending] = useState(false);
   const [formErr, setFormErr] = useState('');
 
   useEffect(() => {
     api.get(`/public/pay/${encodeURIComponent(token)}`)
-      .then(({ data }) => setD(data.data))
+      .then(({ data }) => { setD(data.data); setAmt(String(data.data.amount || '')); })
       .catch((e) => setErr(errMsg(e)));
   }, [token]);
 
@@ -36,9 +38,11 @@ export default function Pay() {
     e.preventDefault();
     const clean = utr.replace(/\s+/g, '');
     if (!/^[A-Za-z0-9]{6,30}$/.test(clean)) { setFormErr(t('pay.utrHint')); return; }
+    const sent = Number(amt);
+    if (!(sent > 0)) { setFormErr(L('Enter the amount you sent', 'जितने पैसे भेजे वो लिखें')); return; }
     setSending(true); setFormErr('');
     try {
-      const { data } = await api.post(`/public/pay/${encodeURIComponent(token)}/claim`, { utr: clean });
+      const { data } = await api.post(`/public/pay/${encodeURIComponent(token)}/claim`, { utr: clean, amount: Math.min(sent, d.amount) });
       setD(data.data);
     } catch (e2) { setFormErr(errMsg(e2)); } finally { setSending(false); }
   };
@@ -86,7 +90,9 @@ export default function Pay() {
                   )}
                   {d.breakup.lateFee > 0 && <Row label={t('pay.late')} value={inr(d.breakup.lateFee)} />}
                   {d.breakup.discount > 0 && <Row label={t('pay.discount')} value={`− ${inr(d.breakup.discount)}`} />}
+                  {d.paidSoFar > 0 && d.status !== 'paid' && <Row label={L('Already paid', 'पहले दिए')} value={`− ${inr(d.paidSoFar)}`} />}
                 </dl>
+                {d.note && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">{d.note}</p>}
                 <div className="mt-3 flex items-end justify-between border-t border-dashed border-slate-200 pt-3">
                   <div>
                     <p className="text-[13px] text-slate-500">{t('pay.total')}</p>
@@ -136,6 +142,12 @@ export default function Pay() {
                       <label htmlFor="utr" className="mt-1 block text-[15px] font-semibold text-slate-900">{t('pay.step2')}</label>
                       <input id="utr" inputMode="numeric" autoComplete="off" value={utr} onChange={(e) => setUtr(e.target.value)} placeholder="e.g. 434812907765" maxLength={30}
                         className="mt-2 h-12 w-full rounded-xl border border-slate-300 bg-white px-4 font-mono text-[16px] tracking-wider outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
+                      <label htmlFor="amt" className="mt-3 block text-[14px] font-semibold text-slate-900">{L('Amount you sent (₹)', 'कितने पैसे भेजे (₹)')}</label>
+                      <input id="amt" type="number" inputMode="numeric" min={1} max={d.amount} value={amt} onChange={(e) => setAmt(e.target.value)}
+                        className="mt-2 h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-[16px] tabular outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
+                      {Number(amt) > 0 && Number(amt) < d.amount && (
+                        <p className="mt-1.5 text-[12.5px] text-amber-700">{L(`Part payment — ${inr(d.amount - Number(amt))} will still be due.`, `आंशिक भुगतान — ${inr(d.amount - Number(amt))} बाकी रहेंगे।`)}</p>
+                      )}
                       <p className={`mt-1.5 text-[12.5px] ${formErr ? 'text-orange-700' : 'text-slate-500'}`}>{formErr || t('pay.utrHint')}</p>
                       <button type="submit" disabled={sending} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-[15px] font-semibold text-white disabled:opacity-60">
                         {sending && <Loader2 className="h-4 w-4 animate-spin" />}{t('pay.submit')}

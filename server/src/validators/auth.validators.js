@@ -13,6 +13,7 @@ export const registerSchema = z.object({
   email: z.string().trim().email('Invalid email'),
   phone: z.string().trim().max(20).optional().default(''),
   password,
+  propertyType: z.enum(['pg', 'hostel']).optional().default('pg'),
 });
 
 // "email" may also be a 10-digit mobile number (tenants often have no email).

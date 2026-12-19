@@ -208,10 +208,12 @@ export const tenantDashboard = asyncHandler(async (req, res) => {
   ]);
 
   const due = rents.find((r) => r.status !== 'paid');
+  const settings = await getSettings().catch(() => null);
 
   res.json({
     success: true,
     data: {
+      noticeDays: settings?.rent?.noticeDays ?? 30,
       profile: me,
       room: me.tenantProfile?.roomId || null,
       dueRent: due || null,

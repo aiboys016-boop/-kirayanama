@@ -4,7 +4,7 @@
  * screen is a list of jobs ("confirm 2 payments", "remind 5 tenants") instead
  * of a wall of charts.
  */
-import Rent from '../models/Rent.js';
+import Rent, { periodLabel, rentBalance } from '../models/Rent.js';
 import User from '../models/User.js';
 import Room from '../models/Room.js';
 import Complaint from '../models/Complaint.js';
@@ -28,10 +28,10 @@ export const today = asyncHandler(async (req, res) => {
 
   const [tenants, rooms, monthRents, claims, dues, openComplaints, expenses, enquiries] = await Promise.all([
     User.find({ role: 'tenant', isActive: true, 'tenantProfile.status': 'active' })
-      .select('name phone tenantProfile.roomId tenantProfile.moveOutDate tenantProfile.policeVerification tenantProfile.joiningDate')
+      .select('name phone tenantProfile.roomId tenantProfile.moveOutDate tenantProfile.notice tenantProfile.policeVerification tenantProfile.joiningDate')
       .populate('tenantProfile.roomId', 'roomNumber'),
     Room.find({}).select('roomNumber floor capacity currentOccupancy status rentAmount'),
-    Rent.find({ month, year }).select('tenantId status totalAmount'),
+    Rent.find({ month, year }).select('tenantId status totalAmount amountPaid'),
     Rent.find({ 'claim.status': 'claimed', status: { $ne: 'paid' } })
       .populate('tenantId', 'name phone').populate('roomId', 'roomNumber').sort({ 'claim.at': -1 }),
     Rent.find({ status: { $in: ['pending', 'overdue'] }, 'claim.status': { $ne: 'claimed' } })
@@ -44,6 +44,13 @@ export const today = asyncHandler(async (req, res) => {
 
   const withRoom = tenants.filter((t) => t.tenantProfile?.roomId);
   const billed = new Set(monthRents.map((r) => String(r.tenantId)));
+  // 3 / 6 / 12-month bills made earlier still cover this month.
+  const target = year * 12 + (month - 1);
+  const longBills = await Rent.find({ periodMonths: { $gt: 1 }, year: { $gte: year - 1 } }).select('tenantId month year periodMonths');
+  for (const r of longBills) {
+    const start = r.year * 12 + (r.month - 1);
+    if (target >= start && target < start + r.periodMonths) billed.add(String(r.tenantId));
+  }
   const notBilled = withRoom.filter((t) => !billed.has(String(t._id)));
 
   const sellable = rooms.filter((r) => r.status !== 'maintenance');
@@ -53,20 +60,27 @@ export const today = asyncHandler(async (req, res) => {
     .filter((r) => (r.currentOccupancy || 0) < (r.capacity || 0))
     .map((r) => ({ room: r.roomNumber, floor: r.floor, free: r.capacity - (r.currentOccupancy || 0), rent: r.rentAmount }));
 
-  const collected = monthRents.filter((r) => r.status === 'paid').reduce((s, r) => s + (r.totalAmount || 0), 0);
-  const pendingAmt = monthRents.filter((r) => r.status !== 'paid').reduce((s, r) => s + (r.totalAmount || 0), 0);
+  // Part payments count as collected; only the remaining balance is pending.
+  const collected = monthRents.reduce((s, r) => s + (r.status === 'paid' ? (r.totalAmount || 0) : (r.amountPaid || 0)), 0);
+  const pendingAmt = monthRents.filter((r) => r.status !== 'paid').reduce((s, r) => s + rentBalance(r), 0);
   const spent = expenses.reduce((s, e) => s + (e.amount || 0), 0);
 
   const in15 = new Date(now.getTime() + 15 * 86400000);
   const leaving = withRoom
-    .filter((t) => t.tenantProfile?.moveOutDate && new Date(t.tenantProfile.moveOutDate) <= in15)
-    .map((t) => ({ id: t._id, name: t.name, room: t.tenantProfile.roomId?.roomNumber, date: t.tenantProfile.moveOutDate }));
+    .filter((t) => t.tenantProfile?.moveOutDate && (t.tenantProfile.notice?.givenAt || new Date(t.tenantProfile.moveOutDate) <= in15))
+    .map((t) => ({
+      id: t._id, name: t.name, room: t.tenantProfile.roomId?.roomNumber, date: t.tenantProfile.moveOutDate,
+      noticeAt: t.tenantProfile.notice?.givenAt || null, noticeBy: t.tenantProfile.notice?.by || null,
+    }))
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
   const noPolice = withRoom.filter((t) => t.tenantProfile?.policeVerification !== 'verified')
     .map((t) => ({ id: t._id, name: t.name, room: t.tenantProfile.roomId?.roomNumber, status: t.tenantProfile.policeVerification }));
 
   const rentRow = (r) => ({
     id: r._id, name: r.tenantId?.name || '—', phone: r.tenantId?.phone || '', room: r.roomId?.roomNumber || null,
-    amount: r.totalAmount, status: r.status, dueDate: r.dueDate, period: `${MONTHS[r.month - 1]} ${r.year}`,
+    amount: r.claim?.status === 'claimed' && r.claim.amount ? r.claim.amount : rentBalance(r),
+    total: r.totalAmount, paid: r.amountPaid || 0,
+    status: r.status, dueDate: r.dueDate, period: periodLabel(r),
     utr: r.claim?.utr || null, claimedAt: r.claim?.at || null,
   });
 
@@ -80,10 +94,14 @@ export const today = asyncHandler(async (req, res) => {
       owner: req.user.name,
       date: now,
       monthLabel: `${MONTHS[month - 1]} ${year}`,
+      // owner, or a manager/warden (who may not be allowed to see money)
+      access: { manager: !!req.user.managerProfile, canSeeMoney: !req.user.managerProfile || !!req.user.managerProfile.canSeeMoney },
       kpis: {
         totalBeds, filledBeds, freeBeds: Math.max(0, totalBeds - filledBeds),
         occupancyPct: totalBeds ? Math.round((filledBeds / totalBeds) * 100) : 0,
-        collected, pending: pendingAmt, spent, profit: collected - spent,
+        ...(req.user.managerProfile && !req.user.managerProfile.canSeeMoney
+          ? { collected: null, pending: null, spent: null, profit: null }
+          : { collected, pending: pendingAmt, spent, profit: collected - spent }),
         tenants: withRoom.length,
       },
       tasks: {

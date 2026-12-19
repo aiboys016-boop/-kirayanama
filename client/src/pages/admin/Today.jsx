@@ -197,9 +197,20 @@ export default function Today() {
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi icon={BedDouble} label={t('kpi.beds')} value={`${k.filledBeds}/${k.totalBeds}`} sub={`${k.freeBeds} ${t('kpi.free')} · ${k.occupancyPct}%`} />
-        <Kpi icon={IndianRupee} tone="green" label={t('kpi.collected')} value={inr(k.collected)} sub={`${d.monthLabel}`} />
-        <Kpi icon={Clock} tone="amber" label={t('kpi.pending')} value={inr(k.pending)} sub={t('kpi.thisMonth')} />
-        <Kpi icon={TrendingUp} tone="slate" label={t('kpi.profit')} value={inr(k.profit)} sub={t('kpi.afterExp')} />
+        {k.collected === null ? (
+          <>
+            {/* Manager without money access: work counts instead of rupees */}
+            <Kpi icon={Clock} tone="amber" label={L('Rent pending', 'किराया बाकी')} value={String(dues.length)} sub={L('tenants', 'किरायेदार')} />
+            <Kpi icon={Wrench} tone="slate" label={L('Open complaints', 'खुली शिकायतें')} value={String(complaints.length)} sub={L('to fix', 'ठीक करनी हैं')} />
+            <Kpi icon={Hourglass} tone="slate" label={L('Leaving soon', 'जल्द जा रहे')} value={String(leaving.length)} sub={L('notices', 'नोटिस')} />
+          </>
+        ) : (
+          <>
+            <Kpi icon={IndianRupee} tone="green" label={t('kpi.collected')} value={inr(k.collected)} sub={`${d.monthLabel}`} />
+            <Kpi icon={Clock} tone="amber" label={t('kpi.pending')} value={inr(k.pending)} sub={t('kpi.thisMonth')} />
+            <Kpi icon={TrendingUp} tone="slate" label={t('kpi.profit')} value={inr(k.profit)} sub={t('kpi.afterExp')} />
+          </>
+        )}
       </div>
 
       {nothing && (
@@ -276,7 +287,8 @@ export default function Today() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-slate-900 dark:text-white">{r.name} <span className="font-normal text-slate-400">· {t('task.room')} {r.room}</span></p>
                     <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-slate-800 tabular dark:text-slate-200">{inr(r.amount)}</span> · {r.period} ·{' '}
+                      <span className="font-semibold text-slate-800 tabular dark:text-slate-200">{inr(r.amount)}</span>
+                      {r.paid > 0 && <span className="text-emerald-700 dark:text-emerald-300"> ({inr(r.paid)} {L('paid', 'मिला')})</span>} · {r.period} ·{' '}
                       {r.status === 'overdue'
                         ? <span className="font-semibold text-orange-700">{t('task.overdue')}</span>
                         : <span>{t('task.due')} {fmtDate(r.dueDate)}</span>}
@@ -314,8 +326,17 @@ export default function Today() {
             <TaskCard icon={Hourglass} tone="blue" title={t('task.leaving')} count={leaving.length}>
               {leaving.map((x) => (
                 <div key={x.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                  <p className="flex-1 text-sm text-slate-700 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{x.name}</b> · {t('task.room')} {x.room} · {t('task.leavesOn')} {fmtDate(x.date)}</p>
-                  <Link to="/admin/settlements" className={`${btn} border border-brand-200 text-brand-700 hover:bg-brand-50 dark:border-white/15 dark:text-brand-300`}>{t('task.settle')}</Link>
+                  <div className="min-w-0 flex-1 text-sm text-slate-700 dark:text-slate-300">
+                    <p><b className="text-slate-900 dark:text-white">{x.name}</b> · {t('task.room')} {x.room} · {t('task.leavesOn')} {fmtDate(x.date)}</p>
+                    {x.noticeAt && (
+                      <p className="text-[12.5px] text-slate-500">
+                        {L('Notice given', 'नोटिस दिया')} {fmtDate(x.noticeAt)} · {x.noticeBy === 'tenant' ? L('by tenant', 'किरायेदार ने') : L('by you', 'आपने')}
+                      </p>
+                    )}
+                  </div>
+                  {d.access?.canSeeMoney !== false && (
+                    <Link to="/admin/settlements" className={`${btn} border border-brand-200 text-brand-700 hover:bg-brand-50 dark:border-white/15 dark:text-brand-300`}>{t('task.settle')}</Link>
+                  )}
                 </div>
               ))}
             </TaskCard>

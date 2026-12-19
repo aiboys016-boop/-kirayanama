@@ -41,6 +41,8 @@ const organizationSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, 'Organization name is required'], trim: true, maxlength: 120 },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    // What kind of place this is. Same app for both; only wording differs.
+    propertyType: { type: String, enum: ['pg', 'hostel'], default: 'pg' },
     email: { type: String, trim: true, lowercase: true, maxlength: 160 },
     phone: { type: String, trim: true, maxlength: 20 },
     isActive: { type: Boolean, default: true },

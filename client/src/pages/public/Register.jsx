@@ -14,6 +14,7 @@ import { errMsg } from '../../api/client';
 const schema = z
   .object({
     hostelName: z.string().min(2, 'Hostel / PG name is required'),
+    propertyType: z.enum(['pg', 'hostel']).default('pg'),
     name: z.string().min(2, 'Name is required'),
     email: z.string().email('Enter a valid email'),
     phone: z.string().trim().refine((v) => v.replace(/\D/g, '').length >= 10, 'Enter your 10-digit mobile number (for WhatsApp help)'),
@@ -105,10 +106,10 @@ export default function Register() {
 
   const pwd = watch('password') || '';
 
-  const onSubmit = async ({ hostelName, name, email, phone, password }) => {
+  const onSubmit = async ({ hostelName, propertyType, name, email, phone, password }) => {
     setBusy(true);
     try {
-      await signup({ hostelName, name, email, phone, password });
+      await signup({ hostelName, propertyType: propertyType || 'pg', name, email, phone, password });
       toast.success('Your hostel is ready — welcome to Kirayanama!');
       navigate('/admin');
     } catch (e) {
@@ -145,6 +146,14 @@ export default function Register() {
               <Input placeholder="e.g. Sunrise PG for Professionals" autoComplete="organization" error={errors.hostelName} className="pl-10" {...register('hostelName')} />
             </IconField>
           </Field>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Property type">
+            {[['pg', 'PG / Paying guest'], ['hostel', 'Hostel / College hostel']].map(([v, label]) => (
+              <label key={v} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors ${(watch('propertyType') || 'pg') === v ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'border-slate-200 text-slate-600 dark:border-white/10 dark:text-slate-300'}`}>
+                <input type="radio" value={v} className="accent-brand-600" {...register('propertyType')} defaultChecked={v === 'pg'} />
+                {label}
+              </label>
+            ))}
+          </div>
         </div>
 
         {/* ── Your account ── */}

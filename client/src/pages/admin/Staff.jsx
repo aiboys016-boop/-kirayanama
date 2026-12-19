@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, UserX, UserCog, Users, UserCheck, Shield, Search } from 'lucide-react';
+import { Plus, Pencil, UserX, UserCog, Users, UserCheck, Shield, Search, Crown, IndianRupee } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { api, errMsg, assetUrl } from '../../api/client';
 import {
   Button, Card, Field, Input, Select, Modal, ConfirmDialog, TableSkeleton, EmptyState,
@@ -8,7 +9,7 @@ import {
   Pagination, usePagination,
 } from '../../components/ui';
 
-const EMPTY = { name: '', email: '', phone: '', password: '', staffType: 'maintenance', salary: '' };
+const EMPTY = { name: '', email: '', phone: '', password: '', staffType: 'maintenance', salary: '', manager: false, canSeeMoney: false };
 const TYPES = ['maintenance', 'cleaning', 'security', 'cook', 'manager'];
 
 const ROLE_TONE = {
@@ -28,6 +29,9 @@ export default function Staff() {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirmOut, setConfirmOut] = useState(null);
+  const [created, setCreated] = useState(null); // login details to share
+  const { user } = useAuth();
+  const isOwner = !user?.managerProfile;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,18 +59,25 @@ export default function Staff() {
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const staffProfile = { staffType: form.staffType, salary: Number(form.salary) || 0 };
+    const staffProfile = { staffType: form.manager ? 'manager' : form.staffType, salary: Number(form.salary) || 0 };
     try {
-      if (form._id) {
-        await api.put(`/staff/${form._id}`, { name: form.name, phone: form.phone, staffProfile });
-        toast.success('Staff updated');
+      let id = form._id;
+      if (id) {
+        await api.put(`/staff/${id}`, { name: form.name, phone: form.phone, staffProfile });
       } else {
-        await api.post('/staff', {
-          name: form.name, email: form.email, phone: form.phone,
+        const { data } = await api.post('/staff', {
+          name: form.name, email: form.email || undefined, phone: form.phone,
           password: form.password || undefined, staffProfile,
         });
-        toast.success(`Staff added${form.password ? '' : ' (default password: Staff@123)'}`);
+        id = data.data.staff._id;
+        setCreated({ name: form.name, phone: form.phone, ...data.data.login });
       }
+      // Manager / Warden power (owner only)
+      const wasManager = !!form._wasManager;
+      if (isOwner && (form.manager !== wasManager || (form.manager && form.canSeeMoney !== form._wasMoney))) {
+        await api.put(`/staff/${id}/manager`, { manager: form.manager, canSeeMoney: form.canSeeMoney });
+      }
+      toast.success(form._id ? 'Staff updated' : 'Staff added');
       setForm(null);
       load();
     } catch (err) {
@@ -142,7 +153,12 @@ export default function Staff() {
                   </div>
                 </Td>
                 <Td>
-                  {s.staffProfile?.staffType
+                  {s.managerProfile ? (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <Badge tone="indigo"><Crown className="h-3 w-3" />Manager</Badge>
+                      <span className="text-[11px] text-slate-500">{s.managerProfile.canSeeMoney ? 'sees money' : 'no money access'}</span>
+                    </div>
+                  ) : s.staffProfile?.staffType
                     ? <Badge tone={ROLE_TONE[s.staffProfile.staffType] || 'gray'}>{cap(s.staffProfile.staffType)}</Badge>
                     : <span className="text-slate-400">—</span>}
                 </Td>
@@ -160,6 +176,8 @@ export default function Staff() {
                           _id: s._id, name: s.name, email: s.email, phone: s.phone || '',
                           staffType: s.staffProfile?.staffType || 'maintenance',
                           salary: s.staffProfile?.salary ?? '',
+                          manager: !!s.managerProfile, _wasManager: !!s.managerProfile,
+                          canSeeMoney: !!s.managerProfile?.canSeeMoney, _wasMoney: !!s.managerProfile?.canSeeMoney,
                         })
                       }
                       className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-white/5 transition-colors"
@@ -189,32 +207,73 @@ export default function Staff() {
             <Field label="Full name" required>
               <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
             </Field>
-            <Field label="Email" required>
-              <Input type="email" value={form.email} disabled={!!form._id} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} required />
+            <Field label="Email" hint={form._id ? '' : 'Optional — without email they log in with their mobile number'}>
+              <Input type="email" value={form.email?.endsWith('@noemail.kirayanama.in') ? '' : form.email} disabled={!!form._id} placeholder="optional" onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Phone">
                 <Input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
               </Field>
               <Field label="Role" required>
-                <Select value={form.staffType} onChange={(e) => setForm((f) => ({ ...f, staffType: e.target.value }))}>
-                  {TYPES.map((t) => <option key={t} value={t}>{cap(t)}</option>)}
+                <Select value={form.manager ? 'manager' : form.staffType} disabled={form.manager} onChange={(e) => setForm((f) => ({ ...f, staffType: e.target.value }))}>
+                  {TYPES.map((t) => <option key={t} value={t}>{t === 'manager' ? 'Manager / Warden' : cap(t)}</option>)}
                 </Select>
               </Field>
               <Field label="Salary (₹/month)">
                 <Input type="number" min={0} value={form.salary} onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))} />
               </Field>
               {!form._id && (
-                <Field label="Password" hint="Blank = default Staff@123">
+                <Field label="Password" hint="Blank = we make an easy one">
                   <Input type="text" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
                 </Field>
               )}
             </div>
+            {isOwner && (
+              <div className={`rounded-xl border p-3.5 ${form.manager ? 'border-brand-300 bg-brand-50/60 dark:border-brand-500/40 dark:bg-brand-500/10' : 'border-slate-200 dark:border-white/10'}`}>
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-600" checked={form.manager}
+                    onChange={(e) => setForm((f) => ({ ...f, manager: e.target.checked, canSeeMoney: e.target.checked ? f.canSeeMoney : false }))} />
+                  <span>
+                    <span className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white"><Crown className="h-4 w-4 text-brand-600" /> Make Manager / Warden</span>
+                    <span className="block text-[13px] text-slate-500">Runs the PG like you: rooms, tenants, rent collection, complaints, visitors. Billing, settings and UPI ID stay with you.</span>
+                  </span>
+                </label>
+                {form.manager && (
+                  <label className="mt-3 flex cursor-pointer items-start gap-3 border-t border-brand-200/70 pt-3 dark:border-white/10">
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-600" checked={form.canSeeMoney}
+                      onChange={(e) => setForm((f) => ({ ...f, canSeeMoney: e.target.checked }))} />
+                    <span>
+                      <span className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white"><IndianRupee className="h-4 w-4 text-emerald-600" /> Can see money & accounts</span>
+                      <span className="block text-[13px] text-slate-500">Profit, expenses, reports, deposits and salaries. Leave off if you want to keep these to yourself.</span>
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <Button type="button" variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
               <Button type="submit" loading={busy}>{form._id ? 'Save changes' : 'Add staff'}</Button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      <Modal open={!!created} onClose={() => setCreated(null)} title="Staff added ✓">
+        {created && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300">Send these login details to {created.name}. They open the same app and log in.</p>
+            <div className="rounded-xl bg-slate-50 p-3.5 font-mono text-sm dark:bg-white/5">
+              <div>Login: <b>{created.id}</b></div>
+              <div>Password: <b>{created.password}</b></div>
+            </div>
+            {created.phone && (
+              <a className="flex h-11 items-center justify-center rounded-xl bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
+                target="_blank" rel="noreferrer"
+                href={`https://wa.me/91${String(created.phone).replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Namaste ${created.name} 🙏\nKirayanama app login:\n${window.location.origin}/login\nLogin: ${created.id}\nPassword: ${created.password}`)}`}>
+                WhatsApp pe bhejein
+              </a>
+            )}
+          </div>
         )}
       </Modal>
 
