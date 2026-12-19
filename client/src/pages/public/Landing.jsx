@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  ArrowRight, Check, Menu, X, Plus, Sun, IndianRupee, MessageCircle, BedDouble,
-  Smartphone, ClipboardList, BadgeCheck, Languages, Timer, Wallet,
+  ArrowRight, Check, Menu, X, Plus, MessageCircle, Smartphone, BadgeCheck, Languages, Timer, Wallet,
+  Zap, ReceiptText, HandCoins, ShieldCheck, UserCog, XCircle, CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
 import { warmUp } from '../../api/client';
+import { useLang, LangToggle } from '../../lib/i18n.jsx';
+import { getPublicConfig } from '../../lib/demo';
+import { NAV, HERO, FACTS, PAIN, STEPS, SHOWCASE, SHOT, PRICE, FAQ, CTA, FOOT } from './landingCopy';
 
 /* One easing curve for the whole site — quick start, soft landing. */
 const EASE = [0.22, 1, 0.36, 1];
@@ -19,45 +22,16 @@ const reveal = {
 };
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } };
+const inView = { initial: 'hidden', whileInView: 'show', viewport: { once: true, margin: '-60px' } };
 
-const FACTS = [
-  { icon: Wallet, text: '0% fee on UPI rent' },
-  { icon: Timer, text: 'Ready in 10 minutes' },
-  { icon: Smartphone, text: 'Works on any phone' },
-  { icon: Languages, text: 'Hindi & English' },
-];
+const FACT_ICONS = [Wallet, Timer, Smartphone, Languages];
+const MORE_ICONS = { wa: MessageCircle, elec: Zap, exp: ReceiptText, dep: HandCoins, police: ShieldCheck, staff: UserCog };
 
-const STEPS = [
-  { n: '1', title: 'Add rooms and tenants', desc: 'Add all your rooms in one go. Each tenant gets a login on their own mobile number — no email needed.' },
-  { n: '2', title: 'Make bills in one tap', desc: 'Rent and electricity for every tenant, every month. A WhatsApp reminder with a pay link goes out with it.' },
-  { n: '3', title: 'Get paid by UPI', desc: 'Tenants pay with GPay, PhonePe or Paytm straight to your account. You see the UTR and tap “Received”.' },
-];
-
-const FEATURES = [
-  { icon: Sun, title: 'Today screen', desc: 'Every morning: who paid, who is late, which payments to confirm and which beds are empty.' },
-  { icon: IndianRupee, title: 'Rent direct to you', desc: 'Money goes to your own UPI ID. No gateway, no commission, no waiting for settlements.' },
-  { icon: MessageCircle, title: 'WhatsApp reminders', desc: 'Polite reminders and receipts in one tap — no more typing the same message 30 times.' },
-  { icon: BedDouble, title: 'Beds and enquiries', desc: 'See every room and bed at a glance. A QR on your gate brings new enquiries straight to the app.' },
-  { icon: Smartphone, title: 'App for tenants', desc: 'Tenants see their rent, pay, download receipts, raise complaints and check the mess menu.' },
-  { icon: ClipboardList, title: 'Expenses and reports', desc: 'Note down bills and salaries. See your real monthly profit without a calculator.' },
-];
-
-const FAQS = [
-  { q: 'Is it good for a small PG?', a: 'Yes. It works the same for a 10-bed PG or a 200-bed hostel. Start with the Chhota PG plan and move up only if you grow.' },
-  { q: 'How does rent payment work?', a: 'Tenants pay by UPI straight to your UPI ID — there is no payment gateway and no fee. They enter the UTR number, you check your bank app and tap “Received”. Cash can be marked too.' },
-  { q: 'Do my tenants need an email?', a: 'No. Their mobile number is their login. The app makes a simple password and gives you a ready WhatsApp welcome message to send.' },
-  { q: 'I am not good with computers. Can I use it?', a: 'Yes — it is made for the phone and has a simple mode with just five buttons. If you like, we enter your rooms and tenants for you (one-time ₹999).' },
-  { q: 'Is my data safe?', a: 'Each PG’s data is private and only you and your staff can see it. Logins are secure, and the data is always yours.' },
-  { q: 'What happens after 30 days?', a: 'You choose a plan from ₹299 a month and pay by UPI. Nothing is charged automatically and no card is needed.' },
-];
-
-const PLANS = [
-  { name: 'Chhota PG', m: 299, y: 2999, blurb: 'Up to 30 beds — right for most PGs.', cta: 'Start free',
-    features: ['Today screen', 'UPI rent direct to you', 'WhatsApp reminders & receipts', 'Beds, tenants & expenses', 'Hindi & English'] },
-  { name: 'Bada PG', m: 499, y: 4999, blurb: 'Up to 80 beds, or 2 PGs.', popular: true, cta: 'Start free',
-    features: ['Everything in Chhota PG', 'Mess menu & complaints', 'Deposit & move-out', 'Police verification list', 'Staff login', 'Phone support'] },
-  { name: 'PG Group', m: 999, y: 9999, blurb: 'Many PGs or a big hostel.', cta: 'Talk to us',
-    features: ['Everything in Bada PG', 'Unlimited beds & PGs', 'Reports & profit/loss', 'Agreements & e-sign', 'Priority support'] },
+/* Payments the hero toast cycles through (sample data, like the demo). */
+const PAYMENTS = [
+  { amt: '₹5,500', who: 'Sakshi · Room 103 · UPI' },
+  { amt: '₹7,500', who: 'Priya · Room 101 · UPI' },
+  { amt: '₹3,800', who: 'Komal · Room 204 · Cash' },
 ];
 
 /* ── Building blocks ─────────────────────────────────────────────── */
@@ -88,59 +62,68 @@ function SecondaryBtn({ to, children, className = '' }) {
   );
 }
 
-/* The hero visual: our real Today screen inside a phone, with one live
-   "payment received" note popping in — the moment the product is about. */
-function HeroPhone() {
+/** A real app screenshot inside a simple phone frame. */
+function PhoneShot({ src, alt, className = '', float = false, eager = false }) {
+  const reduce = useReducedMotion();
   return (
-    <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[320px]">
-      <div className="pointer-events-none absolute -inset-10 -z-10 rounded-full bg-brand-100/70 blur-3xl" />
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.15, ease: EASE }}
-      >
-        <motion.div
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-          className="rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)]"
-        >
-          <div className="relative overflow-hidden rounded-[1.9rem] bg-white">
-            <div className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-slate-900" />
-            <img src="/shot-today.jpg" alt="Kirayanama Today screen on a phone" className="block aspect-[390/780] w-full object-cover object-top" />
-          </div>
-        </motion.div>
+    <motion.div
+      animate={float && !reduce ? { y: [0, -6, 0] } : undefined}
+      transition={float ? { duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 } : undefined}
+      className={`rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)] ${className}`}
+    >
+      <div className="relative overflow-hidden rounded-[1.9rem] bg-white">
+        <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} className="block aspect-[390/780] w-full object-cover object-top" />
+      </div>
+    </motion.div>
+  );
+}
+
+/* The hero visual: our real Today screen in a phone, with payments
+   arriving one after another — the moment the product is about. */
+function HeroPhone({ L }) {
+  const [i, setI] = useState(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return undefined;
+    const id = setInterval(() => setI((n) => (n + 1) % PAYMENTS.length), 3200);
+    return () => clearInterval(id);
+  }, [reduce]);
+  const p = PAYMENTS[i];
+  return (
+    <div className="relative isolate mx-auto w-full max-w-[290px] sm:max-w-[320px]">
+      <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }}>
+        <PhoneShot src="/shot-today.jpg" alt="Kirayanama Today screen on a phone" float eager />
       </motion.div>
 
       <motion.div
-        initial={{ opacity: 0, x: 24, scale: 0.96 }}
-        animate={{ opacity: 1, x: 0, scale: 1 }}
-        transition={{ duration: 0.5, delay: 1.1, ease: EASE }}
-        className="absolute -right-4 top-24 w-[210px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:-right-16"
+        initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 1.1, ease: EASE }}
+        className="absolute -right-3 top-24 w-[214px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:-right-16"
       >
         <div className="flex items-start gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <BadgeCheck className="h-[18px] w-[18px]" />
           </span>
-          <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-slate-900">₹5,500 received</p>
-            <p className="text-xs text-slate-500">Sakshi · Room 103 · UPI</p>
-          </div>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div key={i} className="min-w-0"
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28, ease: EASE }}>
+              <p className="text-[13px] font-semibold text-slate-900">{p.amt} {L(HERO.received)}</p>
+              <p className="text-xs text-slate-500">{p.who}</p>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </motion.div>
 
       <motion.div
-        initial={{ opacity: 0, x: -24, scale: 0.96 }}
-        animate={{ opacity: 1, x: 0, scale: 1 }}
-        transition={{ duration: 0.5, delay: 1.5, ease: EASE }}
-        className="absolute -left-4 bottom-20 w-[190px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:-left-16"
+        initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 1.5, ease: EASE }}
+        className="absolute -left-3 bottom-20 w-[224px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:-left-16"
       >
         <div className="flex items-start gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-600">
             <MessageCircle className="h-[18px] w-[18px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-slate-900">3 reminders sent</p>
-            <p className="text-xs text-slate-500">on WhatsApp, in one tap</p>
+            <p className="text-[13px] font-semibold text-slate-900">3 {L(HERO.reminders)}</p>
+            <p className="text-xs text-slate-500">{L(HERO.remindersSub)}</p>
           </div>
         </div>
       </motion.div>
@@ -148,12 +131,102 @@ function HeroPhone() {
   );
 }
 
-function PriceTier({ plan, yearly }) {
+/* Register vs Kirayanama — the owner's real monthly pain, side by side. */
+function PainCompare({ L }) {
+  return (
+    <motion.div variants={stagger} {...inView} className="mt-12 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_50px_-35px_rgba(15,23,42,0.35)]">
+      <div className="hidden grid-cols-2 border-b border-slate-200 text-[13px] font-semibold sm:grid">
+        <p className="flex items-center gap-2 bg-slate-50 px-6 py-3.5 text-slate-500"><XCircle className="h-4 w-4 text-slate-400" />{L(PAIN.before)}</p>
+        <p className="flex items-center gap-2 bg-brand-50/60 px-6 py-3.5 text-brand-700"><CheckCircle2 className="h-4 w-4 text-brand-600" />{L(PAIN.after)}</p>
+      </div>
+      {PAIN.rows.map((r, idx) => (
+        <motion.div variants={item} key={idx} className="grid border-b border-slate-100 last:border-b-0 sm:grid-cols-2">
+          <div className="flex items-start gap-3 bg-slate-50/60 px-5 py-4 sm:px-6">
+            <XCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-slate-300" />
+            <p className="text-[14.5px] leading-snug text-slate-500 line-through decoration-slate-300/80">{L(r.b)}</p>
+          </div>
+          <div className="flex items-start gap-3 px-5 py-4 sm:px-6">
+            <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand-600" />
+            <p className="text-[14.5px] font-medium leading-snug text-slate-800">{L(r.a)}</p>
+          </div>
+        </motion.div>
+      ))}
+    </motion.div>
+  );
+}
+
+function ShowRow({ row, flip, L }) {
+  return (
+    <div className="grid items-center gap-10 py-10 lg:grid-cols-2 lg:gap-16 lg:py-14">
+      <motion.div {...reveal} className={flip ? 'lg:order-2' : ''}>
+        <span className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-[12.5px] font-semibold text-brand-700">{L(row.tag)}</span>
+        <h3 className="mt-4 text-[24px] font-bold leading-tight tracking-tight text-slate-900 sm:text-[30px]">{L(row.title)}</h3>
+        <p className="mt-3 text-[16px] leading-relaxed text-slate-600">{L(row.desc)}</p>
+        <ul className="mt-6 space-y-3">
+          {row.points.map((pt, k) => (
+            <li key={k} className="flex items-start gap-3 text-[15px] text-slate-700">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>
+              {L(pt)}
+            </li>
+          ))}
+        </ul>
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.7, ease: EASE }}
+        className={`relative isolate mx-auto w-full max-w-[270px] sm:max-w-[290px] ${flip ? 'lg:order-1' : ''}`}
+      >
+        <div className="pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] bg-brand-50" />
+        <PhoneShot src={row.img} alt={L(row.title)} />
+      </motion.div>
+    </div>
+  );
+}
+
+/* "How many beds?" — shows the plan and what it costs per bed. */
+function BedCalculator({ L, yearly }) {
+  const [beds, setBeds] = useState(24);
+  const plan = PRICE.plans.find((p) => beds <= p.max) || PRICE.plans[2];
+  const monthly = yearly ? plan.y / 12 : plan.m;
+  const perBed = monthly / beds;
+  const perDay = monthly / 30;
+  const fmt = (n) => (n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n).toLocaleString('en-IN'));
+  const pct = ((beds - 5) / (150 - 5)) * 100;
+  return (
+    <motion.div {...reveal} className="mx-auto mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="text-[15px] font-semibold text-slate-900">{L(PRICE.calcTitle)}</p>
+        <p className="text-[28px] font-bold leading-none tracking-tight text-brand-700 tabular-nums">{beds} <span className="text-[15px] font-semibold text-slate-500">{L(PRICE.calcBeds)}</span></p>
+      </div>
+      <input
+        type="range" min={5} max={150} step={1} value={beds} onChange={(e) => setBeds(Number(e.target.value))}
+        aria-label={L(PRICE.calcTitle)}
+        className="kt-range mt-5 w-full"
+        style={{ background: `linear-gradient(to right, var(--color-brand-600) ${pct}%, #e2e8f0 ${pct}%)` }}
+      />
+      <div className="mt-6 grid grid-cols-3 gap-3 text-center">
+        <div className="rounded-xl bg-slate-50 px-2 py-3">
+          <p className="text-[12px] font-medium text-slate-500">{L(PRICE.calcPlan)}</p>
+          <p className="mt-1 text-[16px] font-bold text-slate-900 sm:text-[18px]">{plan.name}</p>
+        </div>
+        <div className="rounded-xl bg-brand-50 px-2 py-3">
+          <p className="text-[12px] font-medium text-brand-700">{L(PRICE.calcPerBed)}</p>
+          <p className="mt-1 text-[20px] font-bold text-brand-700 tabular-nums sm:text-[22px]">₹{fmt(perBed)}</p>
+        </div>
+        <div className="rounded-xl bg-slate-50 px-2 py-3">
+          <p className="text-[12px] font-medium text-slate-500">{L(PRICE.calcDay)}</p>
+          <p className="mt-1 text-[16px] font-bold text-slate-900 tabular-nums sm:text-[18px]">₹{fmt(perDay)}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function PriceTier({ plan, yearly, L }) {
   const { name, m, y, blurb, features, popular, cta } = plan;
   return (
     <motion.div variants={item}
       className={`relative flex flex-col rounded-2xl p-6 sm:p-7 ${popular ? 'bg-brand-600 text-white shadow-[0_30px_60px_-30px_rgba(29,78,137,0.9)]' : 'border border-slate-200 bg-white text-slate-900'}`}>
-      {popular && <span className="absolute -top-3 left-6 rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold text-slate-900">Most popular</span>}
+      {popular && <span className="absolute -top-3 left-6 rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold text-slate-900">{L(PRICE.popular)}</span>}
       <p className={`text-[15px] font-semibold ${popular ? 'text-brand-100' : 'text-slate-600'}`}>{name}</p>
       <div className="mt-3 flex items-end gap-1.5">
         <AnimatePresence mode="wait" initial={false}>
@@ -163,17 +236,17 @@ function PriceTier({ plan, yearly }) {
             ₹{(yearly ? y : m).toLocaleString('en-IN')}
           </motion.span>
         </AnimatePresence>
-        <span className={`mb-1 text-sm ${popular ? 'text-brand-100' : 'text-slate-500'}`}>{yearly ? '/ year' : '/ month'}</span>
+        <span className={`mb-1 text-sm ${popular ? 'text-brand-100' : 'text-slate-500'}`}>{yearly ? L(PRICE.perYear) : L(PRICE.perMonth)}</span>
       </div>
-      <p className={`mt-2 text-sm ${popular ? 'text-brand-100' : 'text-slate-500'}`}>{blurb}</p>
+      <p className={`mt-2 text-sm ${popular ? 'text-brand-100' : 'text-slate-500'}`}>{L(blurb)}</p>
       <Link to="/register"
         className={`mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors duration-200 ${popular ? 'bg-white text-brand-700 hover:bg-brand-50' : 'bg-slate-900 text-white hover:bg-slate-800'}`}>
-        {cta} <ArrowRight className="h-4 w-4" />
+        {L(cta)} <ArrowRight className="h-4 w-4" />
       </Link>
       <ul className="mt-6 space-y-2.5">
         {features.map((f) => (
-          <li key={f} className={`flex items-start gap-2.5 text-sm ${popular ? 'text-white/90' : 'text-slate-600'}`}>
-            <Check className={`mt-0.5 h-4 w-4 shrink-0 ${popular ? 'text-gold-400' : 'text-brand-600'}`} strokeWidth={2.5} /> {f}
+          <li key={f.en} className={`flex items-start gap-2.5 text-sm ${popular ? 'text-white/90' : 'text-slate-600'}`}>
+            <Check className={`mt-0.5 h-4 w-4 shrink-0 ${popular ? 'text-gold-400' : 'text-brand-600'}`} strokeWidth={2.5} /> {L(f)}
           </li>
         ))}
       </ul>
@@ -207,23 +280,39 @@ function Faq({ q, a }) {
 
 export default function Landing() {
   const { user } = useAuth();
+  const { lang } = useLang();
+  const L = (o) => (o ? (lang === 'hi' ? o.hi : o.en) : '');
   const [mobileNav, setMobileNav] = useState(false);
   const [yearly, setYearly] = useState(false);
+  const [showBar, setShowBar] = useState(false);
+  const [wa, setWa] = useState('');
   const year = new Date().getFullYear();
+
   // Wake the server and pre-download the login / signup pages while the
   // visitor reads — so "Log in" and "Start free" open instantly.
   useEffect(() => {
     warmUp();
+    getPublicConfig().then((c) => setWa(c?.contactWhatsapp || '')).catch(() => {});
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
     idle(() => { import('./Login.jsx'); import('./Register.jsx'); import('./Demo.jsx'); });
   }, []);
-  const navLinks = [['How it works', '#how'], ['Features', '#features'], ['Pricing', '#pricing'], ['FAQ', '#faq']];
+  // Phone-only sticky CTA once the hero buttons scroll away.
+  useEffect(() => {
+    const on = () => setShowBar(window.scrollY > 640);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+
+  const waLink = wa ? `https://wa.me/${wa.length === 10 ? `91${wa}` : wa}?text=${encodeURIComponent('Namaste, mujhe Kirayanama ke baare mein jaanna hai.')}` : '';
+  const navLinks = [[L(NAV.how), '#how'], [L(NAV.features), '#features'], [L(NAV.pricing), '#pricing'], [L(NAV.faq), '#faq']];
+  const hi = lang === 'hi';
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 selection:bg-brand-100">
+    <div className={`min-h-screen bg-white text-slate-900 selection:bg-brand-100 ${hi ? 'kt-hi' : ''}`}>
       {/* Nav */}
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5">
             <LogoMark size={32} />
             <span className="text-[17px] font-bold tracking-tight">Kirayanama</span>
@@ -233,19 +322,22 @@ export default function Landing() {
               <a key={h} href={h} className="text-sm font-medium text-slate-600 transition-colors hover:text-slate-900">{l}</a>
             ))}
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
-            {user ? (
-              <Link to={`/${user.role}`} className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">Open dashboard</Link>
-            ) : (
-              <>
-                <Link to="/login" className="inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold text-slate-700 transition-colors hover:text-slate-900">Log in</Link>
-                <Link to="/register" className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">Start free</Link>
-              </>
-            )}
+          <div className="flex items-center gap-2">
+            <LangToggle />
+            <div className="hidden items-center gap-2 md:flex">
+              {user ? (
+                <Link to={`/${user.role}`} className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">{L(NAV.dashboard)}</Link>
+              ) : (
+                <>
+                  <Link to="/login" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-700 transition-colors hover:text-slate-900">{L(NAV.login)}</Link>
+                  <Link to="/register" className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">{L(NAV.start)}</Link>
+                </>
+              )}
+            </div>
+            <button className="-mr-2 p-2 text-slate-700 md:hidden" onClick={() => setMobileNav((o) => !o)} aria-label="Menu">
+              {mobileNav ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
           </div>
-          <button className="-mr-2 p-2 text-slate-700 md:hidden" onClick={() => setMobileNav((o) => !o)} aria-label="Menu">
-            {mobileNav ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
         </div>
         <AnimatePresence>
           {mobileNav && (
@@ -256,8 +348,8 @@ export default function Landing() {
                   <a key={h} href={h} onClick={() => setMobileNav(false)} className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-slate-700 hover:bg-slate-50">{l}</a>
                 ))}
                 <div className="mt-2 grid grid-cols-2 gap-2 pb-2">
-                  <Link to="/login" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">Log in</Link>
-                  <Link to={user ? `/${user.role}` : '/register'} className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white">{user ? 'Dashboard' : 'Start free'}</Link>
+                  <Link to="/login" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">{L(NAV.login)}</Link>
+                  <Link to={user ? `/${user.role}` : '/register'} className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white">{user ? L(NAV.dashboard) : L(NAV.start)}</Link>
                 </div>
               </div>
             </motion.div>
@@ -268,157 +360,203 @@ export default function Landing() {
       {/* Hero */}
       <div id="top" className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 to-white">
         <Section className="grid items-center gap-14 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24 lg:pt-20">
-          <motion.div variants={stagger} initial="hidden" animate="show">
+          <motion.div key={lang} variants={stagger} initial="hidden" animate="show">
             <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[13px] font-medium text-brand-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> For PG &amp; hostel owners
+              <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" /></span>
+              {L(HERO.badge)}
             </motion.p>
-            <motion.h1 variants={item} className="mt-5 text-[38px] font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-[54px]">
-              Rent, rooms and tenants. <span className="text-brand-600">All on your phone.</span>
+            <motion.h1 variants={item} className="mt-5 text-[38px] font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[54px]">
+              {L(HERO.title1)} <span className="text-brand-600">{L(HERO.title2)}</span>
             </motion.h1>
-            <motion.p variants={item} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">
-              Put away the rent register. Make bills in one tap, let tenants pay by UPI straight to your
-              account, and see who has paid — every morning, on one screen.
-            </motion.p>
+            <motion.p variants={item} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">{L(HERO.sub)}</motion.p>
             <motion.div variants={item} className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <PrimaryBtn to="/register">Start free for 30 days</PrimaryBtn>
-              <SecondaryBtn to="/demo">Try the live demo</SecondaryBtn>
+              <PrimaryBtn to="/register">{L(HERO.cta)}</PrimaryBtn>
+              <SecondaryBtn to="/demo">{L(HERO.demo)}</SecondaryBtn>
             </motion.div>
             <motion.ul variants={item} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
-              {['No card needed', 'Set up in 10 minutes', 'Cancel anytime'].map((t) => (
-                <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />{t}</li>
+              {HERO.ticks.map((t) => (
+                <li key={t.en} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />{L(t)}</li>
               ))}
             </motion.ul>
           </motion.div>
-          <HeroPhone />
+          <HeroPhone L={L} />
         </Section>
       </div>
 
       {/* Facts strip — honest, no made-up numbers */}
       <div className="border-y border-slate-200/70 bg-slate-50/60">
         <Section className="grid grid-cols-2 gap-4 py-6 sm:grid-cols-4">
-          {FACTS.map(({ icon: Icon, text }) => (
-            <div key={text} className="flex items-center gap-2.5 text-sm font-medium text-slate-700 sm:justify-center">
-              <Icon className="h-[18px] w-[18px] text-brand-600" /> {text}
-            </div>
-          ))}
+          {FACTS.map((f, i) => {
+            const Icon = FACT_ICONS[i];
+            return (
+              <div key={f.en} className="flex items-center gap-2.5 text-sm font-medium text-slate-700 sm:justify-center">
+                <Icon className="h-[18px] w-[18px] shrink-0 text-brand-600" /> {L(f)}
+              </div>
+            );
+          })}
         </Section>
       </div>
 
-      {/* How it works */}
-      <Section id="how" className="scroll-mt-20 py-20 sm:py-24">
-        <Heading kicker="How it works" title="Your whole month, in three steps" sub="No training needed. If you can use WhatsApp, you can use Kirayanama." />
-        <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} className="mt-12 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <motion.div variants={item} key={s.n} className="rounded-2xl border border-slate-200 bg-white p-6">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{s.n}</span>
-              <h3 className="mt-4 text-[17px] font-semibold text-slate-900">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{s.desc}</p>
-            </motion.div>
-          ))}
-        </motion.div>
+      {/* Register vs Kirayanama */}
+      <Section className="py-20 sm:py-24">
+        <Heading kicker={L(PAIN.kicker)} title={L(PAIN.title)} sub={L(PAIN.sub)} />
+        <PainCompare L={L} />
       </Section>
 
-      {/* Features */}
+      {/* How it works */}
       <div className="bg-slate-50/70">
-        <Section id="features" className="scroll-mt-20 py-20 sm:py-24">
-          <Heading kicker="Features" title="Everything a PG needs. Nothing it doesn’t." />
-          <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, desc }) => (
-              <motion.div variants={item} key={title}
-                className="group flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:block sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-20px_rgba(15,23,42,0.3)]">
+        <Section id="how" className="scroll-mt-20 py-20 sm:py-24">
+          <Heading kicker={L(STEPS.kicker)} title={L(STEPS.title)} sub={L(STEPS.sub)} />
+          <motion.ol variants={stagger} {...inView} className="relative mt-12 grid gap-5 md:grid-cols-3">
+            {/* connecting line behind the step numbers (desktop) */}
+            <span className="pointer-events-none absolute left-[16%] right-[16%] top-[42px] hidden h-px bg-brand-200 md:block" />
+            {STEPS.items.map((s, i) => (
+              <motion.li variants={item} key={i} className="relative rounded-2xl border border-slate-200 bg-white p-6 transition-shadow duration-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.35)]">
+                <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white ring-4 ring-brand-50">{i + 1}</span>
+                <h3 className="mt-4 text-[17px] font-semibold text-slate-900">{L(s.title)}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{L(s.desc)}</p>
+              </motion.li>
+            ))}
+          </motion.ol>
+        </Section>
+      </div>
+
+      {/* Features — real screens */}
+      <Section id="features" className="scroll-mt-20 pt-20 sm:pt-24">
+        <Heading kicker={L(SHOWCASE.kicker)} title={L(SHOWCASE.title)} />
+        <div className="mt-4 divide-y divide-slate-100">
+          {SHOWCASE.rows.map((row, i) => <ShowRow key={row.img} row={row} flip={i % 2 === 1} L={L} />)}
+        </div>
+        <motion.div variants={stagger} {...inView} className="grid gap-3 pb-20 pt-4 sm:grid-cols-2 sm:pb-24 lg:grid-cols-3">
+          {SHOWCASE.more.map((m) => {
+            const Icon = MORE_ICONS[m.k];
+            return (
+              <motion.div variants={item} key={m.k}
+                className="group flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_32px_-22px_rgba(15,23,42,0.3)]">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors duration-200 group-hover:bg-brand-600 group-hover:text-white">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-[17px] font-semibold text-slate-900 sm:mt-4">{title}</h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600 sm:mt-2">{desc}</p>
+                  <h3 className="text-[15.5px] font-semibold text-slate-900">{L(m.title)}</h3>
+                  <p className="mt-0.5 text-[14px] leading-snug text-slate-600">{L(m.desc)}</p>
                 </div>
               </motion.div>
-            ))}
-          </motion.div>
-        </Section>
-      </div>
+            );
+          })}
+        </motion.div>
+      </Section>
 
       {/* Product shot */}
-      <Section className="py-20 sm:py-24">
-        <Heading center kicker="See it" title="Your PG, at a glance" sub="This is the real app, with sample data. Open the demo and click around — nothing you do there is saved." />
-        <motion.div initial={{ opacity: 0, y: 30, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7, ease: EASE }}
-          className="mt-12 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-2 shadow-[0_40px_80px_-40px_rgba(15,23,42,0.45)] sm:p-3">
-          <div className="mb-2 flex items-center gap-1.5 px-2 sm:mb-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-          </div>
-          <img src="/shot-desktop.jpg" alt="Kirayanama owner dashboard" loading="lazy" className="block w-full rounded-xl border border-slate-200" />
-        </motion.div>
-        <div className="mt-8 text-center">
-          <SecondaryBtn to="/demo">Open the live demo</SecondaryBtn>
-        </div>
-      </Section>
-
-      {/* Pricing */}
-      <div className="border-y border-slate-200/70 bg-slate-50/70">
-        <Section id="pricing" className="scroll-mt-20 py-20 sm:py-24">
-          <Heading center kicker="Pricing" title="Less than a chai-samosa a day"
-            sub="First 30 days free. UPI rent goes straight to your account — we never take a cut." />
-          <motion.div {...reveal} className="mt-8 flex justify-center">
-            <div className="relative inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold">
-              {[['Monthly', false], ['Yearly · 2 months free', true]].map(([l, v]) => (
-                <button key={l} onClick={() => setYearly(v)} className={`relative rounded-lg px-4 py-2 transition-colors ${yearly === v ? 'text-white' : 'text-slate-600 hover:text-slate-900'}`}>
-                  {yearly === v && <motion.span layoutId="billing-pill" className="absolute inset-0 rounded-lg bg-slate-900" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                  <span className="relative">{l}</span>
-                </button>
-              ))}
+      <div className="bg-slate-50/70">
+        <Section className="py-20 sm:py-24">
+          <Heading center kicker={L(SHOT.kicker)} title={L(SHOT.title)} sub={L(SHOT.sub)} />
+          <motion.div initial={{ opacity: 0, y: 30, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.7, ease: EASE }}
+            className="mt-12 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_40px_80px_-40px_rgba(15,23,42,0.45)] sm:p-3">
+            <div className="mb-2 flex items-center gap-1.5 px-2 sm:mb-3">
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+              <span className="ml-3 hidden rounded-md bg-slate-100 px-3 py-0.5 text-[11px] text-slate-400 sm:inline">kirayanama.in/admin</span>
             </div>
+            <img src="/shot-desktop.jpg" alt="Kirayanama owner dashboard" loading="lazy" className="block w-full rounded-xl border border-slate-200" />
           </motion.div>
-          <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }} className="mt-10 grid items-start gap-5 lg:grid-cols-3">
-            {PLANS.map((p) => <PriceTier key={p.name} plan={p} yearly={yearly} />)}
-          </motion.div>
-          <p className="mt-8 text-center text-sm text-slate-500">Want us to set it up? We enter all your rooms and tenants for a one-time ₹999.</p>
+          <div className="mt-8 text-center">
+            <PrimaryBtn to="/demo">{L(SHOT.open)}</PrimaryBtn>
+          </div>
         </Section>
       </div>
 
-      {/* FAQ */}
-      <Section id="faq" className="grid scroll-mt-20 gap-10 py-20 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
-        <Heading kicker="FAQ" title="Questions owners ask us" sub="Still unsure? Open the demo — it takes one tap and no signup." />
-        <motion.div {...reveal} className="border-t border-slate-200">
-          {FAQS.map((f) => <Faq key={f.q} {...f} />)}
+      {/* Pricing */}
+      <Section id="pricing" className="scroll-mt-20 py-20 sm:py-24">
+        <Heading center kicker={L(PRICE.kicker)} title={L(PRICE.title)} sub={L(PRICE.sub)} />
+        <motion.div {...reveal} className="mt-8 flex justify-center">
+          <div className="relative inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold">
+            {[[L(PRICE.monthly), false], [L(PRICE.yearly), true]].map(([l, v]) => (
+              <button key={String(v)} onClick={() => setYearly(v)} className={`relative rounded-lg px-4 py-2 transition-colors ${yearly === v ? 'text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                {yearly === v && <motion.span layoutId="billing-pill" className="absolute inset-0 rounded-lg bg-slate-900" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                <span className="relative">{l}</span>
+              </button>
+            ))}
+          </div>
         </motion.div>
+        <BedCalculator L={L} yearly={yearly} />
+        <motion.div variants={stagger} {...inView} className="mt-10 grid items-start gap-5 lg:grid-cols-3">
+          {PRICE.plans.map((p) => <PriceTier key={p.name} plan={p} yearly={yearly} L={L} />)}
+        </motion.div>
+        <p className="mt-8 text-center text-sm text-slate-500">{L(PRICE.setup)}</p>
       </Section>
 
+      {/* FAQ */}
+      <div className="border-t border-slate-200/70 bg-slate-50/70">
+        <Section id="faq" className="grid scroll-mt-20 gap-10 py-20 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+          <Heading kicker={L(FAQ.kicker)} title={L(FAQ.title)} sub={L(FAQ.sub)} />
+          <motion.div {...reveal} className="border-t border-slate-200">
+            {FAQ.items.map((f) => <Faq key={f.q.en} q={L(f.q)} a={L(f.a)} />)}
+          </motion.div>
+        </Section>
+      </div>
+
       {/* CTA */}
-      <Section className="pb-20 sm:pb-24">
+      <Section className="py-20 sm:py-24">
         <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-brand-700 px-6 py-14 text-center text-white sm:py-16">
-          <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-brand-400/30 blur-3xl" />
           <div className="relative">
-            <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]">Start this month’s rent on Kirayanama</h2>
-            <p className="mx-auto mt-3 max-w-md text-brand-100">30 days free. Set up in 10 minutes. Your tenants will thank you.</p>
+            <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px]">{L(CTA.title)}</h2>
+            <p className="mx-auto mt-3 max-w-md text-brand-100">{L(CTA.sub)}</p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link to="/register" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-700 transition-all duration-200 hover:-translate-y-px hover:bg-brand-50">
-                Start free <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                {L(NAV.start)} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <Link to="/demo" className="inline-flex h-12 items-center justify-center rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">Try the demo</Link>
+              <Link to="/demo" className="inline-flex h-12 items-center justify-center rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">{L(CTA.demo)}</Link>
+              {waLink && (
+                <a href={waLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">
+                  <MessageCircle className="h-4 w-4" /> {L(CTA.wa)}
+                </a>
+              )}
             </div>
           </div>
         </motion.div>
       </Section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/70">
+      <footer className={`border-t border-slate-200/70 ${showBar ? 'pb-20 md:pb-0' : ''}`}>
         <Section className="flex flex-col items-center justify-between gap-5 py-8 sm:flex-row">
-          <div className="flex items-center gap-2.5">
-            <LogoMark size={28} />
-            <span className="font-bold tracking-tight">Kirayanama</span>
+          <div className="flex flex-col items-center gap-1 sm:items-start">
+            <div className="flex items-center gap-2.5">
+              <LogoMark size={28} />
+              <span className="font-bold tracking-tight">Kirayanama</span>
+            </div>
+            <p className="text-xs text-slate-400">{L(FOOT.made)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
-            <a href="#pricing" className="hover:text-slate-900">Pricing</a>
-            <Link to="/demo" className="hover:text-slate-900">Demo</Link>
-            <Link to="/terms" className="hover:text-slate-900">Terms</Link>
-            <Link to="/privacy" className="hover:text-slate-900">Privacy</Link>
-            <a href="mailto:hello@kirayanama.in" className="hover:text-slate-900">Contact</a>
+            <a href="#pricing" className="hover:text-slate-900">{L(NAV.pricing)}</a>
+            <Link to="/demo" className="hover:text-slate-900">{L(NAV.demo)}</Link>
+            <Link to="/terms" className="hover:text-slate-900">{L(FOOT.terms)}</Link>
+            <Link to="/privacy" className="hover:text-slate-900">{L(FOOT.privacy)}</Link>
+            <a href="mailto:hello@kirayanama.in" className="hover:text-slate-900">{L(FOOT.contact)}</a>
           </div>
           <p className="text-sm text-slate-400">© {year} Kirayanama</p>
         </Section>
       </footer>
+
+      {/* Phone: sticky CTA after the hero */}
+      <AnimatePresence>
+        {showBar && !user && (
+          <motion.div initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ duration: 0.3, ease: EASE }}
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur md:hidden">
+            <div className="grid grid-cols-2 gap-2">
+              <Link to="/demo" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">{L(NAV.demo)}</Link>
+              <Link to="/register" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-sm font-semibold text-white">{L(NAV.start)} <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Desktop: WhatsApp chat button (only when a number is configured) */}
+      {waLink && (
+        <a href={waLink} target="_blank" rel="noopener noreferrer" aria-label={L(CTA.wa)}
+          className="fixed bottom-6 right-6 z-40 hidden h-14 w-14 items-center justify-center rounded-full bg-[#1f8a5b] text-white shadow-[0_14px_30px_-10px_rgba(31,138,91,0.7)] transition-transform duration-200 hover:scale-105 md:flex">
+          <MessageCircle className="h-6 w-6" />
+        </a>
+      )}
     </div>
   );
 }

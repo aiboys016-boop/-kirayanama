@@ -290,3 +290,12 @@ button:not(:disabled):active { transform: scale(0.98); }
 @keyframes kt-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .kt-grow { transform-origin: left center; animation: kt-grow 0.9s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .kt-grow { animation: none; } }
+
+/* Landing: bed calculator slider */
+.kt-range { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 999px; outline: none; cursor: pointer; }
+.kt-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 999px; background: #fff; border: 3px solid var(--color-brand-600); box-shadow: 0 4px 10px -2px rgb(16 24 40 / 0.25); transition: transform .15s; }
+.kt-range::-webkit-slider-thumb:hover { transform: scale(1.1); }
+.kt-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 999px; background: #fff; border: 3px solid var(--color-brand-600); box-shadow: 0 4px 10px -2px rgb(16 24 40 / 0.25); }
+.kt-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(42 100 163 / 0.25); }
+/* Devanagari needs a little more line height and no negative tracking */
+.kt-hi h1, .kt-hi h2, .kt-hi h3 { letter-spacing: 0; line-height: 1.3; }
