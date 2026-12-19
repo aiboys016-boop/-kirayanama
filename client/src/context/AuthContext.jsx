@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { api, setAccessToken, setSessionExpiredHandler } from '../api/client';
-import { getPublicConfig } from '../lib/demo';
+import { getPublicConfig, isDemoSession, setDemoSession } from '../lib/demo';
 
 // Demo mode: which seeded account a protected path needs.
 const roleFromPath = (p = window.location.pathname) =>
   p.startsWith('/tenant') ? 'tenant' : p.startsWith('/staff') ? 'staff' : p.startsWith('/admin') ? 'admin' : null;
+
+// Only browsers that entered through /demo get automatic demo sessions — a real
+// owner whose session expired must never be dropped into the demo PG.
 
 const AuthContext = createContext(null);
 
@@ -26,6 +29,7 @@ export function AuthProvider({ children }) {
   /** Demo mode only: one-tap session as the seeded owner / tenant / staff. */
   const demoLogin = useCallback(async (role = 'admin') => {
     const { data } = await axios.post('/api/auth/demo', { role }, { withCredentials: true });
+    setDemoSession(true);
     applyAuth(data.data.user, data.data.accessToken);
     return data.data.user;
   }, [applyAuth]);
@@ -37,7 +41,7 @@ export function AuthProvider({ children }) {
     setSessionExpiredHandler(async () => {
       const cfg = await getPublicConfig();
       const role = roleFromPath();
-      if (cfg.demo && role) {
+      if (cfg.demo && role && isDemoSession()) {
         try { await demoLogin(role); return; } catch { /* fall through */ }
       }
       clearAuth();
@@ -47,13 +51,13 @@ export function AuthProvider({ children }) {
         const { data } = await axios.post('/api/auth/refresh', null, { withCredentials: true });
         const want = roleFromPath();
         const cfg = want ? await getPublicConfig() : { demo: false };
-        if (cfg.demo && want && data.data.user?.role !== want) await demoLogin(want);
+        if (cfg.demo && want && isDemoSession() && data.data.user?.role !== want) await demoLogin(want);
         else applyAuth(data.data.user, data.data.accessToken);
       } catch {
         try {
           const cfg = await getPublicConfig();
           const role = roleFromPath();
-          if (cfg.demo && role) await demoLogin(role);
+          if (cfg.demo && role && isDemoSession()) await demoLogin(role);
         } catch { /* not logged in */ }
       } finally {
         setBooting(false);
@@ -65,6 +69,7 @@ export function AuthProvider({ children }) {
     const { data } = await api.post('/auth/login', { email, password });
     // 2FA accounts: no session yet — the caller must complete loginMfa().
     if (data.data.mfaRequired) return { mfaRequired: true, mfaToken: data.data.mfaToken };
+    setDemoSession(false);
     applyAuth(data.data.user, data.data.accessToken);
     return data.data.user;
   };
@@ -77,6 +82,7 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
+    setDemoSession(false);
     applyAuth(data.data.user, data.data.accessToken);
     return data.data.user;
   };
@@ -85,6 +91,7 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout');
     } finally {
+      setDemoSession(false);
       clearAuth();
     }
   };

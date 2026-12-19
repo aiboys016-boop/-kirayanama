@@ -43,7 +43,7 @@ export default function Pay() {
     } catch (e2) { setFormErr(errMsg(e2)); } finally { setSending(false); }
   };
 
-  const demo = getDemoLead();
+  const demo = d?.demoPg ? getDemoLead() : null;
   const pgName = demo?.name || d?.pg?.name || '';
 
   return (

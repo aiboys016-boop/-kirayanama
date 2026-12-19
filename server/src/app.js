@@ -42,6 +42,7 @@ import approvalRoutes from './routes/approval.routes.js';
 import agreementRoutes from './routes/agreement.routes.js';
 import recycleBinRoutes from './routes/recyclebin.routes.js';
 import publicRoutes from './routes/public.routes.js';
+import platformRoutes from './routes/platform.routes.js';
 import billingRoutes from './routes/billing.routes.js';
 import searchRoutes from './routes/search.routes.js';
 import auditRoutes from './routes/audit.routes.js';
@@ -157,6 +158,7 @@ app.use('/api/approvals', approvalRoutes);
 app.use('/api/agreements', agreementRoutes);
 app.use('/api/recyclebin', recycleBinRoutes);
 app.use('/api/billing', billingRoutes);
+app.use('/api/platform', platformRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/audit-logs', auditRoutes);
 

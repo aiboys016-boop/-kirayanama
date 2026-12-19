@@ -58,6 +58,7 @@ export default function Tenants() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ status: '', search: '' });
   const [form, setForm] = useState(null);
+  const [welcome, setWelcome] = useState(null); // { login, welcome } after adding a tenant
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirmOut, setConfirmOut] = useState(null);
@@ -103,8 +104,9 @@ export default function Tenants() {
         await api.put(`/tenants/${form._id}`, { name: form.name, phone: form.phone, tenantProfile });
         toast.success('Tenant updated');
       } else {
-        await api.post('/tenants', { name: form.name, email: form.email, phone: form.phone, password: form.password || undefined, tenantProfile });
-        toast.success(`Tenant onboarded${form.password ? '' : ' (default password: Tenant@123)'}`);
+        const { data } = await api.post('/tenants', { name: form.name, email: form.email || undefined, phone: form.phone, password: form.password || undefined, tenantProfile });
+        toast.success('Tenant added');
+        setWelcome(data.data); // login details → send on WhatsApp
       }
       setForm(null);
       load();
@@ -155,7 +157,9 @@ export default function Tenants() {
   };
 
   const roomOptions = rooms.filter((r) => r.status !== 'maintenance' && (r.currentOccupancy < r.capacity || r._id === form?.roomId));
-  const canNext = step !== 0 || (form?.name?.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form?.email || ''));
+  const emailOk = !form?.email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
+  const phoneOk = String(form?.phone || '').replace(/\D/g, '').length >= 10;
+  const canNext = step !== 0 || (form?.name?.trim() && emailOk && (phoneOk || !!form?.email));
   const isEdit = !!form?._id;
 
   return (
@@ -196,7 +200,7 @@ export default function Tenants() {
                         : <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials(t.name)}</div>}
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-900 truncate">{t.name}</p>
-                        <p className="text-xs text-slate-400 truncate">{t.email}</p>
+                        <p className="text-xs text-slate-400 truncate">{showEmail(t.email) || t.phone}</p>
                       </div>
                     </div>
                   </Td>
@@ -239,7 +243,7 @@ export default function Tenants() {
         open={!!viewing}
         onClose={() => setViewing(null)}
         title={viewing?.name}
-        subtitle={viewing?.email}
+        subtitle={showEmail(viewing?.email) || viewing?.phone}
         footer={viewing && (
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={() => { const t = viewing; setViewing(null); editTenant(t); }}>
@@ -302,7 +306,7 @@ export default function Tenants() {
           <form onSubmit={save} className="space-y-5">
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="Full name" required><Input value={form.name} onChange={set('name')} required /></Field>
-              <Field label="Email"><Input type="email" value={form.email} disabled /></Field>
+              <Field label="Email"><Input type="email" value={showEmail(form.email)} disabled /></Field>
               <Field label="Phone"><Input value={form.phone} onChange={set('phone')} /></Field>
               <Field label="Room">
                 <Select value={form.roomId} onChange={set('roomId')}>
@@ -331,9 +335,9 @@ export default function Tenants() {
             {step === 0 && (
               <div className="grid sm:grid-cols-2 gap-4">
                 <Field label="Full name" required><Input value={form.name} onChange={set('name')} placeholder="e.g. Aarav Shah" /></Field>
-                <Field label="Email" required><Input type="email" value={form.email} onChange={set('email')} placeholder="aarav@example.com" /></Field>
-                <Field label="Phone"><Input value={form.phone} onChange={set('phone')} placeholder="+91 …" /></Field>
-                <Field label="Login password" hint="Blank = default Tenant@123"><Input type="text" value={form.password} onChange={set('password')} /></Field>
+                <Field label="Mobile number" required hint="Tenant logs in with this number"><Input type="tel" inputMode="numeric" value={form.phone} onChange={set('phone')} placeholder="98765 43210" /></Field>
+                <Field label="Email" hint="Optional"><Input type="email" value={form.email} onChange={set('email')} placeholder="optional" /></Field>
+                <Field label="Login password" hint="Blank = we make an easy one and give it to you"><Input type="text" value={form.password} onChange={set('password')} /></Field>
                 <Field label="Emergency contact"><Input value={form.emergencyName} onChange={set('emergencyName')} placeholder="Name" /></Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Phone"><Input value={form.emergencyPhone} onChange={set('emergencyPhone')} /></Field>
@@ -447,6 +451,24 @@ export default function Tenants() {
         message={`${confirmOut?.name} will be removed from their room, marked as moved out, and their login deactivated.`}
         confirmLabel="Move out"
       />
+
+      {/* Login details for the new tenant — one tap to send on WhatsApp */}
+      <Modal open={!!welcome} onClose={() => setWelcome(null)} title="Tenant added ✓">
+        {welcome && (
+          <div className="space-y-4 text-sm">
+            <p className="text-slate-600 dark:text-slate-300">Tenant ko app ka login WhatsApp pe bhej dijiye. Wo apna kiraya, receipt aur shikayat khud dekh lenge.</p>
+            <div className="rounded-xl bg-slate-50 p-4 font-mono text-[13px] leading-6 dark:bg-white/5">
+              <div>Login: <b>{welcome.login?.id}</b></div>
+              {welcome.login?.password && <div>Password: <b>{welcome.login.password}</b></div>}
+            </div>
+            <a href={welcome.welcome?.whatsapp} target="_blank" rel="noreferrer" className="flex h-11 w-full items-center justify-center rounded-xl bg-emerald-600 font-semibold text-white">WhatsApp pe bhejein</a>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(welcome.welcome?.text || ''); toast.success('Copied'); }} className="w-full text-center text-[13px] font-medium text-slate-500 underline">Copy message</button>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
+
+/** Mobile-only tenants have an internal placeholder email — don't show it. */
+const showEmail = (e) => (e && !e.endsWith('@noemail.kirayanama.in') ? e : '');

@@ -1,3 +1,4 @@
+import { isPlatformAdmin } from './platform.controller.js';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
@@ -74,11 +75,25 @@ export const register = asyncHandler(async (req, res) => {
 
 /** POST /api/auth/login — password step. Enforces brute-force lockout and, if
  *  the account has 2FA on, returns a short-lived mfaToken instead of a session. */
+/** Login id = email, or mobile number (last 10 digits, any formatting). */
+async function findLoginUser(id, password) {
+  const sel = '+password +failedLoginAttempts +lockedUntil';
+  if (String(id).includes('@')) return User.findOne({ email: String(id).toLowerCase().trim() }).select(sel);
+  const d = String(id).replace(/\D/g, '').slice(-10);
+  if (d.length !== 10) return null;
+  const re = new RegExp(`${d.split('').join(String.raw`\D*`)}$`);
+  const users = await User.find({ phone: re, isActive: true }).select(sel).limit(10);
+  if (users.length <= 1) return users[0] || null;
+  // Same number in more than one PG (e.g. tenant moved) → the one whose password matches.
+  for (const u of users) if (await u.comparePassword(password)) return u;
+  return users[0];
+}
+
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email }).select('+password +failedLoginAttempts +lockedUntil');
+  const user = await findLoginUser(email, password);
   // Uniform error for unknown email vs bad password (no account enumeration).
-  if (!user) throw new ApiError(401, 'Invalid email or password');
+  if (!user) throw new ApiError(401, 'Wrong email / mobile number or password');
 
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     const mins = Math.ceil((user.lockedUntil - Date.now()) / 60000);
@@ -98,7 +113,7 @@ export const login = asyncHandler(async (req, res) => {
     await audit(user, 'login_failed', req, { locked });
     throw new ApiError(locked ? 423 : 401, locked
       ? `Too many failed attempts — account locked for ${LOCK_MINUTES} minutes.`
-      : 'Invalid email or password');
+      : 'Wrong email / mobile number or password');
   }
 
   if (!user.isActive) throw new ApiError(403, 'Account is deactivated — contact the admin');
@@ -222,7 +237,12 @@ export const resetPassword = asyncHandler(async (req, res) => {
 /** GET /api/auth/me */
 export const me = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).populate('tenantProfile.roomId', 'roomNumber floor roomType rentAmount');
-  res.json({ success: true, data: { user } });
+  let pgName = '';
+  if (user.orgId) {
+    const { getSettings } = await import('../services/settings.service.js');
+    pgName = (await getSettings()).business?.name || '';
+  }
+  res.json({ success: true, data: { user, platformAdmin: isPlatformAdmin(user), pgName } });
 });
 
 /** PUT /api/auth/profile */

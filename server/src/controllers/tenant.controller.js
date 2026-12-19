@@ -4,18 +4,39 @@ import Rent from '../models/Rent.js';
 import Complaint from '../models/Complaint.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { auditReq } from '../services/audit.service.js';
+import crypto from 'node:crypto';
+import { getSettings } from '../services/settings.service.js';
+import { publicBase } from './rent.controller.js';
+
+/** Tenants without email get an internal placeholder (login is by mobile number). */
+export const NO_EMAIL_DOMAIN = 'noemail.kirayanama.in';
+const placeholderEmail = (phone) =>
+  `t${String(phone || '').replace(/\D/g, '').slice(-10) || 'x'}.${crypto.randomBytes(3).toString('hex')}@${NO_EMAIL_DOMAIN}`;
+/** Easy-to-type first password, e.g. "Rohi@4827". */
+const easyPassword = (name) => {
+  const w = (String(name || 'Pg').replace(/[^a-z]/gi, '') || 'Pg').slice(0, 4).toLowerCase();
+  return `${w[0].toUpperCase()}${w.slice(1).padEnd(3, 'x')}@${crypto.randomInt(1000, 10000)}`;
+};
+const waNumber = (p) => { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `91${d}` : ''; };
 
 /** POST /api/tenants (admin) — create tenant account */
 export const createTenant = asyncHandler(async (req, res) => {
-  const { name, email, phone, password, tenantProfile } = req.body;
-  const exists = await User.findOne({ email });
-  if (exists) throw new ApiError(409, 'An account with this email already exists');
+  const { name, phone, password, tenantProfile } = req.body;
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!String(name || '').trim()) throw new ApiError(422, 'Name is required');
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!email && digits.length < 10) throw new ApiError(422, 'Enter a 10-digit mobile number (or an email)');
+  if (email) {
+    const exists = await User.findOne({ email }).setOptions({ skipTenant: true });
+    if (exists) throw new ApiError(409, 'An account with this email already exists');
+  }
+  const loginPassword = password || easyPassword(name);
 
   const tenant = await User.create({
     name,
-    email,
+    email: email || placeholderEmail(phone),
     phone,
-    password: password || 'Tenant@123',
+    password: loginPassword,
     role: 'tenant',
     tenantProfile: {
       status: 'active',
@@ -40,7 +61,22 @@ export const createTenant = asyncHandler(async (req, res) => {
     }
   }
 
-  res.status(201).json({ success: true, data: { tenant } });
+  // Welcome message with login details, ready to send on WhatsApp.
+  const settings = await getSettings();
+  const pgName = settings.business?.name || 'PG';
+  const loginId = digits.length >= 10 ? digits.slice(-10) : email;
+  const text = `Namaste ${tenant.name} 🙏\n${pgName} mein aapka swagat hai.\n\n`
+    + `Kiraya, receipt, shikayat aur khaane ka menu — sab is app mein:\n${publicBase(req)}/login\n\n`
+    + `Login: ${loginId}\nPassword: ${loginPassword}\n\n(Login ke baad Profile mein password badal sakte hain.)`;
+  const wa = waNumber(phone);
+  res.status(201).json({
+    success: true,
+    data: {
+      tenant,
+      login: { id: loginId, password: password ? null : loginPassword },
+      welcome: { text, whatsapp: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}` },
+    },
+  });
 });
 
 /** GET /api/tenants?status=&search=&roomId=&page=&limit= (admin/staff) */

@@ -12,6 +12,7 @@ import Expense from '../models/Expense.js';
 import { asyncHandler } from '../middleware/error.middleware.js';
 import { getSettings } from '../services/settings.service.js';
 import Organization from '../models/Organization.js';
+import Lead from '../models/Lead.js';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -25,7 +26,7 @@ export const today = asyncHandler(async (req, res) => {
   // Keep overdue flags fresh (same rule as the rent list).
   await Rent.updateMany({ status: 'pending', dueDate: { $lt: now } }, { $set: { status: 'overdue' } });
 
-  const [tenants, rooms, monthRents, claims, dues, openComplaints, expenses] = await Promise.all([
+  const [tenants, rooms, monthRents, claims, dues, openComplaints, expenses, enquiries] = await Promise.all([
     User.find({ role: 'tenant', isActive: true, 'tenantProfile.status': 'active' })
       .select('name phone tenantProfile.roomId tenantProfile.moveOutDate tenantProfile.policeVerification tenantProfile.joiningDate')
       .populate('tenantProfile.roomId', 'roomNumber'),
@@ -38,6 +39,7 @@ export const today = asyncHandler(async (req, res) => {
     Complaint.find({ status: { $in: ['pending', 'assigned', 'in_progress'] } })
       .select('title priority status createdAt').sort({ createdAt: -1 }).limit(20),
     Expense.find({ date: { $gte: monthStart, $lt: monthEnd } }).select('amount'),
+    Lead.find({ stage: 'new' }).select('name phone budget note createdAt').sort({ createdAt: -1 }).limit(20),
   ]);
 
   const withRoom = tenants.filter((t) => t.tenantProfile?.roomId);
@@ -92,6 +94,14 @@ export const today = asyncHandler(async (req, res) => {
         noPolice,
         complaints: openComplaints.map((c) => ({ id: c._id, title: c.title, priority: c.priority, status: c.status, at: c.createdAt })),
         freeRooms,
+        enquiries: enquiries.map((l) => ({ id: l._id, name: l.name, phone: l.phone, budget: l.budget || null, note: l.note || '', at: l.createdAt })),
+      },
+      // First-time setup checklist (hidden on the client once everything is done).
+      setup: {
+        upi: !!settings.payments?.upiVpa,
+        rooms: rooms.length > 0,
+        tenants: withRoom.length > 0,
+        rent: monthRents.length > 0,
       },
     },
   });

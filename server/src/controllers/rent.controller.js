@@ -4,7 +4,7 @@ import Payment from '../models/Payment.js';
 import User from '../models/User.js';
 import Room from '../models/Room.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
-import { createOrder, verifySignature, paymentMode } from '../services/payment.service.js';
+import { createOrder, verifySignature, paymentMode, gatewayLive } from '../services/payment.service.js';
 import { generateReceipt } from '../services/receipt.service.js';
 import { sendEmail, emailTemplates } from '../services/email.service.js';
 import { sendWhatsApp, sendSms, messageTemplates, waLink } from '../services/messaging.service.js';
@@ -34,6 +34,13 @@ export const generateRents = asyncHandler(async (req, res) => {
     'tenantProfile.roomId': { $ne: null },
   });
 
+  // Bills made after the due day (e.g. first month on the app) get a fair
+  // 5-day window instead of being "overdue" the moment they're created.
+  let due = new Date(year, month - 1, dueDay);
+  const grace = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 5);
+  if (due < now) due = grace;
+  const dueLabel = `${due.getDate()}/${due.getMonth() + 1}/${due.getFullYear()}`;
+
   let created = 0;
   let skipped = 0;
   for (const t of tenants) {
@@ -49,12 +56,12 @@ export const generateRents = asyncHandler(async (req, res) => {
       year,
       rentAmount: t.tenantProfile.rentAmount || 0,
       totalAmount: t.tenantProfile.rentAmount || 0,
-      dueDate: new Date(year, month - 1, dueDay),
+      dueDate: due,
     });
     created++;
     await notify(t._id, {
       title: 'Rent generated',
-      message: `Your rent for ${monthLabel(month, year)} is ready. Due by ${dueDay}/${month}/${year}.`,
+      message: `Your rent for ${monthLabel(month, year)} is ready. Due by ${dueLabel}.`,
       type: 'rent_due',
       link: '/tenant/rent',
     });
@@ -236,6 +243,12 @@ export const initiatePayment = asyncHandler(async (req, res) => {
   if (!rent) throw new ApiError(404, 'Rent record not found');
   if (String(rent.tenantId) !== String(req.user._id)) throw new ApiError(403, 'Not your rent record');
   if (rent.status === 'paid') throw new ApiError(409, 'Already paid');
+
+  // No payment gateway → zero-fee direct UPI page (tenant pays owner, enters UTR, owner confirms).
+  if (!gatewayLive() && process.env.NODE_ENV !== 'test') {
+    if (!rent.payToken) { rent.payToken = crypto.randomBytes(12).toString('base64url'); await rent.save(); }
+    return res.json({ success: true, data: { mode: 'upi', url: `/pay/${rent.payToken}` } });
+  }
 
   const { mode, keyId, order } = await createOrder({
     amountInRupees: rent.totalAmount,

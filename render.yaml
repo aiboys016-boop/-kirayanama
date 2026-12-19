@@ -1,7 +1,10 @@
 # Kirayanama — Render blueprint (ONE free web service = website + API).
-# Demo mode: in-memory MongoDB, re-seeded on every boot with the Haldwani
-# demo PG → every restart is a fresh, error-free demo. For a real client set
-# USE_MEMORY_DB=false, DEMO_MODE=0 and paste a MongoDB URI into MONGO_URI.
+#
+# Step 1 (quick demo): deploy as-is → in-memory DB, demo PG re-seeded on boot.
+# Step 2 (real customers): create a free MongoDB Atlas cluster, then in Render
+#   set MONGO_URI=<atlas uri> and USE_MEMORY_DB=false. The demo PG keeps
+#   working (reset nightly) and real PGs' data is kept safely in Atlas.
+# Also set PLATFORM_ADMIN_EMAILS / PLATFORM_UPI / PLATFORM_WHATSAPP (see DEPLOY_RENDER.md).
 services:
   - type: web
     name: kirayanama-demo
@@ -25,6 +28,14 @@ services:
         value: '1'
       - key: BUSINESS_NAME
         value: Kirayanama
+      - key: MONGO_URI
+        sync: false
+      - key: PLATFORM_ADMIN_EMAILS
+        sync: false
+      - key: PLATFORM_UPI
+        sync: false
+      - key: PLATFORM_WHATSAPP
+        sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET

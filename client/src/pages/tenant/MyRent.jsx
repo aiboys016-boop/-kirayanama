@@ -211,6 +211,7 @@ export default function MyRent() {
     try {
       const { data } = await api.post(`/rents/${rent._id}/pay`);
       const { mode, keyId, order } = data.data;
+      if (mode === 'upi') { window.location.assign(data.data.url); return; }
 
       if (mode === 'mock') {
         // Demo mode — open the in-app secure checkout to complete the flow.
@@ -427,7 +428,7 @@ export default function MyRent() {
 
             <p className="text-xs text-slate-400 mt-3 flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              You'll continue to a secure checkout (UPI, card or net banking).
+              Next: pay by UPI (GPay / PhonePe / Paytm) straight to your PG, then enter the UTR number.
             </p>
             <div className="flex justify-end gap-3 mt-6">
               <Button variant="secondary" onClick={() => setPaying(null)}>Cancel</Button>

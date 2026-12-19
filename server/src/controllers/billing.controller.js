@@ -3,7 +3,7 @@ import User from '../models/User.js';
 import Room from '../models/Room.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { PLANS, getPlan, planPrice, TRIAL_DAYS } from '../lib/plans.js';
-import { createOrder, verifySignature, paymentMode, webhookMode, verifyWebhookSignature } from '../services/payment.service.js';
+import { createOrder, verifySignature, paymentMode, webhookMode, verifyWebhookSignature, mockAllowed, gatewayLive } from '../services/payment.service.js';
 import { subscriptionState, invalidateOrgCache } from '../middleware/subscription.middleware.js';
 import { auditReq } from '../services/audit.service.js';
 
@@ -74,6 +74,23 @@ export const checkout = asyncHandler(async (req, res) => {
   if (!org) throw new ApiError(404, 'Organization not found');
 
   const amount = planPrice(plan, cycle);
+
+  // No Razorpay on a real install → owner pays the seller by UPI; platform admin activates.
+  if (!gatewayLive() && !mockAllowed(org)) {
+    const vpa = process.env.PLATFORM_UPI || '';
+    const wa = String(process.env.PLATFORM_WHATSAPP || '').replace(/\D/g, '');
+    const note = `Kirayanama ${plan.name} ${cycle} - ${org.name}`;
+    const msg = `Namaste, maine Kirayanama ${plan.name} (${cycle}) ke liye ₹${amount} bhej diye hain.\nPG: ${org.name}\nEmail: ${req.user.email}\nUTR: `;
+    return res.json({
+      success: true,
+      data: {
+        mode: 'manual', amount, cycle, plan: { id: plan.id, name: plan.name },
+        upi: vpa ? { vpa, intent: `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent('Kirayanama')}&am=${amount}.00&cu=INR&tn=${encodeURIComponent(note)}` } : null,
+        whatsapp: wa ? `https://wa.me/${wa.length === 10 ? '91' + wa : wa}?text=${encodeURIComponent(msg)}` : null,
+      },
+    });
+  }
+
   const result = await createOrder({
     amountInRupees: amount,
     receiptId: `sub_${org._id}`,
@@ -90,12 +107,11 @@ export const activate = asyncHandler(async (req, res) => {
   const { planId, cycle = 'monthly', orderId, paymentId, signature } = req.body;
   const plan = PLANS.find((p) => p.id === planId);
   if (!plan) throw new ApiError(400, 'Unknown plan');
-  if (!verifySignature({ orderId, paymentId, signature })) {
-    throw new ApiError(400, 'Payment verification failed — you have not been charged twice; retry from Billing');
-  }
-
   const org = await Organization.findById(req.user.orgId);
   if (!org) throw new ApiError(404, 'Organization not found');
+  if (!verifySignature({ orderId, paymentId, signature, org })) {
+    throw new ApiError(400, 'Payment verification failed — you have not been charged twice; retry from Billing');
+  }
 
   applyActivation(org, plan, cycle, paymentId);
   await org.save();

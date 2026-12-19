@@ -19,7 +19,14 @@ The original copyright and the LICENSE are kept as the MIT license requires.
 | **Demo mode** | `DEMO_MODE=1`: `/demo?d=<lead>` opens the app already logged in with the prospect's PG name; expired sessions silently re-login; in-memory DB re-seeds a Haldwani girls PG on every boot |
 | Demo data | "Shivalik Girls PG, Mukhani": pahadi names, Haldwani rents, UPCL bill, local menu, 2 UTR claims waiting, 1 tenant on notice |
 | Deploy | One service serves website + API (`client/dist`), `render.yaml` for a free Render demo, keep-awake ping, small Mongo cache (fits 512 MB) |
-| Tests | Quarters' 166 tests still pass + `test/kirayanama.test.js` (Aaj, pay link, UTR claim, demo login) |
+| **Many PGs, one server** | Each owner signs up → own PG, own data (isolation tested). PG name / UPI / pay page / receipts use that PG's details |
+| **Simple start** | "Get started — 4 steps" on Aaj, "Add many rooms" (101–110 in one go), tenant needs only name + mobile, auto easy password + WhatsApp welcome message |
+| **Mobile login** | Owners & tenants log in with mobile number or email |
+| **Seller console** | `/admin/platform` (emails in `PLATFORM_ADMIN_EMAILS`): all PGs, trial / paid-till, size, activate plan after UPI, trial +7d, suspend, reset owner password |
+| **No free plan leaks** | Without Razorpay the "mock" gateway is OFF for real PGs: tenant "Pay now" → zero-fee UPI page; owner plan → pay seller by UPI (PLATFORM_UPI) + WhatsApp UTR, seller activates |
+| Join QR | Enquiry page shows the PG's name + free beds; new enquiries appear on Aaj with Call / WhatsApp |
+| Demo safety | Auto demo login only for browsers that came via `/demo`; demo PG name never leaks into a real PG; shared demo accounts can't change password / 2FA / delete; nightly reset wipes only the demo PG |
+| Tests | Quarters' 166 tests still pass + 15 in `test/kirayanama.test.js` (Aaj, pay link, UTR claim, demo login, new PG signup, mobile-only tenant, isolation, Join QR, seller console, no self-activation, demo reset) |
 
 ## Run locally
 ```

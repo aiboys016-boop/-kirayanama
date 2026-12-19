@@ -6,7 +6,7 @@ import { assertWritable } from './subscription.middleware.js';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 // Auth + billing must stay reachable when a subscription lapses (renewal path).
-const SUBSCRIPTION_EXEMPT = /^\/api\/(auth|billing)(\/|$)/;
+const SUBSCRIPTION_EXEMPT = /^\/api\/(auth|billing|platform)(\/|$)/;
 
 /** Verify Bearer access token, attach req.user, establish the org context
  *  every downstream query is scoped by, and freeze writes for lapsed orgs. */

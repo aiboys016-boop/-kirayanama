@@ -37,6 +37,7 @@ export default function Billing() {
   const [cycle, setCycle] = useState('monthly');
   const [busyPlan, setBusyPlan] = useState(null);
   const [demoCheckout, setDemoCheckout] = useState(null); // { plan, order, amount, cycle }
+  const [manual, setManual] = useState(null); // no gateway → pay seller by UPI, admin activates
   const [payPhase, setPayPhase] = useState('idle'); // idle | processing
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
@@ -66,6 +67,7 @@ export default function Billing() {
       const { data } = await api.post('/billing/checkout', { planId: plan.id, cycle });
       const { mode, keyId, order, amount } = data.data;
 
+      if (mode === 'manual') { setManual(data.data); return; }
       if (mode === 'mock') {
         setDemoCheckout({ plan, order, amount, cycle });
         return;
@@ -271,6 +273,26 @@ export default function Billing() {
             <Button className="w-full" size="lg" loading={payPhase === 'processing'} onClick={payDemo}>
               Pay {inr(demoCheckout.amount)}
             </Button>
+          </div>
+        )}
+      </Modal>
+
+      {/* Manual UPI payment to Kirayanama (no gateway configured) */}
+      <Modal open={!!manual} onClose={() => setManual(null)} title="Plan ka payment">
+        {manual && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
+              <div className="flex justify-between"><span className="text-slate-500">Plan</span><span className="font-semibold">{manual.plan.name} · {manual.cycle === 'yearly' ? 'Yearly' : 'Monthly'}</span></div>
+              <div className="mt-2 flex justify-between"><span className="text-slate-500">Amount</span><span className="font-bold">{inr(manual.amount)}</span></div>
+            </div>
+            <ol className="list-decimal space-y-1.5 pl-5 text-slate-600 dark:text-slate-300">
+              <li>Neeche button se UPI pe {inr(manual.amount)} bhejein{manual.upi ? <> (<span className="font-mono">{manual.upi.vpa}</span>)</> : ''}.</li>
+              <li>WhatsApp pe UTR number bhejein.</li>
+              <li>Hum 1–2 ghante mein aapka plan chalu kar denge.</li>
+            </ol>
+            {manual.upi && <a href={manual.upi.intent} className="flex h-11 w-full items-center justify-center rounded-xl bg-brand-600 font-semibold text-white">UPI se {inr(manual.amount)} bhejein</a>}
+            {manual.whatsapp && <a href={manual.whatsapp} target="_blank" rel="noreferrer" className="flex h-11 w-full items-center justify-center rounded-xl bg-emerald-600 font-semibold text-white">WhatsApp pe UTR bhejein</a>}
+            {!manual.upi && !manual.whatsapp && <p className="text-slate-500">Payment ke liye Kirayanama team se sampark karein.</p>}
           </div>
         )}
       </Modal>

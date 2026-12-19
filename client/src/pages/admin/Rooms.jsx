@@ -86,6 +86,35 @@ export default function Rooms() {
   const [assignTenantId, setAssignTenantId] = useState('');
   const [view, setView] = useState('beds'); // 'beds' | 'table'
 
+  // Quick setup: "Rooms 101 to 110, 2 beds each, ₹4,000" in one go.
+  const [bulk, setBulk] = useState(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const bulkList = (() => {
+    if (!bulk) return [];
+    const a = parseInt(bulk.from, 10); const b = parseInt(bulk.to, 10);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b < a || b - a > 99) return [];
+    return Array.from({ length: b - a + 1 }, (_, k) => String(a + k));
+  })();
+  const saveBulk = async () => {
+    if (!bulkList.length) return toast.error('Check the room numbers (max 100 at once)');
+    if (!(Number(bulk.rentAmount) > 0)) return toast.error('Enter rent per bed');
+    setBulkBusy(true);
+    const cap = Number(bulk.capacity) || 1;
+    const type = cap === 1 ? 'single' : cap === 2 ? 'double' : cap === 3 ? 'triple' : 'dormitory';
+    let ok = 0; const failed = [];
+    for (const n of bulkList) {
+      try {
+        await api.post('/rooms', { roomNumber: n, floor: Number(bulk.floor) || 0, roomType: type, capacity: cap, rentAmount: Number(bulk.rentAmount), facilities: [] });
+        ok += 1;
+      } catch (e) { failed.push(`${n}: ${errMsg(e)}`); }
+    }
+    setBulkBusy(false);
+    if (ok) toast.success(`${ok} room${ok > 1 ? 's' : ''} added`);
+    if (failed.length) toast.error(failed.slice(0, 2).join(' · ') + (failed.length > 2 ? ` +${failed.length - 2}` : ''));
+    setBulk(null);
+    load();
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -204,6 +233,9 @@ export default function Rooms() {
               <button onClick={() => setView('beds')} className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${view === 'beds' ? 'bg-night-900 text-white' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>Beds</button>
               <button onClick={() => setView('table')} className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${view === 'table' ? 'bg-night-900 text-white' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>Table</button>
             </div>
+            <Button variant="secondary" onClick={() => setBulk({ from: '101', to: '110', floor: 1, capacity: 2, rentAmount: '' })}>
+              Add many
+            </Button>
             <Button onClick={() => setForm({ ...EMPTY_FORM })}>
               <Plus className="w-4 h-4" /> Add room
             </Button>
@@ -257,7 +289,10 @@ export default function Rooms() {
             icon={DoorOpen}
             title="No rooms found"
             message="Add your first room to start assigning tenants."
-            action={<Button onClick={() => setForm({ ...EMPTY_FORM })}><Plus className="w-4 h-4" /> Add room</Button>}
+            action={<div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setBulk({ from: '101', to: '110', floor: 1, capacity: 2, rentAmount: '' })}>Add many rooms at once</Button>
+              <Button variant="secondary" onClick={() => setForm({ ...EMPTY_FORM })}><Plus className="w-4 h-4" /> Add one room</Button>
+            </div>}
           />
         </Card>
       ) : view === 'beds' ? (
@@ -429,6 +464,27 @@ export default function Rooms() {
         message={`Room ${confirmDelete?.roomNumber} will be permanently deleted. Rooms with assigned tenants cannot be deleted.`}
         confirmLabel="Delete"
       />
+
+      <Modal open={!!bulk} onClose={() => setBulk(null)} title="Add many rooms at once">
+        {bulk && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="From room no."><Input inputMode="numeric" value={bulk.from} onChange={(e) => setBulk((b) => ({ ...b, from: e.target.value }))} /></Field>
+              <Field label="To room no."><Input inputMode="numeric" value={bulk.to} onChange={(e) => setBulk((b) => ({ ...b, to: e.target.value }))} /></Field>
+              <Field label="Floor"><Input type="number" min={0} value={bulk.floor} onChange={(e) => setBulk((b) => ({ ...b, floor: e.target.value }))} /></Field>
+              <Field label="Beds in each room"><Input type="number" min={1} max={20} value={bulk.capacity} onChange={(e) => setBulk((b) => ({ ...b, capacity: e.target.value }))} /></Field>
+            </div>
+            <Field label="Rent per bed / month (₹)"><Input type="number" min={0} value={bulk.rentAmount} onChange={(e) => setBulk((b) => ({ ...b, rentAmount: e.target.value }))} placeholder="e.g. 4000" /></Field>
+            <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">
+              {bulkList.length ? <>This adds <b>{bulkList.length} rooms</b> ({bulkList[0]}–{bulkList[bulkList.length - 1]}) = <b>{bulkList.length * (Number(bulk.capacity) || 1)} beds</b>. You can edit any room later.</> : 'Enter a valid range (max 100 rooms).'}
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setBulk(null)}>Cancel</Button>
+              <Button loading={bulkBusy} onClick={saveBulk}>Add {bulkList.length || ''} rooms</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import Settings from '../models/Settings.js';
+import Organization from '../models/Organization.js';
+import { getTenantId } from '../lib/tenantContext.js';
 
 /**
  * Fetch the singleton settings doc, creating it (seeded from env defaults) on
@@ -7,11 +9,15 @@ import Settings from '../models/Settings.js';
 export async function getSettings() {
   let s = await Settings.findOne({ key: 'app' });
   if (!s) {
+    // Each PG gets its own settings, starting from its own name/phone (not the platform brand).
+    const orgId = getTenantId();
+    const org = orgId ? await Organization.findById(orgId).lean() : null;
     s = await Settings.create({
       key: 'app',
       business: {
-        name: process.env.BUSINESS_NAME || 'Kirayanama',
-        address: process.env.BUSINESS_ADDRESS || '',
+        name: org?.name || process.env.BUSINESS_NAME || 'Kirayanama',
+        phone: org?.phone || '',
+        address: org?.address || process.env.BUSINESS_ADDRESS || '',
         gstin: process.env.BUSINESS_GSTIN || '',
       },
       payments: {

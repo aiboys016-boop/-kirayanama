@@ -12,7 +12,7 @@ import { getPublicConfig } from '../../lib/demo';
 import { errMsg } from '../../api/client';
 
 const schema = z.object({
-  email: z.string().email('Enter a valid email'),
+  email: z.string().trim().refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || v.replace(/\D/g, '').length >= 10, 'Enter your email or 10-digit mobile number'),
   password: z.string().min(1, 'Password is required'),
 });
 
@@ -23,7 +23,7 @@ const DEMO = [
 ];
 
 export default function Login() {
-  const { login, loginMfa } = useAuth();
+  const { login, loginMfa, demoLogin } = useAuth();
   const navigate = useNavigate();
   // Demo buttons only on the demo server (or local dev) — never on a real PG's install.
   const [showDemo, setShowDemo] = useState(import.meta.env.DEV);
@@ -122,10 +122,10 @@ export default function Login() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <Field label="Email address" error={errors.email?.message} required>
+        <Field label="Email or mobile number" error={errors.email?.message} required>
           <div className="relative">
             <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-            <Input type="email" placeholder="you@example.com" autoComplete="email" error={errors.email} className="pl-10" {...register('email')} />
+            <Input type="text" inputMode="email" placeholder="98765 43210 or you@example.com" autoComplete="username" error={errors.email} className="pl-10" {...register('email')} />
           </div>
         </Field>
         <Field label="Password" error={errors.password?.message} required>
@@ -157,7 +157,12 @@ export default function Login() {
                 key={d.label}
                 type="button"
                 disabled={busy}
-                onClick={() => doLogin(d.email, d.password, d.label)}
+                onClick={async () => {
+                  // Demo server → real demo session (auto-renews); local dev → password login.
+                  const role = { Owner: 'admin', Tenant: 'tenant', Staff: 'staff' }[d.label];
+                  try { setActiveDemo(d.label); const u = await demoLogin(role); navigate(`/${u.role}`); }
+                  catch { doLogin(d.email, d.password, d.label); }
+                }}
                 className={`group relative h-[58px] rounded-xl border border-slate-200 bg-white px-2 flex flex-col items-center justify-center gap-1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-soft hover:border-transparent hover:ring-2 dark:border-white/10 dark:bg-white/5 ${d.ring} ${d.bg} disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none disabled:cursor-not-allowed`}
               >
                 <span className={`w-7 h-7 rounded-lg bg-gradient-to-br ${d.tone} flex items-center justify-center text-white shadow-sm`}>

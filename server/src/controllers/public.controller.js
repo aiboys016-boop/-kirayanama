@@ -2,6 +2,8 @@ import Rent from '../models/Rent.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import User from '../models/User.js';
 import { runWithTenant } from '../lib/tenantContext.js';
+import Organization from '../models/Organization.js';
+import Room from '../models/Room.js';
 import { getSettings } from '../services/settings.service.js';
 import { notify } from '../services/notification.service.js';
 
@@ -93,7 +95,9 @@ export const getPayPage = asyncHandler(async (req, res) => {
   const rent = await rentByToken(req.params.token);
   if (!rent) throw new ApiError(404, 'This payment link is invalid or expired');
   const settings = await runWithTenant(rent.orgId, () => getSettings());
-  res.json({ success: true, data: payView(rent, settings) });
+  const org = await Organization.findById(rent.orgId).select('slug').lean();
+  // demoPg lets the demo PG wear the prospect's name; real PGs never do.
+  res.json({ success: true, data: { ...payView(rent, settings), demoPg: process.env.DEMO_MODE === '1' && org?.slug === 'shivalik-girls-pg' } });
 });
 
 /** POST /api/public/pay/:token/claim { utr } — tenant says "I paid". */
@@ -119,8 +123,41 @@ export const claimPayment = asyncHandler(async (req, res) => {
     }
   });
   const settings = await runWithTenant(rent.orgId, () => getSettings());
-  res.json({ success: true, data: payView(rent, settings) });
+  const org = await Organization.findById(rent.orgId).select('slug').lean();
+  // demoPg lets the demo PG wear the prospect's name; real PGs never do.
+  res.json({ success: true, data: { ...payView(rent, settings), demoPg: process.env.DEMO_MODE === '1' && org?.slug === 'shivalik-girls-pg' } });
 });
 
 /** GET /api/public/config — tiny runtime flags for the SPA. */
-export const config = (_req, res) => res.json({ success: true, data: { demo: process.env.DEMO_MODE === '1', brand: 'Kirayanama' } });
+export const config = (_req, res) => res.json({
+  success: true,
+  data: {
+    demo: process.env.DEMO_MODE === '1',
+    brand: 'Kirayanama',
+    // Where real owners should go / whom to contact (shown on the demo server's signup page).
+    appUrl: process.env.APP_URL || '',
+    ephemeral: process.env.USE_MEMORY_DB === 'true', // data resets on restart
+    contactWhatsapp: String(process.env.PLATFORM_WHATSAPP || '').replace(/\D/g, ''),
+  },
+});
+
+/** GET /api/public/org/:slug — PG name + free beds for the Join-QR enquiry page. */
+export const orgInfo = asyncHandler(async (req, res) => {
+  const slug = String(req.params.slug || '').toLowerCase().trim().slice(0, 80);
+  const org = await Organization.findOne({ slug, isActive: true }).lean();
+  if (!org) throw new ApiError(404, 'This link is invalid or no longer active');
+  const data = await runWithTenant(org._id, async () => {
+    const settings = await getSettings();
+    const rooms = await Room.find({ status: { $ne: 'maintenance' } }).select('capacity assignedTenants rentAmount').lean();
+    const free = rooms.reduce((n, r) => n + Math.max(0, r.capacity - (r.assignedTenants?.length || 0)), 0);
+    const rents = rooms.map((r) => r.rentAmount).filter(Boolean);
+    return {
+      name: settings.business?.name || org.name,
+      address: settings.business?.address || '',
+      phone: settings.business?.phone || org.phone || '',
+      freeBeds: free,
+      rentFrom: rents.length ? Math.min(...rents) : null,
+    };
+  });
+  res.json({ success: true, data });
+});

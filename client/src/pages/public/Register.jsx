@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getPublicConfig } from '../../lib/demo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,7 +16,7 @@ const schema = z
     hostelName: z.string().min(2, 'Hostel / PG name is required'),
     name: z.string().min(2, 'Name is required'),
     email: z.string().email('Enter a valid email'),
-    phone: z.string().optional(),
+    phone: z.string().trim().refine((v) => v.replace(/\D/g, '').length >= 10, 'Enter your 10-digit mobile number (for WhatsApp help)'),
     password: z
       .string()
       .min(8, 'At least 8 characters')
@@ -93,6 +94,8 @@ export default function Register() {
   const { register: signup } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [cfg, setCfg] = useState(null);
+  useEffect(() => { getPublicConfig().then(setCfg); }, []);
   const {
     register,
     handleSubmit,
@@ -117,8 +120,8 @@ export default function Register() {
 
   return (
     <AuthShell
-      title="Start your free trial"
-      subtitle="Create your hostel on Kirayanama — full Pro access for 14 days, no card needed"
+      title="Free trial shuru karein"
+      subtitle="Apna PG Kirayanama pe banaiye — pehla mahina free, koi card nahi chahiye"
       footer={
         <>
           Already have an account?{' '}
@@ -126,6 +129,13 @@ export default function Register() {
         </>
       }
     >
+      {cfg?.demo && cfg?.ephemeral && (
+        <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[13px] leading-relaxed text-amber-900">
+          <b>Ye demo server hai</b> — yahan banaya account har restart pe mit jaata hai.
+          {cfg.appUrl && <> Apne PG ke liye asli account: <a className="font-semibold underline" href={`${cfg.appUrl.replace(/\/$/, '')}/register`}>{cfg.appUrl.replace(/^https?:\/\//, '')}</a>.</>}
+          {cfg.contactWhatsapp && <> Ya <a className="font-semibold underline" target="_blank" rel="noreferrer" href={`https://wa.me/${cfg.contactWhatsapp.length === 10 ? '91' + cfg.contactWhatsapp : cfg.contactWhatsapp}?text=${encodeURIComponent('Namaste, mujhe apne PG ke liye Kirayanama chahiye.')}`}>WhatsApp karein</a> — setup hum kar denge.</>}
+        </div>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* ── Your property ── */}
         <div className="space-y-4">
@@ -151,9 +161,9 @@ export default function Register() {
                 <Input type="email" placeholder="you@example.com" autoComplete="email" error={errors.email} className="pl-10" {...register('email')} />
               </IconField>
             </Field>
-            <Field label="Phone" error={errors.phone?.message}>
+            <Field label="Mobile number" error={errors.phone?.message} required>
               <IconField icon={Phone}>
-                <Input placeholder="+91 98XXXXXXXX" autoComplete="tel" error={errors.phone} className="pl-10" {...register('phone')} />
+                <Input placeholder="98765 43210" autoComplete="tel" inputMode="numeric" error={errors.phone} className="pl-10" {...register('phone')} />
               </IconField>
             </Field>
           </div>

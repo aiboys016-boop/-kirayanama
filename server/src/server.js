@@ -20,6 +20,24 @@ const PORT = process.env.PORT || 5000;
       await runSeed({ exitAfter: false });
     }
 
+    // Demo server: reset the demo PG every night (~3 AM IST) so each prospect
+    // sees clean data. Only the demo PG is touched — real PGs are safe.
+    if (process.env.DEMO_MODE === '1') {
+      const resetHour = Number(process.env.DEMO_RESET_HOUR_IST ?? 3);
+      let lastReset = '';
+      setInterval(async () => {
+        const ist = new Date(Date.now() + 5.5 * 3600000);
+        const day = ist.toISOString().slice(0, 10);
+        if (ist.getUTCHours() !== resetHour || lastReset === day) return;
+        lastReset = day;
+        try {
+          const { resetDemoOrg } = await import('./seed/seed.js');
+          await resetDemoOrg();
+          console.log('🔄 Demo PG reset');
+        } catch (e) { console.error('Demo reset failed:', e.message); }
+      }, 15 * 60 * 1000).unref();
+    }
+
     const server = app.listen(PORT, () => {
       console.log(`🚀 Kirayanama running at http://localhost:${PORT}`);
       // Render free plan sleeps after 15 idle minutes — ping our own public

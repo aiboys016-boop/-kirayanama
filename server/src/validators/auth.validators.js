@@ -15,8 +15,10 @@ export const registerSchema = z.object({
   password,
 });
 
+// "email" may also be a 10-digit mobile number (tenants often have no email).
 export const loginSchema = z.object({
-  email: z.string().trim().email('Invalid email'),
+  email: z.string().trim().min(3, 'Enter your email or mobile number').max(120)
+    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || v.replace(/\D/g, '').length >= 10, 'Enter a valid email or 10-digit mobile number'),
   password: z.string().min(1, 'Password is required'),
 });
 

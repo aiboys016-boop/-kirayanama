@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -37,6 +37,10 @@ export default function Book() {
   // Each PG shares its own enquiry link (?org=<slug>); the demo org is the fallback.
   const [searchParams] = useSearchParams();
   const orgSlug = searchParams.get('org') || 'shivalik-girls-pg';
+  const [pg, setPg] = useState(null); // { name, address, phone, freeBeds, rentFrom }
+  useEffect(() => {
+    api.get(`/public/org/${encodeURIComponent(orgSlug)}`).then(({ data }) => setPg(data.data)).catch(() => setPg(false));
+  }, [orgSlug]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -151,7 +155,7 @@ export default function Book() {
               </div>
               <h1 className="mt-6 text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">Enquiry received!</h1>
               <p className="mt-2 text-sm text-slate-500">
-                Thanks, {form.name.split(' ')[0] || 'there'}. Our team will get in touch with you shortly on{' '}
+                Thanks, {form.name.split(' ')[0] || 'there'}. {pg?.name || 'The PG'} will call you shortly on{' '}
                 <span className="font-semibold text-slate-700">{form.phone}</span>.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -171,8 +175,15 @@ export default function Book() {
             </motion.div>
           ) : (
             <>
-              <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">Book a room</h1>
-              <p className="mt-1.5 text-sm text-slate-500">No account needed. It takes under a minute.</p>
+              {pg === false && (
+                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">This link is not active. Please ask the PG for a new QR / link.</div>
+              )}
+              {pg && <p className="text-[12px] font-semibold uppercase tracking-wider text-brand-600">{pg.name}</p>}
+              <h1 className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">Bed chahiye? Details bhejiye</h1>
+              <p className="mt-1.5 text-sm text-slate-500">
+                {pg?.address ? `${pg.address} · ` : ''}No account needed — under a minute.
+                {pg && pg.freeBeds > 0 && <span className="mt-2 block font-semibold text-emerald-700">{pg.freeBeds} bed khaali{pg.rentFrom ? ` · ₹${pg.rentFrom.toLocaleString('en-IN')}/month se` : ''}</span>}
+              </p>
 
               <form onSubmit={submit} className="mt-8 space-y-4">
                 {error && (

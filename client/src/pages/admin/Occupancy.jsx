@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 import {
   BedDouble, Layers, DoorClosed, TrendingDown, CalendarClock, UserPlus, Percent, Wrench,
 } from 'lucide-react';
@@ -142,13 +143,16 @@ export default function Occupancy() {
       <PageHeader
         title="Occupancy"
         subtitle="Live bed map across your property"
-        action={<Button onClick={() => openReserve()} disabled={!vacancies.length}><UserPlus className="h-4 w-4" /> Reserve a bed</Button>}
+        action={<div className="flex flex-wrap gap-2">
+          <Link to="/admin/rooms" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">Add / edit rooms</Link>
+          <Button onClick={() => openReserve()} disabled={!vacancies.length}><UserPlus className="h-4 w-4" /> Reserve a bed</Button>
+        </div>}
       />
 
       {loading ? (
         <Spinner />
       ) : !data ? (
-        <Card><EmptyState icon={BedDouble} title="No occupancy data" message="Add rooms to see the occupancy board." /></Card>
+        <Card><EmptyState icon={BedDouble} title="No occupancy data" message="Add rooms to see the occupancy board." action={<Link to="/admin/rooms" className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white">Add rooms</Link>} /></Card>
       ) : (
         <>
           {/* KPI strip — the money story */}

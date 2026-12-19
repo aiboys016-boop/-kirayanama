@@ -46,10 +46,18 @@ export async function createOrder({ amountInRupees, receiptId, notes = {} }) {
   };
 }
 
-export function verifySignature({ orderId, paymentId, signature }) {
+/** Fake "mock" payments are only allowed in tests and on the demo server —
+ *  never on a real PG install (otherwise anyone could mark rent / a plan as paid). */
+export const DEMO_ORG_SLUG = 'shivalik-girls-pg';
+export const mockAllowed = (org) =>
+  process.env.NODE_ENV === 'test' || process.env.ALLOW_MOCK_PAYMENTS === '1'
+  || (process.env.DEMO_MODE === '1' && org?.slug === DEMO_ORG_SLUG);
+export const gatewayLive = () => isLive();
+
+export function verifySignature({ orderId, paymentId, signature, org = null }) {
   if (!isLive()) {
-    // Mock mode: any non-empty signature passes
-    return !!paymentId;
+    // Mock mode: any non-empty signature passes — but only where mock is allowed.
+    return mockAllowed(org) && !!paymentId;
   }
   const expected = crypto
     .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)

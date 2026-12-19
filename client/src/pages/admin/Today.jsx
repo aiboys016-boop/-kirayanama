@@ -139,7 +139,17 @@ export default function Today() {
   const k = d.kpis;
   const { claims, dues, leaving, noPolice, complaints, freeRooms, generateRent } = d.tasks;
   const first = (d.owner || '').split(' ')[0];
-  const nothing = !claims.length && !dues.length && !generateRent.count;
+  const enquiries = d.tasks.enquiries || [];
+  const L = (en, hi) => (lang === 'hi' ? hi : en);
+  const setup = d.setup || {};
+  const steps = [
+    { done: setup.upi, to: '/admin/settings', en: 'Add your UPI ID (rent comes straight to you)', hi: 'अपना UPI ID डालें (किराया सीधे आपके खाते में)' },
+    { done: setup.rooms, to: '/admin/rooms', en: 'Add your rooms & beds', hi: 'कमरे और बेड जोड़ें' },
+    { done: setup.tenants, to: '/admin/tenants', en: 'Add tenants (name + mobile is enough)', hi: 'किरायेदार जोड़ें (नाम + मोबाइल काफ़ी है)' },
+    { done: setup.rent, to: '/admin/rents', en: "Make this month's rent bills", hi: 'इस महीने का किराया बनाएँ' },
+  ];
+  const setupLeft = steps.filter((x) => !x.done).length;
+  const nothing = !claims.length && !dues.length && !generateRent.count && !setupLeft;
   const qItem = queue !== null ? dues[queue] : null;
 
   return (
@@ -152,6 +162,26 @@ export default function Today() {
         </div>
         <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{t('today.sub')}</p>
       </div>
+
+      {setupLeft > 0 && (
+        <section className="mb-5 rounded-2xl border border-brand-200 bg-white p-4 shadow-card sm:p-5 dark:bg-surface dark:border-white/10">
+          <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">{L('Get started — 4 steps', 'शुरू करें — 4 काम')} <span className="ml-1 text-sm font-semibold text-slate-400">{4 - setupLeft}/4</span></h2>
+          <p className="mt-0.5 text-[13px] text-slate-500">{L('Takes about 10 minutes. After this the app does the reminding for you.', 'करीब 10 मिनट लगेंगे। इसके बाद याद दिलाने का काम ऐप करेगा।')}</p>
+          <ol className="mt-3 space-y-2">
+            {steps.map((x, i) => (
+              <li key={i}>
+                <Link to={x.to} className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-[14px] ${x.done ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-200' : 'border-slate-200 hover:border-brand-300 hover:bg-brand-50/40 dark:border-white/10'}`}>
+                  {x.done
+                    ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                    : <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{i + 1}</span>}
+                  <span className={`flex-1 ${x.done ? 'line-through decoration-emerald-400' : 'font-medium text-slate-800 dark:text-slate-100'}`}>{L(x.en, x.hi)}</span>
+                  {!x.done && <ChevronRight className="h-4 w-4 text-slate-400" />}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -252,6 +282,23 @@ export default function Today() {
         </div>
 
         <div className="space-y-4">
+          {enquiries.length > 0 && (
+            <TaskCard icon={Send} tone="gold" title={L('New enquiries (Join QR)', 'नई पूछताछ (जॉइन QR)')} count={enquiries.length}
+              sub={L('Call them back today — they are looking for a bed.', 'आज ही कॉल करें — इन्हें बेड चाहिए।')}
+              action={<Link to="/admin/leads" className="inline-flex items-center text-[13px] font-semibold text-brand-600">{t('task.view')}<ChevronRight className="h-4 w-4" /></Link>}>
+              {enquiries.slice(0, 5).map((x) => (
+                <div key={x.id} className="flex items-center gap-3 px-4 py-3 sm:px-5 border-b last:border-b-0 border-slate-100 dark:border-white/5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{x.name}</p>
+                    <p className="truncate text-xs text-slate-500">{x.budget ? `${inr(x.budget)} · ` : ''}{x.note || ago(x.at, lang)}</p>
+                  </div>
+                  {x.phone && <a href={`tel:${x.phone}`} className={`${btn} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200`}>{L('Call', 'कॉल')}</a>}
+                  {x.phone && <a href={`https://wa.me/91${String(x.phone).replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Namaste ${x.name} 🙏 ${pgName} se bol rahe hain. Aapne bed ke liye poocha tha — kab dekhne aa sakte hain?`)}`} target="_blank" rel="noreferrer" className={`${btn} bg-[#1f8a5b] text-white`}><MessageCircle className="h-4 w-4" /></a>}
+                </div>
+              ))}
+            </TaskCard>
+          )}
+
           {leaving.length > 0 && (
             <TaskCard icon={Hourglass} tone="blue" title={t('task.leaving')} count={leaving.length}>
               {leaving.map((x) => (

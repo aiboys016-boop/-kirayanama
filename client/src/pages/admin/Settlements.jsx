@@ -199,7 +199,7 @@ export default function Settlements() {
                     <Avatar name={t.name} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{t.name}</p>
-                      <p className="truncate text-xs text-slate-400">{t.email}</p>
+                      <p className="truncate text-xs text-slate-400">{t.email?.endsWith("@noemail.kirayanama.in") ? t.phone : t.email}</p>
                     </div>
                     <StatusBadge status={t.tenantProfile?.status || 'active'} />
                   </button>

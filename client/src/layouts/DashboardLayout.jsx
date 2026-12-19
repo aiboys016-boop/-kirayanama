@@ -6,10 +6,10 @@ import {
   ClipboardList, UtensilsCrossed, FileBarChart, Bell, LogOut, Menu, X,
   Home, User, FileText, ChevronDown, Wallet, UserPlus, HandCoins, Loader2,
   BedDouble, CalendarCheck, Settings as SettingsIcon, Hammer, ClipboardCheck, CalendarClock, Package, ListChecks, FileSignature, Trash2, ShieldCheck, CreditCard, Search, ScrollText,
-  Sun, QrCode, MoreHorizontal, SlidersHorizontal,
+  Sun, QrCode, MoreHorizontal, SlidersHorizontal, Globe2,
 } from 'lucide-react';
 import { useLang, LangToggle } from '../lib/i18n.jsx';
-import { pgDisplayName, getPublicConfig } from '../lib/demo';
+import { pgDisplayName, getPublicConfig, isDemoSession } from '../lib/demo';
 import { useAuth } from '../context/AuthContext';
 import { api, assetUrl } from '../api/client';
 import { LogoMark } from '../components/brand/Logo';
@@ -170,6 +170,7 @@ const SIMPLE_ADMIN = [
   { to: '/admin/food-menu', k: 'nav.food', icon: UtensilsCrossed },
   { to: '/admin/notices', k: 'nav.notices', icon: Megaphone },
   { to: '/admin/join-qr', k: 'nav.joinqr', icon: QrCode },
+  { to: '/admin/billing', k: 'nav.billing', icon: CreditCard },
 ];
 const TENANT_TABS = [
   { to: '/tenant', k: 'tnav.home', icon: Home, end: true },
@@ -272,16 +273,30 @@ export default function DashboardLayout() {
   const { t } = useLang();
   const [advanced, setAdvanced] = useState(() => { try { return localStorage.getItem(ADV_KEY) === '1'; } catch { return false; } });
   const [demo, setDemo] = useState(false);
-  useEffect(() => { getPublicConfig().then((c) => setDemo(!!c.demo)); }, []);
+  useEffect(() => { getPublicConfig().then((c) => setDemo(!!c.demo && isDemoSession())); }, []);
   const toggleAdvanced = () => setAdvanced((a) => { const n = !a; try { localStorage.setItem(ADV_KEY, n ? '1' : '0'); } catch { /* ignore */ } return n; });
   const simple = user?.role === 'admin' && !advanced;
-  const nav = simple
-    ? SIMPLE_ADMIN.map((n) => (n.group ? { group: t(n.group) } : { ...n, label: t(n.k) }))
-    : (NAV[user?.role] || []);
+  // Seller console link — only for emails in the server's PLATFORM_ADMIN_EMAILS.
+  const [platform, setPlatform] = useState(false);
+  const [orgName, setOrgName] = useState('');
+  useEffect(() => {
+    if (!user?._id) return;
+    api.get('/auth/me').then(({ data }) => {
+      setPlatform(!!data.data.platformAdmin);
+      setOrgName(data.data.pgName || '');
+    }).catch(() => {});
+  }, [user?._id]);
+  const platformItem = platform ? [{ group: 'Kirayanama' }, { to: '/admin/platform', label: 'Platform — all PGs', icon: Globe2 }] : [];
+  const nav = [
+    ...(simple
+      ? SIMPLE_ADMIN.map((n) => (n.group ? { group: t(n.group) } : { ...n, label: t(n.k) }))
+      : (NAV[user?.role] || [])),
+    ...platformItem,
+  ];
   const tabs = user?.role === 'admin'
     ? SIMPLE_ADMIN.filter((n) => n.tab).map((n) => ({ ...n, label: t(n.short || n.k) }))
     : user?.role === 'tenant' ? TENANT_TABS.map((n) => ({ ...n, label: t(n.k) })) : null;
-  const pgName = pgDisplayName();
+  const pgName = pgDisplayName(orgName);
 
   useEffect(() => {
     const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setUserMenu(false); };
@@ -357,6 +372,11 @@ export default function DashboardLayout() {
             <kbd className="hidden sm:inline rounded-md bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:bg-white/10">⌘K</kbd>
           </button>
           {demo && <span className="hidden sm:inline-flex items-center rounded-full bg-gold-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-gold-600">Demo</span>}
+          {demo && user?.role === 'admin' && (
+            <NavLink to="/register" className="inline-flex items-center whitespace-nowrap rounded-full bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700">
+              <span className="sm:hidden">Apna PG</span><span className="hidden sm:inline">Apna PG shuru karein — free</span>
+            </NavLink>
+          )}
           <div className="ml-auto flex items-center gap-1.5">
             <LangToggle />
             <span className="hidden md:inline-flex"><ThemeToggle /></span>
@@ -377,7 +397,7 @@ export default function DashboardLayout() {
                 <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-ink-200 shadow-pop z-50 py-1.5 animate-pop-in dark:bg-surface dark:border-white/10">
                   <div className="px-4 py-2 border-b border-ink-100 mb-1 dark:border-white/10">
                     <p className="text-sm font-semibold text-slate-800 truncate dark:text-slate-100">{user?.name}</p>
-                    <p className="text-xs text-slate-400 truncate">{user?.email}</p>
+                    <p className="text-xs text-slate-400 truncate">{user?.email?.endsWith("@noemail.kirayanama.in") ? user?.phone : user?.email}</p>
                   </div>
                   <button onClick={() => { setUserMenu(false); navigate(`/${user.role}/profile`); }} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-ink-50 dark:text-slate-200 dark:hover:bg-white/5"><User className="w-4 h-4 text-slate-400" /> My Profile</button>
                   <button onClick={handleLogout} className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-rose-300 dark:hover:bg-rose-500/15"><LogOut className="w-4 h-4" /> Log out</button>

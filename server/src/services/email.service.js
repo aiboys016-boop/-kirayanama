@@ -20,6 +20,8 @@ function getTransporter() {
 }
 
 export async function sendEmail({ to, subject, html, text }) {
+  // Tenants added with only a mobile number have an internal placeholder address.
+  if (String(to || '').endsWith('@noemail.kirayanama.in')) return { skipped: true };
   const t = getTransporter();
   if (!t) {
     console.log('\n━━━ 📧 EMAIL (dev console mode) ━━━');

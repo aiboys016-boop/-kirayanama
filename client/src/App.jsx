@@ -23,6 +23,7 @@ const Demo = lazy(() => import('./pages/public/Demo.jsx'));
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const Today = lazy(() => import('./pages/admin/Today.jsx'));
 const JoinQR = lazy(() => import('./pages/admin/JoinQR.jsx'));
+const Platform = lazy(() => import('./pages/admin/Platform'));
 const Rooms = lazy(() => import('./pages/admin/Rooms.jsx'));
 const Occupancy = lazy(() => import('./pages/admin/Occupancy.jsx'));
 const Bookings = lazy(() => import('./pages/admin/Bookings.jsx'));
@@ -126,6 +127,7 @@ export default function App() {
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="billing" element={<Billing />} />
+            <Route path="platform" element={<Platform />} />
             <Route path="audit" element={<AuditLog />} />
             <Route path="recyclebin" element={<RecycleBin />} />
             <Route path="profile" element={<Profile />} />

@@ -183,7 +183,7 @@ export default function Profile() {
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-2xl font-bold tracking-tight">{me?.name || '—'}</h2>
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-white/70">
-              <Mail className="h-4 w-4 shrink-0 text-white/55" /><span className="truncate">{me?.email || '—'}</span>
+              <Mail className="h-4 w-4 shrink-0 text-white/55" /><span className="truncate">{(me?.email?.endsWith('@noemail.kirayanama.in') ? '' : me?.email) || '—'}</span>
             </p>
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
               {meta.map((m) => (
@@ -239,7 +239,7 @@ export default function Profile() {
                 </Field>
                 <Field label="Email" hint="Email can't be changed — contact your admin">
                   <div className="flex h-10 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:border-white/10 dark:bg-white/5">
-                    <Mail className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{me?.email || '—'}</span>
+                    <Mail className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{(me?.email?.endsWith('@noemail.kirayanama.in') ? '' : me?.email) || '—'}</span>
                     <Lock className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-300" />
                   </div>
                 </Field>

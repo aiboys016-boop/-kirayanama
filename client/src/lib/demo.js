@@ -3,6 +3,12 @@
 import { DEMO_LEADS } from './demoLeads';
 
 const KEY = 'kirayanama-demo-pg';
+// Set only when the browser entered through /demo (cleared on real login/signup/logout).
+export const DEMO_FLAG = 'kirayanama-demo-session';
+export const isDemoSession = () => { try { return localStorage.getItem(DEMO_FLAG) === '1'; } catch { return false; } };
+export const setDemoSession = (on) => {
+  try { on ? localStorage.setItem(DEMO_FLAG, '1') : (localStorage.removeItem(DEMO_FLAG), localStorage.removeItem(KEY)); } catch { /* ignore */ }
+};
 
 export function setDemoLead(slug) {
   const lead = slug && DEMO_LEADS[String(slug).toLowerCase()];
@@ -13,11 +19,12 @@ export function setDemoLead(slug) {
 }
 
 export function getDemoLead() {
+  if (!isDemoSession()) return null; // never rename a real PG
   try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
 }
 
 /** Display name for the PG: the prospect's own name in demo links, else settings. */
-export function pgDisplayName(fallback = 'Shivalik Girls PG') {
+export function pgDisplayName(fallback = '') {
   return getDemoLead()?.name || fallback;
 }
 
