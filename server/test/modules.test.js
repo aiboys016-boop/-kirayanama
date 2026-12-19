@@ -21,7 +21,7 @@ let tenantT;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_modules_test'));
+  await mongoose.connect(mem.getUri('kirayanama_modules_test'));
   await runSeed({ exitAfter: false });
   adminT = await token(DEMO.admin);
   tenantT = await token(DEMO.tenant);

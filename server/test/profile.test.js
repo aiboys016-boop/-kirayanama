@@ -15,7 +15,7 @@ let tenantT;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_profile_test'));
+  await mongoose.connect(mem.getUri('kirayanama_profile_test'));
   await runSeed({ exitAfter: false });
   tenantT = await token(DEMO.tenant);
 }, 60000);

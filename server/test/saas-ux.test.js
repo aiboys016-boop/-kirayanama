@@ -14,7 +14,7 @@ let adminT;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_saasux_test'));
+  await mongoose.connect(mem.getUri('kirayanama_saasux_test'));
   await runSeed({ exitAfter: false });
   adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
 }, 120000);

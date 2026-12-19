@@ -1,4 +1,4 @@
-# ── HostelHub web (build → static nginx) ──────────────────────────────────
+# ── Kirayanama web (build → static nginx) ──────────────────────────────────
 FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./

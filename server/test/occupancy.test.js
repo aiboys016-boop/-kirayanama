@@ -20,7 +20,7 @@ const allRooms = (occ) => occ.floors.flatMap((f) => f.rooms);
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_occ_test'));
+  await mongoose.connect(mem.getUri('kirayanama_occ_test'));
   await runSeed({ exitAfter: false });
   adminT = await token(DEMO.admin);
   tenantT = await token(DEMO.tenant);

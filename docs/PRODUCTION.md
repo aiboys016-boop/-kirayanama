@@ -1,6 +1,6 @@
-# Quarters — Production Runbook
+# Kirayanama — Production Runbook
 
-The checklist for taking a Quarters deployment from demo to paying customers.
+The checklist for taking a Kirayanama deployment from demo to paying customers.
 Everything ships **mock-first**: with no keys set, payments, email, WhatsApp/SMS
 and error tracking all run in safe demo modes. Each section below flips one of
 them live.
@@ -30,7 +30,7 @@ Client build-time: `VITE_API_URL` (the API origin for split deploys).
    `server/src/lib/plans.js`; the client never sends an amount).
 2. Plan prices/limits live in `plans.js` only. The FE and the landing page read
    them via `GET /api/billing/plans` — edit one file to change pricing.
-3. Trials: every signup gets `TRIAL_DAYS` (14) of Pro. Lapsed orgs are
+3. Trials: every signup gets `TRIAL_DAYS` (30 days, "first month free") of the Bada PG plan. Lapsed orgs are
    write-frozen with a 3-day grace (`GRACE_DAYS`); reads and the Billing page
    stay open so owners can renew themselves.
 4. Webhook: in the Razorpay dashboard add a webhook to
@@ -44,7 +44,7 @@ Client build-time: `VITE_API_URL` (the API origin for split deploys).
 - Public **Terms** (`/terms`) and **Privacy** (`/privacy`) pages ship in the
   client; the register form links both and records consent copy. Review the
   copy with counsel and set your real support/grievance email (currently
-  `hello@quarters.app`).
+  `hello@kirayanama.in`).
 - Self-serve data rights are live under **Profile → Privacy & data**:
   `GET /api/auth/export-data` (JSON export) and `DELETE /api/auth/account`
   (owner deletes the whole org + all its data; residents/staff are routed to

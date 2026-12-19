@@ -18,7 +18,7 @@ let orgBId;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_tenancy_test'));
+  await mongoose.connect(mem.getUri('kirayanama_tenancy_test'));
   await runSeed({ exitAfter: false });
   orgAToken = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
 

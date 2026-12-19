@@ -16,7 +16,7 @@ let ganeshId;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_rbac_test'));
+  await mongoose.connect(mem.getUri('kirayanama_rbac_test'));
   await runSeed({ exitAfter: false });
   adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
   ganeshT = await token({ email: 'bhupal@example.com', password: 'Staff@123' });

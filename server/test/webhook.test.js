@@ -18,7 +18,7 @@ let orgId;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_webhook_test'));
+  await mongoose.connect(mem.getUri('kirayanama_webhook_test'));
   await runSeed({ exitAfter: false });
   const reg = await request(app).post('/api/auth/register').send({
     hostelName: 'Webhook PG', name: 'WH Owner', email: 'wh@test.com', phone: '+91 9000000000', password: 'Owner@123',

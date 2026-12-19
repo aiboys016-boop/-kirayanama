@@ -1,12 +1,8 @@
 # Kirayanama — Render pe live karna (free)
 
 ## A. Sirf demo (10 min)
-1. GitHub pe naya **empty** repo banao (jaise `kirayanama`) aur push karo:
-   ```
-   git remote add origin https://github.com/<username>/kirayanama.git
-   git push -u origin main
-   ```
-2. render.com → **New → Blueprint** → repo choose → Apply. Service name `kirayanama-demo` rakho.
+1. Code GitHub pe hai: **https://github.com/aiboys016-boop/-kirayanama** (✅ push ho chuka hai)
+2. render.com pe **GitHub se login** karo →  **New → Blueprint** → `-kirayanama` repo choose → Apply. `MONGO_URI` abhi khaali chhod do. Service name `kirayanama-demo` rakho.
 3. ~6 min baad kholo: `https://kirayanama-demo.onrender.com/demo?d=petals`
 4. URL alag mila to leads sheet dobara banao: `python3 /home/user/pg/make_pg_leads.py https://<naya-url>`
 

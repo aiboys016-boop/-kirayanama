@@ -1,4 +1,4 @@
-# ── HostelHub API ─────────────────────────────────────────────────────────
+# ── Kirayanama API ─────────────────────────────────────────────────────────
 FROM node:20-alpine AS base
 WORKDIR /app
 ENV NODE_ENV=production

@@ -38,7 +38,7 @@ let rentId;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_messaging_test'));
+  await mongoose.connect(mem.getUri('kirayanama_messaging_test'));
   await runSeed({ exitAfter: false });
   adminT = await token(DEMO.admin);
   tenantT = await token(DEMO.tenant);

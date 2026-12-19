@@ -21,7 +21,7 @@ let tenantT;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_maint_test'));
+  await mongoose.connect(mem.getUri('kirayanama_maint_test'));
   await runSeed({ exitAfter: false });
   adminT = await token(DEMO.admin);
   staffT = await token(DEMO.staff);

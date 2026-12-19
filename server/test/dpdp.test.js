@@ -16,7 +16,7 @@ let tenantT;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_dpdp_test'));
+  await mongoose.connect(mem.getUri('kirayanama_dpdp_test'));
   await runSeed({ exitAfter: false });
   adminT = await token({ email: 'owner@kirayanama.in', password: 'Admin@123' });
   tenantT = await token({ email: 'tenant@kirayanama.in', password: 'Tenant@123' });

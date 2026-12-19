@@ -19,7 +19,7 @@ const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_test'));
+  await mongoose.connect(mem.getUri('kirayanama_test'));
   await runSeed({ exitAfter: false });
 }, 60000);
 

@@ -1,7 +1,7 @@
 {
-  "name": "quarters-server",
+  "name": "kirayanama-server",
   "version": "1.0.0",
-  "description": "Quarters — Smart PG & Hostel Management System (API)",
+  "description": "Kirayanama — PG & hostel management (API)",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

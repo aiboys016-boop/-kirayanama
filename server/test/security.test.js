@@ -16,7 +16,7 @@ let ownerEmail;
 
 beforeAll(async () => {
   mem = await MongoMemoryServer.create();
-  await mongoose.connect(mem.getUri('quarters_security_test'));
+  await mongoose.connect(mem.getUri('kirayanama_security_test'));
   await runSeed({ exitAfter: false });
   ownerEmail = `sec_${Date.now()}@test.com`;
   const reg = await request(app).post('/api/auth/register').send({

@@ -1,4 +1,4 @@
-# ── Quarters — one-command stack (MongoDB + API + web) ───────────────────
+# ── Kirayanama — one-command stack (MongoDB + API + web) ───────────────────
 # Usage:
 #   cp .env.example .env   # set JWT secrets (and optional SMTP/Razorpay)
 #   docker compose up -d --build
@@ -25,7 +25,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5000
-      MONGO_URI: mongodb://mongo:27017/hostelhub
+      MONGO_URI: mongodb://mongo:27017/kirayanama
       USE_MEMORY_DB: 'false'
       SEED_ON_BOOT: 'true' # seed demo data once; set 'false' for a clean prod tenant
       CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
@@ -38,10 +38,10 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-Quarters <no-reply@quarters.app>}
+      EMAIL_FROM: ${EMAIL_FROM:-Kirayanama <no-reply@kirayanama.in>}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
-      BUSINESS_NAME: ${BUSINESS_NAME:-Quarters}
+      BUSINESS_NAME: ${BUSINESS_NAME:-Kirayanama}
       BUSINESS_ADDRESS: ${BUSINESS_ADDRESS:-}
       BUSINESS_GSTIN: ${BUSINESS_GSTIN:-}
     volumes:
