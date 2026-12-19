@@ -9,7 +9,7 @@ import AuthShell from './AuthShell';
 import { Button, Field, Input, PasswordInput } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { getPublicConfig } from '../../lib/demo';
-import { errMsg } from '../../api/client';
+import { errMsg, warmUp } from '../../api/client';
 
 const schema = z.object({
   email: z.string().trim().refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || v.replace(/\D/g, '').length >= 10, 'Enter your email or 10-digit mobile number'),
@@ -31,6 +31,17 @@ export default function Login() {
   const [params] = useSearchParams();
   const autoRan = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+  // Start waking the server the moment the page opens (free hosting sleeps).
+  useEffect(() => { warmUp(); }, []);
+  // If login takes a while, tell the user why instead of a silent spinner.
+  useEffect(() => {
+    if (!busy) { setSlow(false); return undefined; }
+    const t = setTimeout(() => setSlow(true), 3500);
+    const onWake = () => setSlow(true);
+    window.addEventListener('kirayanama:waking', onWake);
+    return () => { clearTimeout(t); window.removeEventListener('kirayanama:waking', onWake); };
+  }, [busy]);
   const [activeDemo, setActiveDemo] = useState(null);
   const [mfa, setMfa] = useState(null); // { mfaToken } once the password step passes
   const [code, setCode] = useState('');
@@ -138,9 +149,14 @@ export default function Login() {
           <Link to="/forgot-password" className="text-sm text-brand-600 hover:underline font-medium">Forgot password?</Link>
         </div>
         <Button type="submit" loading={busy && !activeDemo} className="w-full group" size="lg">
-          Log in
-          <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+          {busy && !activeDemo ? 'Logging in…' : 'Log in'}
+          {!(busy && !activeDemo) && <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
         </Button>
+        {slow && (
+          <p role="status" className="kt-fade-up rounded-xl bg-brand-50 px-3 py-2.5 text-center text-[13px] text-brand-800">
+            Server is waking up — the first login can take up to a minute. Please wait…
+          </p>
+        )}
       </form>
 
       {showDemo && <div className="mt-8">
@@ -160,7 +176,7 @@ export default function Login() {
                 onClick={async () => {
                   // Demo server → real demo session (auto-renews); local dev → password login.
                   const role = { Owner: 'admin', Tenant: 'tenant', Staff: 'staff' }[d.label];
-                  try { setActiveDemo(d.label); const u = await demoLogin(role); navigate(`/${u.role}`); }
+                  try { setBusy(true); setActiveDemo(d.label); const u = await demoLogin(role); navigate(`/${u.role}`); }
                   catch { doLogin(d.email, d.password, d.label); }
                 }}
                 className={`group relative h-[58px] rounded-xl border border-slate-200 bg-white px-2 flex flex-col items-center justify-center gap-1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-soft hover:border-transparent hover:ring-2 dark:border-white/10 dark:bg-white/5 ${d.ring} ${d.bg} disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none disabled:cursor-not-allowed`}

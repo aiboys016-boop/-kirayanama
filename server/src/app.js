@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
+import { dbReady } from './config/db.js';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -126,6 +127,11 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ── Routes ────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => res.json({ success: true, status: 'ok' }));
+// Fail fast (instead of hanging) while the database is (re)connecting.
+app.use('/api', (req, res, next) => {
+  if (process.env.NODE_ENV === 'test' || dbReady() || req.path === '/ready' || req.path === '/public/config') return next();
+  res.status(503).json({ success: false, message: 'Server is starting up — please try again in a few seconds.' });
+});
 // Readiness probe — only 200 once the DB connection is live (for k8s/load balancers).
 app.get('/api/ready', (_req, res) => {
   const ready = mongoose.connection.readyState === 1;

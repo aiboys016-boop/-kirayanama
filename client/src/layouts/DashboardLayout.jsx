@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   LayoutDashboard, DoorOpen, Users, UserCog, Banknote, Wrench, Megaphone,
   ClipboardList, UtensilsCrossed, FileBarChart, Bell, LogOut, Menu, X,
@@ -304,6 +304,27 @@ export default function DashboardLayout() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
+  // Each new page starts at the top (no landing mid-way down a long list).
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
+
+  // Once the app is idle, quietly download the pages people open most, so
+  // tapping a tab never shows a loading spinner.
+  useEffect(() => {
+    const role = user?.role;
+    if (!role) return undefined;
+    const load = () => {
+      const jobs = role === 'admin'
+        ? [() => import('../pages/admin/Today.jsx'), () => import('../pages/admin/Occupancy.jsx'), () => import('../pages/admin/Tenants.jsx'), () => import('../pages/admin/Rents.jsx'), () => import('../pages/admin/Expenses.jsx'), () => import('../pages/admin/Settings.jsx')]
+        : role === 'tenant'
+          ? [() => import('../pages/tenant/Dashboard.jsx'), () => import('../pages/tenant/MyRent.jsx'), () => import('../pages/tenant/Complaints.jsx'), () => import('../pages/tenant/FoodMenu.jsx')]
+          : [() => import('../pages/staff/Dashboard.jsx'), () => import('../pages/staff/Complaints.jsx'), () => import('../pages/staff/Visitors.jsx')];
+      jobs.forEach((j) => j().catch(() => {}));
+    };
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    const id = idle(load);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, [user?.role]);
+
   const handleLogout = async () => { await logout(); navigate('/login'); };
   const initials = (user?.name || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
@@ -420,17 +441,16 @@ export default function DashboardLayout() {
               </div>
             }
           >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <Outlet />
-              </motion.div>
-            </AnimatePresence>
+            {/* New page fades in straight away — no waiting for the old page
+                to animate out, so tapping a tab feels instant. */}
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Outlet />
+            </motion.div>
           </Suspense>
         </main>
       </div>

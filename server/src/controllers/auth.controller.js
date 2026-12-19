@@ -95,6 +95,11 @@ export const login = asyncHandler(async (req, res) => {
   // Uniform error for unknown email vs bad password (no account enumeration).
   if (!user) throw new ApiError(401, 'Wrong email / mobile number or password');
 
+  // Shared demo accounts are never locked — one visitor typing a wrong
+  // password must not lock the demo for everyone else.
+  const sharedDemo = process.env.DEMO_MODE === '1' && process.env.NODE_ENV !== 'test' && /^(owner|tenant|staff)@kirayanama\.in$/.test(user.email || '');
+  if (sharedDemo) { user.lockedUntil = undefined; user.failedLoginAttempts = 0; }
+
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     const mins = Math.ceil((user.lockedUntil - Date.now()) / 60000);
     await audit(user, 'login_blocked_locked', req);
@@ -104,7 +109,7 @@ export const login = asyncHandler(async (req, res) => {
   if (!(await user.comparePassword(password))) {
     user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
     let locked = false;
-    if (user.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
+    if (!sharedDemo && user.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
       user.lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60000);
       user.failedLoginAttempts = 0;
       locked = true;

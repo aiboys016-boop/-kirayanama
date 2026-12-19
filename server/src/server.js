@@ -11,7 +11,15 @@ const PORT = process.env.PORT || 5000;
   try {
     validateEnv();
     initMonitoring();
-    await connectDB();
+    await connectDB({
+      // If the in-memory DB had to be restarted, put the demo data back.
+      afterHeal: async () => {
+        if (process.env.USE_MEMORY_DB === 'true' || process.env.SEED_ON_BOOT === 'true') {
+          const { runSeed } = await import('./seed/seed.js');
+          await runSeed({ exitAfter: false });
+        }
+      },
+    });
 
     // Optional: auto-seed when running the in-memory DB so the demo
     // credentials always exist after a restart.

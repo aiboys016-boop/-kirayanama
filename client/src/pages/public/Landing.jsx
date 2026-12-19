@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
+import { warmUp } from '../../api/client';
 
 /* One easing curve for the whole site — quick start, soft landing. */
 const EASE = [0.22, 1, 0.36, 1];
@@ -105,7 +106,7 @@ function HeroPhone() {
         >
           <div className="relative overflow-hidden rounded-[1.9rem] bg-white">
             <div className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-slate-900" />
-            <img src="/shot-today.png" alt="Kirayanama Today screen on a phone" className="block aspect-[390/780] w-full object-cover object-top" />
+            <img src="/shot-today.jpg" alt="Kirayanama Today screen on a phone" className="block aspect-[390/780] w-full object-cover object-top" />
           </div>
         </motion.div>
       </motion.div>
@@ -209,6 +210,13 @@ export default function Landing() {
   const [mobileNav, setMobileNav] = useState(false);
   const [yearly, setYearly] = useState(false);
   const year = new Date().getFullYear();
+  // Wake the server and pre-download the login / signup pages while the
+  // visitor reads — so "Log in" and "Start free" open instantly.
+  useEffect(() => {
+    warmUp();
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+    idle(() => { import('./Login.jsx'); import('./Register.jsx'); import('./Demo.jsx'); });
+  }, []);
   const navLinks = [['How it works', '#how'], ['Features', '#features'], ['Pricing', '#pricing'], ['FAQ', '#faq']];
 
   return (
@@ -340,7 +348,7 @@ export default function Landing() {
           <div className="mb-2 flex items-center gap-1.5 px-2 sm:mb-3">
             <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
           </div>
-          <img src="/shot-desktop.png" alt="Kirayanama owner dashboard" loading="lazy" className="block w-full rounded-xl border border-slate-200" />
+          <img src="/shot-desktop.jpg" alt="Kirayanama owner dashboard" loading="lazy" className="block w-full rounded-xl border border-slate-200" />
         </motion.div>
         <div className="mt-8 text-center">
           <SecondaryBtn to="/demo">Open the live demo</SecondaryBtn>

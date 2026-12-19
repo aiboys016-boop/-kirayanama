@@ -29,7 +29,11 @@ export const assetUrl = (p) => (!p ? '' : p.startsWith('http') ? p : `${API_BASE
 export const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true,
+  timeout: 30000, // never spin forever
 });
+
+/** Wake a sleeping server early (call on the landing / login page). */
+export const warmUp = () => { fetch(`${API_BASE}/health`, { credentials: 'omit' }).catch(() => {}); };
 
 api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
@@ -43,6 +47,17 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
     const status = error.response?.status;
+
+    // Server waking up (Render free sleeps) or DB reconnecting: the request was
+    // never processed, so wait a moment and try again — up to ~40 s in total.
+    const safe = (original?.method || 'get') === 'get' || /\/auth\/(login|refresh|demo|me)/.test(original?.url || '');
+    const noReply = !error.response && error.code !== 'ERR_CANCELED';
+    if (original && (status === 503 || status === 502 || (noReply && safe)) && (original._wake || 0) < 8) {
+      original._wake = (original._wake || 0) + 1;
+      window.dispatchEvent(new CustomEvent('kirayanama:waking', { detail: original._wake }));
+      await new Promise((r) => setTimeout(r, 2500 + original._wake * 500));
+      return api(original);
+    }
 
     // Try refresh exactly once per request, never for auth endpoints themselves
     if (status === 401 && !original._retried && !original.url.includes('/auth/')) {
@@ -66,5 +81,8 @@ api.interceptors.response.use(
 );
 
 /** Normalised error message from any API failure. */
-export const errMsg = (error, fallback = 'Something went wrong') =>
-  error?.response?.data?.message || error?.message || fallback;
+export const errMsg = (error, fallback = 'Something went wrong') => {
+  if (error?.code === 'ECONNABORTED' || (!error?.response && error?.message === 'Network Error'))
+    return 'Could not reach the server. Check your internet and try again.';
+  return error?.response?.data?.message || error?.message || fallback;
+};
