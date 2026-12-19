@@ -133,15 +133,25 @@ function HeroPhone({ L }) {
 }
 
 /* 49-second explainer (Hindi voiceover), rendered with HyperFrames from the real app screens. */
+const VIDEOS = {
+  wide: { src: '/kirayanama-demo-laptop.mp4', poster: '/kirayanama-demo-laptop-poster.jpg', ratio: '16 / 9',
+    cls: 'w-[min(92vw,1120px)] max-h-[78vh]' },
+  phone: { src: '/kirayanama-video.mp4', poster: '/kirayanama-video-poster.jpg', ratio: '9 / 16',
+    cls: 'max-h-[78vh] w-auto' },
+};
+
 function VideoModal({ open, onClose, L }) {
+  const [kind, setKind] = useState('phone');
   useEffect(() => {
     if (!open) return undefined;
+    setKind(window.matchMedia('(min-width: 768px)').matches ? 'wide' : 'phone');
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [open, onClose]);
+  const v = VIDEOS[kind];
   return (
     <AnimatePresence>
       {open && (
@@ -149,13 +159,23 @@ function VideoModal({ open, onClose, L }) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" onClick={onClose}
           role="dialog" aria-modal="true" aria-label={L(HERO.video)}>
           <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}
-            className="relative" onClick={(e) => e.stopPropagation()}>
-            <video src="/kirayanama-video.mp4" poster="/kirayanama-video-poster.jpg" controls autoPlay playsInline
-              className="block max-h-[86vh] w-auto rounded-2xl bg-black shadow-2xl" style={{ aspectRatio: '9 / 16' }} />
-            <button onClick={onClose} aria-label="Close"
-              className="absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-800 shadow-lg transition-transform hover:scale-105">
-              <X className="h-5 w-5" />
-            </button>
+            className="relative flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 inline-flex rounded-full bg-white/10 p-1 text-[13px] font-semibold" role="tablist">
+              {[['wide', HERO.tabWide], ['phone', HERO.tabPhone]].map(([k, label]) => (
+                <button key={k} role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
+                  className={`rounded-full px-4 py-1.5 transition-colors ${kind === k ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white'}`}>
+                  {L(label)}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <video key={kind} src={v.src} poster={v.poster} controls autoPlay playsInline
+                className={`block rounded-2xl bg-black shadow-2xl ${v.cls}`} style={{ aspectRatio: v.ratio }} />
+              <button onClick={onClose} aria-label="Close"
+                className="absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-800 shadow-lg transition-transform hover:scale-105">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </motion.div>
         </motion.div>
       )}
