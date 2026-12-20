@@ -272,6 +272,10 @@ export async function assertUtrUnused(utr, rentId) {
 
 /** Adds a payment (full or part) to a bill. Full → marks paid + receipt. */
 export async function recordPayment(rent, { amount, method, ref }) {
+  // UTRs are case-insensitive on the gateway; assertUtrUnused queries them uppercased, so store
+  // the normalised form too — otherwise a lowercase ref here could be re-claimed later and slip
+  // past the reuse guard.
+  ref = String(ref || '').replace(/\s+/g, '').toUpperCase() || ref;
   const due = rentBalance(rent);
   let amt = amount === undefined || amount === null || amount === '' ? due : Math.round(Number(amount));
   if (!Number.isFinite(amt) || amt <= 0) throw new ApiError(422, 'Enter the amount received');
