@@ -4,6 +4,7 @@ import app from './app.js';
 import { connectDB } from './config/db.js';
 import { validateEnv } from './config/env.js';
 import { initMonitoring, captureError } from './config/monitoring.js';
+import { startupDataCheck, scheduleAutoBackup } from './lib/dataSafety.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -26,6 +27,10 @@ const PORT = process.env.PORT || 5000;
       const { runSeed } = await import('./seed/seed.js');
       await runSeed({ exitAfter: false });
     }
+
+    // Safety system: check data state + schedule auto-backup
+    await startupDataCheck();
+    scheduleAutoBackup();
 
     const server = app.listen(PORT, () => {
       console.log(`🚀 Kirayanama running at http://localhost:${PORT}`);

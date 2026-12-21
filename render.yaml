@@ -1,13 +1,17 @@
 # Kirayanama — Render blueprint (ONE free web service = website + API).
 #
-# Step 1 (quick demo): deploy as-is → in-memory DB, demo PG re-seeded on boot.
-# Step 2 (real customers): create a free MongoDB Atlas cluster, then in Render
-#   set MONGO_URI=<atlas uri> and USE_MEMORY_DB=false. The demo PG keeps
-#   working (reset nightly) and real PGs' data is kept safely in Atlas.
-# Also set PLATFORM_ADMIN_EMAILS / PLATFORM_UPI / PLATFORM_WHATSAPP (see DEPLOY_RENDER.md).
+# Production deployment with MongoDB Atlas.
+# - MONGO_URI must be set (Render Dashboard → Environment → paste Atlas URI)
+# - USE_MEMORY_DB=false → uses real cloud database (data is permanent)
+# - SEED_ON_BOOT=false → never auto-seeds demo data into production
+# - DEMO_MODE=0 → demo features disabled
+#
+# Safety: the seed script has a built-in guard that refuses to seed
+# into a real production database (MONGO_URI set + NODE_ENV=production).
+
 services:
   - type: web
-    name: kirayanama-demo
+    name: kirayanama
     runtime: node
     plan: free
     buildCommand: npm run build
@@ -19,11 +23,11 @@ services:
       - key: NODE_ENV
         value: production
       - key: USE_MEMORY_DB
-        value: 'true'
+        value: 'false'
       - key: SEED_ON_BOOT
-        value: 'true'
+        value: 'false'
       - key: DEMO_MODE
-        value: '1'
+        value: '0'
       - key: KEEP_AWAKE
         value: '1'
       - key: BUSINESS_NAME

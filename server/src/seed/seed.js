@@ -36,9 +36,19 @@ export async function runSeed({ exitAfter = true } = {}) {
     await connectDB();
   }
 
+  // SAFETY GUARD: Never seed into a real production database
+  // If MONGO_URI is set (real cloud database), never auto-seed.
+  // Demo data must only go into the throwaway in-memory DB.
+  const isRealDB = !!process.env.MONGO_URI;
+  if (isRealDB && process.env.NODE_ENV === 'production') {
+    console.log('🔒 Seed blocked — real production database detected. Demo data will NOT be inserted.');
+    if (exitAfter) process.exit(0);
+    return;
+  }
+
   const already = await User.findOne({ email: 'owner@kirayanama.in' });
   if (already) {
-    console.log('🌱 Seed skipped — demo data already present');
+    console.log('🌱 Seed skipped — data already present');
     if (exitAfter) process.exit(0);
     return;
   }
