@@ -99,6 +99,14 @@ const userSchema = new mongoose.Schema(
     profileImage: { type: String, default: '' },
     isActive: { type: Boolean, default: true },
 
+    // ── Multi-business ownership ──────────────────────────
+    // One owner can run several PG/hostel businesses from a single login.
+    // orgId stays the "primary" (first) business for backward compatibility;
+    // managedOrgIds holds every business the owner controls. The active
+    // business per request is chosen via the X-Org-Id header (see auth
+    // middleware) and defaults to orgId when the header is absent.
+    managedOrgIds: { type: [mongoose.Schema.Types.ObjectId], ref: 'Organization', default: undefined },
+
     tenantProfile: { type: tenantProfileSchema, default: undefined },
     // Present only for a Manager / Warden: an admin who is NOT the owner.
     // The owner decides whether the manager can see money (profit, expenses,
@@ -133,6 +141,15 @@ userSchema.index({ 'tenantProfile.status': 1 });
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
   this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+// Multi-business safety net: orgId (primary business) is always present in
+// managedOrgIds so the owner never loses access to their first business.
+userSchema.pre('save', function (next) {
+  if (this.orgId && !this.managedOrgIds?.some((id) => String(id) === String(this.orgId))) {
+    this.managedOrgIds = [...(this.managedOrgIds || []), this.orgId];
+  }
   next();
 });
 

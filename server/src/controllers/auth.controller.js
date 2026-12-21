@@ -253,18 +253,37 @@ export const resetPassword = asyncHandler(async (req, res) => {
 
 /** GET /api/auth/me */
 export const me = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).populate('tenantProfile.roomId', 'roomNumber floor roomType rentAmount');
+  // Use req.user (loaded outside the tenant context by protect) — re-querying
+  // User inside the active business's context would scope the owner's own
+  // record to the wrong org when they manage multiple businesses.
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true }).populate('tenantProfile.roomId', 'roomNumber floor roomType rentAmount');
   let pgName = '';
   if (user.orgId) {
     const { getSettings } = await import('../services/settings.service.js');
     pgName = (await getSettings()).business?.name || '';
   }
-  res.json({ success: true, data: { user, platformAdmin: isPlatformAdmin(user), pgName } });
+  // Include the owner's managed businesses for the business switcher.
+  const managed = user.role === 'admin' && user.managedOrgIds?.length
+    ? await Organization.find({ _id: { $in: user.managedOrgIds } }).sort({ createdAt: 1 }).select('name slug propertyType').lean()
+    : [];
+  res.json({
+    success: true,
+    data: {
+      user,
+      platformAdmin: isPlatformAdmin(user),
+      pgName,
+      managedBusinesses: managed.map((o) => ({
+        id: String(o._id), name: o.name, slug: o.slug, propertyType: o.propertyType,
+        isPrimary: String(o._id) === String(user.orgId),
+      })),
+      activeOrgId: req.activeOrgId || user.orgId,
+    },
+  });
 });
 
 /** PUT /api/auth/profile */
 export const updateProfile = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true });
   if (!user) throw new ApiError(404, 'User not found');
 
   if (req.body.name !== undefined) user.name = req.body.name;
@@ -298,7 +317,7 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
 /** PUT /api/auth/change-password */
 export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
-  const user = await User.findById(req.user._id).select('+password');
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true }).select('+password');
   if (!(await user.comparePassword(currentPassword))) {
     throw new ApiError(401, 'Current password is incorrect');
   }
@@ -311,7 +330,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 
 /** POST /api/auth/mfa/setup — generate a secret + QR; not enabled until verified. */
 export const mfaSetup = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).select('+mfaSecret');
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true }).select('+mfaSecret');
   if (user.mfaEnabled) throw new ApiError(400, 'Two-factor is already enabled');
   const secret = generateSecret();
   user.mfaSecret = secret;
@@ -324,7 +343,7 @@ export const mfaSetup = asyncHandler(async (req, res) => {
 /** POST /api/auth/mfa/enable { code } — verify a code, turn 2FA on, return the
  *  one-time backup codes (shown to the user exactly once). */
 export const mfaEnable = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).select('+mfaSecret');
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true }).select('+mfaSecret');
   if (user.mfaEnabled) throw new ApiError(400, 'Two-factor is already enabled');
   if (!user.mfaSecret) throw new ApiError(400, 'Start the setup step first');
   if (!verifyTotp(req.body.code, user.mfaSecret)) {
@@ -341,7 +360,7 @@ export const mfaEnable = asyncHandler(async (req, res) => {
 
 /** POST /api/auth/mfa/disable { password, code } — requires password + a valid code. */
 export const mfaDisable = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).select('+password +mfaSecret +mfaBackupCodes');
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true }).select('+password +mfaSecret +mfaBackupCodes');
   if (!user.mfaEnabled) throw new ApiError(400, 'Two-factor is not enabled');
   if (!(await user.comparePassword(req.body.password || ''))) throw new ApiError(401, 'Password is incorrect');
   const okTotp = verifyTotp(req.body.code, user.mfaSecret);
@@ -392,7 +411,7 @@ export const exportData = asyncHandler(async (req, res) => {
  *  Residents/staff data is controlled by their PG operator, so they are routed
  *  to their admin. Requires the current password. */
 export const deleteAccount = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).select('+password');
+  const user = await User.findById(req.user._id).setOptions({ skipTenant: true }).select('+password');
   if (!user) throw new ApiError(404, 'User not found');
   if (!(await user.comparePassword(req.body.password || ''))) {
     throw new ApiError(401, 'Password is incorrect');

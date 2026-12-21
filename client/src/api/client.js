@@ -6,11 +6,16 @@ import axios from 'axios';
  *  - automatic refresh-on-401 (single-flight) using the httpOnly cookie
  */
 let accessToken = null;
+let activeOrgId = null;
 let onSessionExpired = () => {};
 
 export const setAccessToken = (t) => {
   accessToken = t;
 };
+export const setActiveOrgId = (id) => {
+  activeOrgId = id || null;
+};
+export const getActiveOrgId = () => activeOrgId;
 export const setSessionExpiredHandler = (fn) => {
   onSessionExpired = fn;
 };
@@ -39,6 +44,10 @@ api.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
     config.headers['X-Access-Token'] = accessToken; // survives proxies that strip Authorization
+  }
+  // Multi-business: which PG business this request acts within.
+  if (activeOrgId) {
+    config.headers['X-Org-Id'] = activeOrgId;
   }
   return config;
 });

@@ -21,6 +21,7 @@ const DICT = {
   'nav.settlements': { en: 'Move-out & Deposit', hi: 'जाना और डिपॉज़िट' },
   'nav.joinqr': { en: 'Join QR', hi: 'जॉइन QR' },
   'nav.billing': { en: 'My plan', hi: 'मेरा प्लान' },
+  'nav.businesses': { en: 'Businesses', hi: 'बिजनेस' },
   'nav.advanced': { en: 'All features', hi: 'सारे फ़ीचर' },
   'nav.simple': { en: 'Simple menu', hi: 'आसान मेन्यू' },
   'nav.group.daily': { en: 'Daily', hi: 'रोज़ का काम' },

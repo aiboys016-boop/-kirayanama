@@ -30,10 +30,21 @@ export const protect = asyncHandler(async (req, _res, next) => {
   req.user = user;
   if (!user.orgId) return next(); // legacy/ops accounts — unscoped
 
-  if (MUTATING.has(req.method) && !SUBSCRIPTION_EXEMPT.test(req.originalUrl)) {
-    await assertWritable(user.orgId);
+  // Multi-business: pick the active business from the X-Org-Id header.
+  // The owner manages several PGs from one login. The client sends
+  // X-Org-Id: <orgId> to act within a specific business; if absent (or the
+  // org isn't managed by this user) it falls back to the primary orgId.
+  let activeOrgId = user.orgId;
+  const requested = req.headers['x-org-id'];
+  if (requested && user.managedOrgIds?.some((id) => String(id) === String(requested))) {
+    activeOrgId = requested;
   }
-  return runWithTenant(user.orgId, next);
+  req.activeOrgId = activeOrgId;
+
+  if (MUTATING.has(req.method) && !SUBSCRIPTION_EXEMPT.test(req.originalUrl)) {
+    await assertWritable(activeOrgId);
+  }
+  return runWithTenant(activeOrgId, next);
 });
 
 /** Role gate: authorize('admin'), authorize('admin', 'staff'), … */

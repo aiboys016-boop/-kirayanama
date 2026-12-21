@@ -65,7 +65,7 @@ const COUNTERS = {
 /** Gate a create endpoint on the org's plan limit for `resource`. */
 export const enforceLimit = (resource) =>
   asyncHandler(async (req, _res, next) => {
-    const org = await loadOrg(req.user.orgId);
+    const org = await loadOrg(req.activeOrgId || req.user.orgId);
     const plan = getPlan(org?.subscription?.planId);
     const limit = plan.limits[resource];
     if (limit == null) return next(); // unlimited
