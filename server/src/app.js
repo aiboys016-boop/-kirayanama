@@ -43,6 +43,8 @@ import approvalRoutes from './routes/approval.routes.js';
 import agreementRoutes from './routes/agreement.routes.js';
 import recycleBinRoutes from './routes/recyclebin.routes.js';
 import publicRoutes from './routes/public.routes.js';
+import pgListingRoutes from './routes/pgListing.routes.js';
+import businessRoutes from './routes/business.routes.js';
 import platformRoutes from './routes/platform.routes.js';
 import billingRoutes from './routes/billing.routes.js';
 import searchRoutes from './routes/search.routes.js';
@@ -145,6 +147,8 @@ app.get('/api/ready', (_req, res) => {
   res.status(ready ? 200 : 503).json({ success: ready, status: ready ? 'ready' : 'connecting' });
 });
 app.use('/api/public', publicRoutes); // unauthenticated (QR receipt verification)
+app.use('/api/pg-listings', pgListingRoutes); // admin manages discovery listings
+app.use('/api/businesses', businessRoutes); // owner manages multiple PG businesses
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/tenants', tenantRoutes);

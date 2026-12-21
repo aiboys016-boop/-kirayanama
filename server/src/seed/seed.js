@@ -27,6 +27,7 @@ import Asset from '../models/Asset.js';
 import Approval from '../models/Approval.js';
 import Agreement from '../models/Agreement.js';
 import DepositLedger from '../models/DepositLedger.js';
+import PgListing from '../models/PgListing.js';
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -59,6 +60,20 @@ export async function runSeed({ exitAfter = true } = {}) {
     },
   });
 
+  // Second business for the same owner (multi-business demo)
+  const org2 = await Organization.create({
+    name: 'Annapurna Girls PG',
+    slug: 'annapurna-girls-pg',
+    email: 'annapurnapg.haldwani@gmail.com',
+    phone: '+91 94120 00002',
+    subscription: {
+      planId: TRIAL_PLAN,
+      status: 'trialing',
+      trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400000),
+      history: [{ event: 'trial_started', planId: TRIAL_PLAN }],
+    },
+  });
+
   // Everything below runs inside the org's tenant context, so the tenant
   // plugin stamps orgId on every document automatically.
   await runWithTenant(org._id, async () => {
@@ -70,6 +85,7 @@ export async function runSeed({ exitAfter = true } = {}) {
     phone: '+91 9412000001',
     password: 'Admin@123',
     role: 'admin',
+    managedOrgIds: [org._id, org2._id],
   });
 
   // ── App settings (singleton) ──────────────────────────
@@ -541,6 +557,177 @@ export async function runSeed({ exitAfter = true } = {}) {
     },
   ]);
 
+  // ── Discovery listings (Find PG page, Haldwani cluster) ───────────────────
+  // Curated, food-first entries served by GET /api/public/pgs. The owner
+  // manages these from the Kirayanama admin; the discovery page reads them.
+  await PgListing.deleteMany({});
+  await PgListing.insertMany([
+    {
+      name: 'Petals Girls PG', slug: 'petals-girls-pg',
+      gender: 'girls', type: 'PG', verified: true, availability: 'available',
+      cover: 'linear-gradient(135deg,#f3c2d8,#d98cb4)',
+      price: 6500, deposit: 5000, notice: 15, food: 'Included', foodPrice: 0, foodRate: 4.8,
+      foodline: 'Home-style · 3 meals · veg + non-veg',
+      distanceKm: 0.4, distance: '0.4 km · MBGPG', eta: '5 min walk', cluster: 'Haldwani',
+      tags: ['Girls', 'Single · Double', 'Wi-Fi', '24×7 Security'],
+      sharing: ['Single', 'Double'],
+      amenities: ['Wi-Fi', 'Power Backup', '24×7 Security', 'Laundry', 'Geyser'],
+      meals: [
+        { time: '7–9 AM', emoji: '🍳', items: 'Poha, upma, tea' },
+        { time: '1–2 PM', emoji: '🍛', items: 'Dal, sabji, roti' },
+        { time: '8–9 PM', emoji: '🍲', items: 'Curries, rice' },
+        { time: 'Evening', emoji: '🥤', items: 'Chai, bites' },
+      ],
+      menu: [
+        { emoji: '🥞', name: 'Poha / Upma', slot: 'breakfast', price: 'Included' },
+        { emoji: '🍛', name: 'Dal Tadka + Sabji', slot: 'lunch', price: 'Included' },
+        { emoji: '🥙', name: 'Mix Veg Curry', slot: 'dinner', price: 'Included' },
+        { emoji: '🍚', name: 'Jeera Rice', slot: 'dinner', price: 'Included' },
+      ],
+      reviews: [
+        { name: 'Anjali', rating: 5, text: 'Food hamesha consistent raha, mom-like laga. MBGPG se 5 min ki walk.', ago: '6 months ago' },
+        { name: 'Sakshi', rating: 5, text: 'Single room clean hai, security theek. Food best.', ago: '3 months ago' },
+      ],
+      feats: ['Verified by team', 'Direct owner — no broker', 'Real photos', 'Refundable deposit'],
+      owner: 'Neeru Verma', phone: '8449695600',
+    },
+    {
+      name: 'Shivalik Girls PG', slug: 'shivalik-girls-pg', orgId: org._id,
+      gender: 'girls', type: 'PG', verified: true, availability: 'limited',
+      cover: 'linear-gradient(135deg,#bcd6ff,#7fa8e8)',
+      price: 5800, deposit: 4000, notice: 30, food: 'Included', foodPrice: 0, foodRate: 4.6,
+      foodline: 'Veg thali · 3 meals',
+      distanceKm: 0.7, distance: '0.7 km · MBGPG', eta: '8 min walk', cluster: 'Haldwani',
+      tags: ['Girls', 'Triple sharing', 'Wi-Fi', 'Near coaching'],
+      sharing: ['Triple'],
+      amenities: ['Wi-Fi', 'Power Backup', 'Parking', 'Laundry'],
+      meals: [
+        { time: '7–9 AM', emoji: '🍳', items: 'Paratha, achar' },
+        { time: '1–2 PM', emoji: '🍛', items: 'Thal complete' },
+        { time: '8–9 PM', emoji: '🍲', items: 'Thal complete' },
+        { time: 'Evening', emoji: '🥤', items: 'Coffee' },
+      ],
+      menu: [
+        { emoji: '🫓', name: 'Aloo / Gobi Paratha', slot: 'breakfast', price: 'Included' },
+        { emoji: '🍛', name: 'Rice + Dal + 2 Sabji', slot: 'lunch', price: 'Included' },
+        { emoji: '🥘', name: 'Mixed Veg Curry', slot: 'dinner', price: 'Included' },
+      ],
+      reviews: [
+        { name: 'Sneha', rating: 4, text: 'Budget friendly, thali ka food badhiya. Coaching ke liye theek hai.', ago: '4 months ago' },
+      ],
+      feats: ['Verified', 'Direct owner', 'Home food', 'No advance trap'],
+      owner: 'Priya Joshi', phone: '9837010000',
+    },
+    {
+      name: 'Vaishnav Boys PG', slug: 'vaishnav-boys-pg',
+      gender: 'boys', type: 'PG', verified: true, availability: 'available',
+      cover: 'linear-gradient(135deg,#bcd6ff,#5f8fd8)',
+      price: 4500, deposit: 3000, notice: 15, food: 'Optional', foodPrice: 80, foodRate: 4.3,
+      foodline: 'Mess optional · non-veg available',
+      distanceKm: 1.2, distance: '1.2 km · MBGPG', eta: '12 min walk', cluster: 'Haldwani',
+      tags: ['Boys', 'Double sharing', 'Wi-Fi', 'Laundry'],
+      sharing: ['Double'],
+      amenities: ['Wi-Fi', 'Power Backup', 'Laundry', 'Fan'],
+      meals: [
+        { time: '7–9 AM', emoji: '🍳', items: 'Idli, vada' },
+        { time: '1–2 PM', emoji: '🍛', items: 'Non-veg thali' },
+        { time: '8–9 PM', emoji: '🍲', items: 'Non-veg dinner' },
+        { time: 'Evening', emoji: '🥤', items: 'Tea' },
+      ],
+      menu: [
+        { emoji: '🥞', name: 'Idli + Sambar', slot: 'breakfast', price: '₹30' },
+        { emoji: '🍛', name: 'Chicken Biryani', slot: 'lunch', price: '₹80' },
+        { emoji: '🍗', name: 'Mutton Curry', slot: 'dinner', price: '₹90' },
+      ],
+      reviews: [
+        { name: 'Rahul', rating: 4, text: 'Mess optional hone se aazad rahna possible. Non-veg available.', ago: '8 months ago' },
+      ],
+      feats: ['Verified', 'Mess optional', 'Non-veg', 'Pay per meal'],
+      owner: 'Ramesh Kumar', phone: '9812000001',
+    },
+    {
+      name: 'Mukhani Girls PG', slug: 'mukhani-girls-pg',
+      gender: 'girls', type: 'PG', verified: true, availability: 'available',
+      cover: 'linear-gradient(135deg,#ffe3b8,#f0b85e)',
+      price: 5200, deposit: 4000, notice: 30, food: 'Included', foodPrice: 0, foodRate: 4.7,
+      foodline: 'Kumaoni home food · 3 meals · veg',
+      distanceKm: 0.9, distance: '0.9 km · MBGPG', eta: '9 min walk', cluster: 'Haldwani',
+      tags: ['Girls', 'Single rooms', 'Wi-Fi', 'Kumaoni food'],
+      sharing: ['Single'],
+      amenities: ['Wi-Fi', 'Power Backup', '24×7 Security', 'Geyser'],
+      meals: [
+        { time: '7–9 AM', emoji: '🍳', items: 'Poha, milk' },
+        { time: '1–2 PM', emoji: '🍛', items: 'Bhatt ki churkani' },
+        { time: '8–9 PM', emoji: '🍲', items: 'Dal, sabji, roti' },
+        { time: 'Evening', emoji: '🥤', items: 'Khatta' },
+      ],
+      menu: [
+        { emoji: '🍚', name: 'Bhatt Ki Churkani', slot: 'lunch', price: 'Included' },
+        { emoji: '🥘', name: 'Khadi + Roti', slot: 'dinner', price: 'Included' },
+        { emoji: '🫓', name: 'Ghee Roti', slot: 'lunch', price: 'Included' },
+      ],
+      reviews: [
+        { name: 'Priyanka', rating: 5, text: 'Kumaoni food ghar wale jaisa. Single room badhiya.', ago: '2 months ago' },
+      ],
+      feats: ['Verified', 'Kumaoni home food', 'Single rooms', 'Direct owner'],
+      owner: 'Saroj Devi', phone: '9412000002',
+    },
+    {
+      name: 'Coaching Hub Boys PG', slug: 'coaching-hub-boys-pg',
+      gender: 'boys', type: 'PG', verified: true, availability: 'available',
+      cover: 'linear-gradient(135deg,#d7e6c4,#8fbf7a)',
+      price: 5000, deposit: 4000, notice: 15, food: 'Included', foodPrice: 0, foodRate: 4.5,
+      foodline: 'Mess · 3 meals · veg + non-veg',
+      distanceKm: 0.5, distance: '0.5 km · Coaching', eta: '4 min walk', cluster: 'Haldwani',
+      tags: ['Boys', 'Triple sharing', 'Wi-Fi', 'Near coaching'],
+      sharing: ['Triple'],
+      amenities: ['Wi-Fi', 'Power Backup', 'Parking', 'Fan'],
+      meals: [
+        { time: '6:30–8 AM', emoji: '🍳', items: 'Paratha' },
+        { time: '12:30–1:30 PM', emoji: '🍛', items: 'Lunch' },
+        { time: '7:30–8:30 PM', emoji: '🍲', items: 'Dinner' },
+        { time: 'Evening', emoji: '🥤', items: 'Chai' },
+      ],
+      menu: [
+        { emoji: '🫓', name: 'Paratha + Achar', slot: 'breakfast', price: 'Included' },
+        { emoji: '🍛', name: 'Veg Thali', slot: 'lunch', price: 'Included' },
+        { emoji: '🍗', name: 'Chicken Curry', slot: 'dinner', price: 'Included' },
+      ],
+      reviews: [
+        { name: 'Vikas', rating: 4, text: 'Coaching ke paas hone se commute kam. Mess theek hai.', ago: '5 months ago' },
+      ],
+      feats: ['Verified', 'Near coaching', 'Mess included', 'Direct owner'],
+      owner: 'Devendra', phone: '9812000003',
+    },
+    {
+      name: 'Annapurna Girls PG', slug: 'annapurna-girls-pg',
+      gender: 'girls', type: 'PG', verified: true, availability: 'available',
+      cover: 'linear-gradient(135deg,#f6d3b8,#e8a87c)',
+      price: 6000, deposit: 5000, notice: 30, food: 'Included', foodPrice: 0, foodRate: 4.9,
+      foodline: 'Pure veg home food · 3 meals',
+      distanceKm: 0.6, distance: '0.6 km · MBGPG', eta: '6 min walk', cluster: 'Haldwani',
+      tags: ['Girls', 'Single · Double', 'Wi-Fi', 'Pure veg'],
+      sharing: ['Single', 'Double'],
+      amenities: ['Wi-Fi', 'Power Backup', '24×7 Security', 'Geyser', 'Tv'],
+      meals: [
+        { time: '7–9 AM', emoji: '🍳', items: 'Sabudana, poha' },
+        { time: '1–2 PM', emoji: '🍛', items: 'Sabji thali' },
+        { time: '8–9 PM', emoji: '🍲', items: 'Light dinner' },
+        { time: 'Evening', emoji: '🥤', items: 'Tea, snacks' },
+      ],
+      menu: [
+        { emoji: '🍲', name: 'Sabudana Khichdi', slot: 'breakfast', price: 'Included' },
+        { emoji: '🍛', name: 'Rice + Dal + Sabji', slot: 'lunch', price: 'Included' },
+        { emoji: '🥘', name: 'Palak Paneer', slot: 'dinner', price: 'Included' },
+      ],
+      reviews: [
+        { name: 'Divya', rating: 5, text: 'Pure veg, fresh food. Food rating highest mera.', ago: '1 month ago' },
+      ],
+      feats: ['Verified', 'Pure veg', 'Home food', 'Direct owner'],
+      owner: 'Anita Sharma', phone: '9812000004',
+    },
+  ]);
+
   }); // end runWithTenant
 
   // ── Give the demo a realistic creation history ─────────────────────────────
@@ -585,8 +772,10 @@ export async function runSeed({ exitAfter = true } = {}) {
  * and seed it fresh. Real PGs on the same database are never touched.
  */
 export async function resetDemoOrg() {
-  const org = await Organization.findOne({ slug: 'shivalik-girls-pg' });
-  if (org) {
+  // Delete every org the seed creates (demo + multi-business second org) so
+  // a re-seed never hits a duplicate-slug error. Each org's scoped docs go first.
+  const orgs = await Organization.find({ slug: { $in: ['shivalik-girls-pg', 'annapurna-girls-pg'] } });
+  for (const org of orgs) {
     for (const model of Object.values(mongoose.models)) {
       if (model.modelName === 'Organization' || !model.schema.path('orgId')) continue;
       await model.deleteMany({ orgId: org._id }).setOptions({ skipTenant: true });

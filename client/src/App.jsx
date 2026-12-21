@@ -18,6 +18,7 @@ const Terms = lazy(() => import('./pages/public/Terms.jsx'));
 const Privacy = lazy(() => import('./pages/public/Privacy.jsx'));
 const Pay = lazy(() => import('./pages/public/Pay.jsx'));
 const Demo = lazy(() => import('./pages/public/Demo.jsx'));
+const FindPg = lazy(() => import('./pages/public/FindPg.jsx'));
 
 // Admin
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
@@ -48,6 +49,7 @@ const AuditLog = lazy(() => import('./pages/admin/AuditLog.jsx'));
 const RecycleBin = lazy(() => import('./pages/admin/RecycleBin.jsx'));
 const Inspections = lazy(() => import('./pages/admin/Inspections.jsx'));
 const AdminAgreements = lazy(() => import('./pages/admin/Agreements.jsx'));
+const Businesses = lazy(() => import('./pages/admin/Businesses.jsx'));
 
 // Tenant
 const TenantDashboard = lazy(() => import('./pages/tenant/Dashboard.jsx'));
@@ -89,6 +91,7 @@ export default function App() {
         <Route path="/verify/:id" element={<VerifyReceipt />} />
         <Route path="/pay/:token" element={<Pay />} />
         <Route path="/demo" element={<Demo />} />
+        <Route path="/find-pg" element={<FindPg />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route element={<GuestOnly />}>
@@ -130,6 +133,7 @@ export default function App() {
             <Route path="platform" element={<Platform />} />
             <Route path="audit" element={<AuditLog />} />
             <Route path="recyclebin" element={<RecycleBin />} />
+            <Route path="businesses" element={<Businesses />} />
             <Route path="profile" element={<Profile />} />
           </Route>
         </Route>
