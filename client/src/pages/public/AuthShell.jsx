@@ -18,18 +18,18 @@ export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] dark:bg-sidebar">
       {/* ───────────── PHONE BANNER ───────────── */}
-      <div className="relative h-48 overflow-hidden bg-brand-900 sm:h-56 lg:hidden">
+      <div className="relative h-40 overflow-hidden bg-brand-900 sm:h-48 lg:hidden">
         <StoryPhotos index={slide} wide />
         <div className="absolute inset-0 bg-gradient-to-b from-brand-900/60 via-brand-900/10 to-transparent" />
         <StoryBars index={slide} onPick={setSlide} className="relative px-5 pt-3" />
-        <Link to="/" className="relative flex items-center gap-2 px-5 pt-3 text-white">
+        <Link to="/" className="relative flex items-center gap-2 px-5 pt-2 text-white">
           <LogoMono size={26} className="drop-shadow" />
           <span className="text-[17px] font-bold tracking-tight drop-shadow">Kirayanama</span>
         </Link>
       </div>
 
       {/* ───────────── FORM ───────────── */}
-      <div className="relative -mt-6 flex flex-col rounded-t-[28px] bg-white px-6 pb-10 pt-8 sm:px-12 lg:mt-0 lg:min-h-screen lg:rounded-none lg:pt-8 dark:bg-sidebar">
+        <div className="relative -mt-5 flex flex-col rounded-t-[24px] bg-white px-5 pb-8 pt-7 sm:-mt-6 sm:px-12 lg:mt-0 lg:min-h-screen lg:rounded-none lg:pt-8 dark:bg-sidebar">
         <div className="hidden items-center justify-between lg:flex">
           <Link to="/" className="auth-logo group inline-flex items-center gap-2.5">
             <LogoMark size={36} className="transition-transform group-hover:scale-105" />

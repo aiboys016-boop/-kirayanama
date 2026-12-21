@@ -92,7 +92,7 @@ function HeroPhone({ L }) {
   }, [reduce]);
   const p = PAYMENTS[i];
   return (
-    <div className="relative isolate mx-auto w-full max-w-[250px] sm:max-w-[320px]">
+    <div className="relative isolate mx-auto w-[78%] max-w-[250px] sm:w-auto sm:max-w-[320px]">
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }}>
         <PhoneShot src="/shot-today.jpg" alt="Kirayanama Today screen on a phone" float eager />
       </motion.div>
@@ -215,7 +215,7 @@ function FeatureTabs({ L }) {
   const rows = SHOWCASE.rows;
   const row = rows[t];
   return (
-    <div className="mt-10 grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+      <div className="mt-8 grid items-center gap-6 lg:mt-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
       <div>
         <div role="tablist" className="relative grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-[13.5px] font-semibold sm:text-sm">
           {rows.map((r, k) => (
@@ -242,7 +242,7 @@ function FeatureTabs({ L }) {
           </motion.div>
         </AnimatePresence>
       </div>
-      <div className="relative isolate mx-auto w-full max-w-[230px] sm:max-w-[270px]">
+      <div className="relative isolate mx-auto w-[82%] max-w-[230px] sm:w-auto sm:max-w-[270px]">
         <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[3rem] bg-brand-50" />
         <div className="rounded-[2.4rem] bg-slate-900 p-2.5 shadow-[0_40px_80px_-30px_rgba(15,23,42,0.55)]">
           <div className="relative aspect-[390/780] overflow-hidden rounded-[1.9rem] bg-white">
@@ -301,7 +301,7 @@ function PriceTier({ plan, yearly, L }) {
   const { name, m, y, blurb, features, popular, cta } = plan;
   return (
     <motion.div variants={item}
-      className={`relative flex w-[84%] max-w-[360px] shrink-0 snap-center flex-col rounded-2xl p-6 sm:p-7 lg:w-auto lg:max-w-none ${popular ? 'order-first lg:order-none ' : ''}${popular ? 'bg-brand-600 text-white shadow-[0_30px_60px_-30px_rgba(29,78,137,0.9)]' : 'border border-slate-200 bg-white text-slate-900'}`}>
+      className={`relative flex w-[88%] max-w-[340px] shrink-0 snap-center flex-col rounded-2xl p-5 sm:p-7 lg:w-auto lg:max-w-none ${popular ? 'order-first lg:order-none ' : ''}${popular ? 'bg-brand-600 text-white shadow-[0_30px_60px_-30px_rgba(29,78,137,0.9)]' : 'border border-slate-200 bg-white text-slate-900'}`}>
       {popular && <span className="absolute -top-3 left-6 rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold text-slate-900">{L(PRICE.popular)}</span>}
       <p className={`text-[15px] font-semibold ${popular ? 'text-brand-100' : 'text-slate-600'}`}>{name}</p>
       <div className="mt-3 flex items-end gap-1.5">
@@ -346,9 +346,9 @@ function Faq({ q, a }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border-b border-slate-200">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="flex w-full items-center justify-between gap-6 py-5 text-left">
-        <span className="text-[16px] font-semibold text-slate-900">{q}</span>
+        <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
+          className="flex w-full items-center justify-between gap-4 py-4 text-left">
+        <span className="text-[15px] font-semibold text-slate-900 sm:text-[16px]">{q}</span>
         <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.2 }}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
           <Plus className="h-4 w-4" />
@@ -450,13 +450,13 @@ export default function Landing() {
 
       {/* Hero */}
       <div id="top" className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 to-white">
-        <Section className="grid items-center gap-12 pb-14 pt-10 sm:pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pb-20 lg:pt-16">
+        <Section className="grid items-center gap-8 pb-12 pt-8 sm:gap-10 sm:pb-14 sm:pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:pb-20 lg:pt-16">
           <motion.div key={lang} variants={stagger} initial="hidden" animate="show">
-            <motion.p variants={heroItem} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[13px] font-medium text-brand-700">
+            <motion.p variants={heroItem} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white px-3 py-1 text-[12px] font-medium text-brand-700 sm:text-[13px]">
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" /></span>
               {L(HERO.badge)}
             </motion.p>
-            <motion.h1 variants={heroItem} className="mt-5 text-[38px] font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-[54px]">
+            <motion.h1 variants={heroItem} className="mt-4 text-[32px] font-bold leading-[1.12] tracking-tight text-slate-900 sm:mt-5 sm:text-[44px] lg:text-[54px]">
               {L(HERO.title1)} <span className="text-brand-600">{L(HERO.title2)}</span>
             </motion.h1>
             <motion.p variants={heroItem} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">{L(HERO.sub)}</motion.p>
@@ -568,10 +568,10 @@ export default function Landing() {
           </div>
         </motion.div>
         <BedCalculator L={L} yearly={yearly} />
-        <motion.div variants={stagger} {...inView} className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-4 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:items-start lg:gap-5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
-          {PRICE.plans.map((p) => <PriceTier key={p.name} plan={p} yearly={yearly} L={L} />)}
-        </motion.div>
-        <p className="mt-2 text-center text-xs text-slate-400 lg:hidden">← {L(PRICE.swipe)} →</p>
+    <motion.div variants={stagger} {...inView} className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 pt-2 [scrollbar-width:none] sm:-mx-8 sm:gap-4 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:items-start lg:gap-5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+      {PRICE.plans.map((p) => <PriceTier key={p.name} plan={p} yearly={yearly} L={L} />)}
+    </motion.div>
+    <p className="mt-2 text-center text-xs text-slate-400 lg:hidden">← {L(PRICE.swipe)} →</p>
         <p className="mt-6 text-center text-sm text-slate-500">{L(PRICE.setup)}</p>
       </Section>
 
@@ -588,16 +588,16 @@ export default function Landing() {
       {/* CTA */}
       <Section className="py-16 sm:py-20">
         <motion.div {...reveal} className="relative grid overflow-hidden rounded-3xl bg-brand-700 text-white lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="relative px-6 py-12 text-center sm:px-10 sm:py-14 lg:py-16 lg:pl-14 lg:text-left">
-            <h2 className="mx-auto max-w-xl text-[28px] font-bold leading-tight tracking-tight sm:text-[36px] lg:mx-0">{L(CTA.title)}</h2>
+          <div className="relative px-5 py-10 text-center sm:px-10 sm:py-14 lg:py-16 lg:pl-14 lg:text-left">
+            <h2 className="mx-auto max-w-xl text-[24px] font-bold leading-tight tracking-tight sm:text-[36px] lg:mx-0">{L(CTA.title)}</h2>
             <p className="mx-auto mt-3 max-w-md text-brand-100 lg:mx-0">{L(CTA.sub)}</p>
-            <div className="mt-8 flex flex-col justify-center gap-3 whitespace-nowrap sm:flex-row sm:flex-wrap lg:justify-start">
-              <Link to="/register" className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-700 transition duration-200 hover:-translate-y-px hover:bg-brand-50">
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap lg:justify-start">
+              <Link to="/register" className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 font-semibold text-brand-700 transition duration-200 hover:-translate-y-px hover:bg-brand-50 sm:h-12 sm:px-6">
                 {L(NAV.start)} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <Link to="/demo" className="inline-flex h-12 items-center justify-center rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">{L(CTA.demo)}</Link>
+              <Link to="/demo" className="inline-flex h-11 items-center justify-center rounded-xl border border-white/30 px-5 font-semibold text-white transition-colors hover:bg-white/10 sm:h-12 sm:px-6">{L(CTA.demo)}</Link>
               {waLink && (
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10">
+                <a href={waLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 px-5 font-semibold text-white transition-colors hover:bg-white/10 sm:h-12 sm:px-6">
                   <MessageCircle className="h-4 w-4" /> {L(CTA.wa)}
                 </a>
               )}
@@ -612,7 +612,7 @@ export default function Landing() {
 
       {/* Footer */}
       <footer className={`border-t border-slate-200/70 ${showBar ? 'pb-20 md:pb-0' : ''}`}>
-        <Section className="flex flex-col items-center justify-between gap-5 py-8 sm:flex-row">
+        <Section className="flex flex-col items-center justify-between gap-4 py-6 sm:flex-row sm:py-8">
           <div className="flex flex-col items-center gap-1 sm:items-start">
             <div className="flex items-center gap-2.5">
               <LogoMark size={28} />
