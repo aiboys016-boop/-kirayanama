@@ -1,0 +1,41 @@
+# WAHA — WhatsApp HTTP API for Kirayanama
+# Self-hosted, unlimited messages, ₹0 per message
+#
+# Setup:
+#   1. Copy this file to your VPS/server
+#   2. docker compose up -d
+#   3. Open http://localhost:2785 → Dashboard
+#   4. Create session → Scan QR code with your WhatsApp
+#   5. Start sending messages via REST API
+#
+# Engine: Baileys (lightweight, ~200MB RAM, no browser)
+
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: waha
+    restart: unless-stopped
+    ports:
+      - "2785:2785"
+    environment:
+      # Dashboard + API port
+      - PORT=2785
+      # Engine: baileys (lightweight) | webjs (browser, heavier)
+      - ENGINE_TYPE=baileys
+      # Session storage
+      - SESSION_TYPE=file
+      # Default language
+      - LANG=en
+      # API key (change this!)
+      - API_KEY=kirayanama-waha-2026
+      # Keep sessions alive
+      - KEEP_ALIVE=true
+    volumes:
+      # Session data persists across restarts
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:2785/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
