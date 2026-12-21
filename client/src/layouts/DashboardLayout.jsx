@@ -6,13 +6,14 @@ import {
   ClipboardList, UtensilsCrossed, FileBarChart, Bell, LogOut, Menu, X,
   Home, User, FileText, ChevronDown, Wallet, UserPlus, HandCoins, Loader2,
   BedDouble, CalendarCheck, Settings as SettingsIcon, Hammer, ClipboardCheck, CalendarClock, Package, ListChecks, FileSignature, Trash2, ShieldCheck, CreditCard, Search, ScrollText,
-  Sun, QrCode, MoreHorizontal, SlidersHorizontal, Globe2,
+  Sun, QrCode, MoreHorizontal, SlidersHorizontal, Globe2, Building2,
 } from 'lucide-react';
 import { useLang, LangToggle } from '../lib/i18n.jsx';
 import { pgDisplayName, getPublicConfig, isDemoSession } from '../lib/demo';
 import { useAuth } from '../context/AuthContext';
 import { api, assetUrl } from '../api/client';
 import { LogoMark } from '../components/brand/Logo';
+import BusinessSwitcher from '../components/business/BusinessSwitcher';
 import ThemeToggle from '../components/ThemeToggle';
 import CommandPalette, { openCommandPalette } from '../components/CommandPalette';
 
@@ -48,6 +49,7 @@ const NAV = {
     { to: '/admin/food-menu', label: 'Food Menu', icon: UtensilsCrossed },
     { to: '/admin/reports', label: 'Reports', icon: FileBarChart },
     { group: 'System' },
+    { to: '/admin/businesses', label: 'Businesses', icon: Building2 },
     { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
     { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
     { to: '/admin/recyclebin', label: 'Recycle bin', icon: Trash2 },
@@ -181,6 +183,7 @@ const SIMPLE_ADMIN = [
   { to: '/admin/notices', k: 'nav.notices', icon: Megaphone },
   { to: '/admin/join-qr', k: 'nav.joinqr', icon: QrCode },
   { to: '/admin/billing', k: 'nav.billing', icon: CreditCard },
+  { to: '/admin/businesses', k: 'nav.businesses', icon: Building2 },
 ];
 const TENANT_TABS = [
   { to: '/tenant', k: 'tnav.home', icon: Home, end: true },
@@ -347,6 +350,27 @@ export default function DashboardLayout() {
   const handleLogout = async () => { await logout(); navigate('/login'); };
   const initials = (user?.name || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
+  // Notification bell
+  const [notifs, setNotifs] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
+  const loadNotifs = useCallback(async () => {
+    try {
+      const { data } = await api.get('/notifications');
+      setNotifs(data.data.notifications || []);
+    } catch { /* silent */ }
+  }, []);
+  useEffect(() => { loadNotifs(); }, [loadNotifs, location.pathname]);
+  useEffect(() => {
+    const close = (e) => { if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
+  const unread = notifs.filter((n) => !n.isRead).length;
+  const markAllRead = async () => {
+    try { await api.put('/notifications/read-all'); setNotifs((n) => n.map((x) => ({ ...x, isRead: true }))); } catch {}
+  };
+
   return (
     <div className="min-h-screen flex">
       <CommandPalette nav={nav.filter((n) => !n.group)} role={user?.role} />
@@ -417,11 +441,42 @@ export default function DashboardLayout() {
               <span className="lg:hidden">Start free</span><span className="hidden lg:inline">Start your own PG — free</span>
             </NavLink>
           )}
+          {/* Multi-business switcher — one owner, multiple PGs */}
+          <BusinessSwitcher />
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
             <LangToggle />
             <span className="hidden md:inline-flex"><ThemeToggle /></span>
             <NotificationBell />
             <div className="hidden sm:block w-px h-6 bg-ink-200 mx-1 dark:bg-white/10" />
+            {/* Notification bell */}
+            <div className="relative" ref={notifRef}>
+              <button onClick={() => setNotifOpen((o) => !o)} className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-brand-50 transition-colors dark:hover:bg-white/10">
+                <Bell className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                {unread > 0 && (
+                  <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{unread}</span>
+                )}
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-ink-200 shadow-pop z-50 dark:bg-surface dark:border-white/10 animate-pop-in">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-ink-100 dark:border-white/10">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Notifications</p>
+                    {unread > 0 && <button onClick={markAllRead} className="text-xs font-semibold text-brand-600 hover:underline">Mark all read</button>}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifs.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-sm text-slate-400">No notifications yet</p>
+                    ) : (
+                      notifs.slice(0, 10).map((n) => (
+                        <div key={n._id} className={`px-4 py-3 border-b border-ink-50 dark:border-white/5 hover:bg-ink-50 dark:hover:bg-white/5 ${!n.isRead ? 'bg-brand-50/40 dark:bg-brand-500/5' : ''}`}>
+                          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{n.title}</p>
+                          <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">{n.message}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="relative" ref={menuRef}>
               <button onClick={() => setUserMenu((o) => !o)} className="flex items-center gap-2 pl-1 pr-1 sm:pl-1.5 sm:pr-2 h-10 rounded-full hover:bg-brand-50 transition-colors dark:hover:bg-white/10">
                 {user?.profileImage

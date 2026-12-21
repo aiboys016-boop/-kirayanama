@@ -161,6 +161,29 @@ export default function AdminDashboard() {
       {/* ── First-run setup guide (hides itself once complete) ── */}
       <OnboardingChecklist />
 
+      {/* ── Daily Pulse card ────────────────────────── */}
+      <StaggerItem>
+        <Card title="Today's Pulse">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <MiniStat label="Rent in" value={inr(s.monthCollection)} tone="emerald" />
+            <MiniStat label="Expenses out" value={inr(data.today?.expenseOut || 0)} tone="rose" />
+            <MiniStat label="Profit today" value={inr(data.today?.profit || 0)} tone="blue" />
+            <MiniStat label="Beds filled" value={`${s.occupiedBeds}/${s.totalBeds}`} />
+            <MiniStat label="Open complaints" value={s.openComplaints} tone={s.openComplaints > 0 ? 'amber' : 'slate'} />
+            <MiniStat label="Overdue rents" value={s.overdueCount} tone={s.overdueCount > 0 ? 'rose' : 'slate'} />
+          </div>
+          {alerts.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {alerts.slice(0, 3).map((a, i) => (
+                <Link key={i} to={a.to} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium ${alertTone[a.tone]}`}>
+                  <a.icon className="h-3.5 w-3.5" /> {a.text}
+                </Link>
+              ))}
+            </div>
+          )}
+        </Card>
+      </StaggerItem>
+
       {/* ── Summary cards ────────────────────────────────── */}
       <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((c) => (

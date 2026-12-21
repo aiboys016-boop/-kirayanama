@@ -195,12 +195,33 @@ export default function Rents() {
   );
   const collectionPct = totals.monthTotal > 0 ? Math.round((totals.collected / totals.monthTotal) * 100) : 0;
   const unpaid = rents.filter((r) => r.status !== 'paid');
+  const overdue = rents.filter((r) => r.status === 'overdue');
   const allUnpaidSelected = unpaid.length > 0 && unpaid.every((r) => selected.has(r._id));
   const toggleAll = () => setSelected(allUnpaidSelected ? new Set() : new Set(unpaid.map((r) => r._id)));
   const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(rents, 10);
 
   return (
     <div className="space-y-6">
+      {/* Overdue alert banner */}
+      {overdue.length > 0 && (
+        <Card>
+          <div className="flex items-center gap-3 rounded-xl bg-rose-50 p-4 dark:bg-rose-500/10">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-rose-900 dark:text-rose-200">
+                {overdue.length} overdue invoice{overdue.length === 1 ? '' : 's'}
+              </p>
+              <p className="text-xs text-rose-700 dark:text-rose-300">
+                Total pending: {inr(overdue.reduce((s, r) => s + due(r), 0))} — send a reminder
+              </p>
+            </div>
+            <Button size="sm" onClick={() => setFilter((f) => ({ ...f, status: 'overdue' }))}>
+              View overdue
+            </Button>
+          </div>
+        </Card>
+      )}
+
       <PageHeader
         title="Rent & Payments"
         subtitle={`${MONTHS[filter.month - 1]} ${filter.year} — ${rents.length} record${rents.length === 1 ? '' : 's'}`}

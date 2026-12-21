@@ -87,6 +87,32 @@ export default function StaffDashboard() {
         </div>
       </div>
 
+      {/* Daily Checklist */}
+      <Card title="Today's Checklist">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 p-4 text-center dark:bg-white/5">
+            <p className="text-2xl font-bold text-brand-600 dark:text-brand-300">{stats.assigned}</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">Complaints to handle</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 text-center dark:bg-white/5">
+            <p className="text-2xl font-bold text-amber-600 dark:text-amber-300">{stats.expectedVisitors}</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">Visitors to check</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 text-center dark:bg-white/5">
+            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-300">{stats.resolvedToday}</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">Resolved today</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 text-center dark:bg-white/5">
+            <p className="text-2xl font-bold text-slate-700 dark:text-slate-200">{pct}%</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">Tasks cleared</p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-slate-400">
+          {stats.assigned > 0 ? `Focus on ${stats.assigned} open complaint${stats.assigned === 1 ? '' : 's'} first.` : 'No complaints assigned — great work today!'}
+          {stats.expectedVisitors > 0 ? ` ${stats.expectedVisitors} visitor${stats.expectedVisitors === 1 ? '' : 's'} expected for check-in.` : ''}
+        </p>
+      </Card>
+
       <Card title="My open tasks">
         {tasks.length === 0 ? (
           <EmptyState icon={CheckCircle2} title="All clear" message="No tasks assigned to you right now." />
