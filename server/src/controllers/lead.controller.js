@@ -36,6 +36,9 @@ export const listLeads = asyncHandler(async (req, res) => {
   if (stage) {
     if (!LEAD_STAGES.includes(stage)) throw new ApiError(422, 'Invalid stage filter');
     q.stage = stage;
+  } else {
+    // By default, hide converted and lost leads — they're done.
+    q.stage = { $nin: ['converted', 'lost'] };
   }
   if (search) {
     const rx = { $regex: String(search).trim(), $options: 'i' };
