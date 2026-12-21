@@ -14,6 +14,8 @@ const ForgotPassword = lazy(() => import('./pages/public/ForgotPassword.jsx'));
 const ResetPassword = lazy(() => import('./pages/public/ResetPassword.jsx'));
 const Book = lazy(() => import('./pages/public/Book.jsx'));
 const VerifyReceipt = lazy(() => import('./pages/public/VerifyReceipt.jsx'));
+const Pgs = lazy(() => import('./pages/public/Pgs.jsx'));
+const PgDetail = lazy(() => import('./pages/public/PgDetail.jsx'));
 const Terms = lazy(() => import('./pages/public/Terms.jsx'));
 const Privacy = lazy(() => import('./pages/public/Privacy.jsx'));
 const Pay = lazy(() => import('./pages/public/Pay.jsx'));
@@ -32,6 +34,7 @@ const Attendance = lazy(() => import('./pages/admin/Attendance.jsx'));
 const Access = lazy(() => import('./pages/admin/Access.jsx'));
 const Rents = lazy(() => import('./pages/admin/Rents.jsx'));
 const AdminComplaints = lazy(() => import('./pages/admin/Complaints.jsx'));
+const AdminReviews = lazy(() => import('./pages/admin/Reviews.jsx'));
 const Maintenance = lazy(() => import('./pages/admin/Maintenance.jsx'));
 const Assets = lazy(() => import('./pages/admin/Assets.jsx'));
 const AdminNotices = lazy(() => import('./pages/admin/Notices.jsx'));
@@ -86,6 +89,8 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/book" element={<Book />} />
         <Route path="/verify/:id" element={<VerifyReceipt />} />
+        <Route path="/pgs" element={<Pgs />} />
+        <Route path="/pg/:slug" element={<PgDetail />} />
         <Route path="/pay/:token" element={<Pay />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
@@ -111,6 +116,7 @@ export default function App() {
             <Route path="access" element={<Access />} />
             <Route path="rents" element={<Rents />} />
             <Route path="complaints" element={<AdminComplaints />} />
+            <Route path="reviews" element={<AdminReviews />} />
             <Route path="maintenance" element={<Maintenance />} />
             <Route path="assets" element={<Assets />} />
             <Route path="approvals" element={<Approvals />} />

@@ -44,6 +44,7 @@ const NAV = {
     { to: '/admin/billing', label: 'Billing & Plan', icon: CreditCard },
     { group: 'Operations' },
     { to: '/admin/complaints', label: 'Complaints', icon: Wrench },
+    { to: '/admin/reviews', label: 'Reviews', icon: Star },
     { to: '/admin/agreements', label: 'Agreements', icon: FileSignature },
     { to: '/admin/notices', label: 'Notices', icon: Megaphone },
     { to: '/admin/food-menu', label: 'Food Menu', icon: UtensilsCrossed },

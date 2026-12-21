@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, Check, Menu, X, Plus, MessageCircle, Smartphone, BadgeCheck, Languages, Timer, Wallet,
   Zap, ReceiptText, HandCoins, ShieldCheck, UserCog, XCircle, CheckCircle2, Play,
+  Star, BedDouble, Rupee,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
@@ -581,6 +582,42 @@ export default function Landing() {
           </motion.div>
         </Section>
       </div>
+
+      {/* Find PGs — browse & compare */}
+      <Section className="py-16 sm:py-20">
+        <motion.div {...reveal} className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold text-brand-600 dark:text-brand-400">Browse PGs</p>
+          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight text-slate-900 sm:text-[36px] dark:text-white">
+            Find your next PG in minutes
+          </h2>
+          <p className="mt-3 text-[16px] leading-relaxed text-slate-600 dark:text-slate-300">
+            Compare PGs by rating, rent and availability. Read real resident reviews and pick the one that fits you.
+          </p>
+        </motion.div>
+
+        <motion.div {...reveal} className="mt-10">
+          <Link
+            to="/pgs"
+            className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-8 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(29,78,137,0.8)] transition duration-200 hover:-translate-y-px hover:bg-brand-700"
+          >
+            Browse all PGs <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </motion.div>
+
+        {/* Feature chips */}
+        <motion.div {...reveal} className="mt-8 flex flex-wrap justify-center gap-3">
+          {[
+            { icon: Star, label: 'Real resident reviews' },
+            { icon: BedDouble, label: 'Live bed availability' },
+            { icon: Rupee, label: 'Transparent rent' },
+          ].map((f) => (
+            <div key={f.label} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface px-4 py-2.5 text-sm text-slate-600 dark:text-slate-300">
+              <f.icon className="h-4 w-4 text-brand-500" />
+              {f.label}
+            </div>
+          ))}
+        </motion.div>
+      </Section>
 
       {/* CTA */}
       <Section className="py-16 sm:py-20">

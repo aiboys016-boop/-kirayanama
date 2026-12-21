@@ -47,6 +47,7 @@ import platformRoutes from './routes/platform.routes.js';
 import billingRoutes from './routes/billing.routes.js';
 import searchRoutes from './routes/search.routes.js';
 import auditRoutes from './routes/audit.routes.js';
+import reviewRoutes from './routes/review.routes.js';
 import { handleWebhook } from './controllers/billing.controller.js';
 
 import { errorHandler, notFound } from './middleware/error.middleware.js';
@@ -177,6 +178,7 @@ app.use('/api/billing', billingRoutes);
 app.use('/api/platform', platformRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/audit-logs', auditRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // ── Single-service deploy: serve the built SPA (client/dist) ──────────
 // One Render/VM service = API + website on the same origin (no CORS, no
