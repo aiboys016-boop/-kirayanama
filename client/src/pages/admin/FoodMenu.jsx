@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import {
   UtensilsCrossed, Plus, Pencil, Trash2, Coffee, Soup, Cookie, Moon, CalendarDays, Sparkles,
+  Calendar, Egg, Flame,
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
 import {
@@ -10,6 +11,17 @@ import {
 } from '../../components/ui';
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+const DAY_BADGE = {
+  monday:    { label: 'Mon', bg: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
+  tuesday:   { label: 'Tue', bg: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300' },
+  wednesday: { label: 'Wed', bg: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
+  thursday:  { label: 'Thu', bg: 'bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-300' },
+  friday:    { label: 'Fri', bg: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300' },
+  saturday:  { label: 'Sat', bg: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' },
+  sunday:    { label: 'Sun', bg: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
+};
+
 const EMPTY = { day: 'monday', date: '', breakfast: '', lunch: '', snacks: '', dinner: '' };
 
 const MEAL_ROWS = [
@@ -118,50 +130,79 @@ export default function AdminFoodMenu() {
         </Card>
       ) : (
         <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {menus.map((m) => (
-            <StaggerItem key={m._id} className="h-full">
-              <div className="group h-full bg-white dark:bg-surface rounded-2xl border border-slate-200/70 dark:border-white/10 shadow-card hover:shadow-soft hover:-translate-y-0.5 transition duration-200 flex flex-col overflow-hidden">
-                <div className="flex items-center justify-between px-5 pt-5">
-                  <div>
-                    <p className="font-semibold text-slate-900 dark:text-white capitalize text-[15px]">{m.day}</p>
-                    <p className="text-xs text-slate-400">{fmtDate(m.date)}</p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                    <UtensilsCrossed className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="px-5 py-4 space-y-2.5 flex-1">
-                  {MEAL_ROWS.map(({ key, label, icon: Icon, tile }) => (
-                    <div key={key} className="flex items-start gap-3">
-                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${tile}`}>
-                        <Icon className="w-3.5 h-3.5" />
+          {menus.map((m) => {
+            const badge = DAY_BADGE[m.day] || DAY_BADGE.monday;
+            const hasSnacks = m.snacks && m.snacks.trim();
+            return (
+              <StaggerItem key={m._id} className="h-full">
+                <div className="group h-full bg-white dark:bg-surface rounded-2xl border border-slate-200/70 dark:border-white/10 shadow-card hover:shadow-soft hover:-translate-y-0.5 transition duration-200 flex flex-col overflow-hidden">
+                  {/* Header — day badge + date */}
+                  <div className="relative px-5 pt-5 pb-4 border-b border-slate-100 dark:border-white/5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold ${badge.bg}`}>
+                          {badge.label}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-white capitalize text-[15px] leading-tight">{m.day}</p>
+                          <p className="text-xs text-slate-400 flex items-center gap-1">
+                            <Calendar className="w-3 h-3" /> {fmtDate(m.date)}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-                        <p className="text-sm text-slate-700 dark:text-slate-200">{m[key] || '—'}</p>
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110">
+                        <UtensilsCrossed className="w-4.5 h-4.5" />
                       </div>
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Meal rows — clean, icon + label + dish */}
+                  <div className="px-5 py-4 space-y-3 flex-1">
+                    {MEAL_ROWS.map(({ key, label, icon: Icon, tile }) => {
+                      const dish = m[key];
+                      const showDish = dish && dish.trim();
+                      return (
+                        <div key={key} className={`flex items-center gap-3 rounded-xl ${showDish ? 'bg-slate-50/60 dark:bg-white/[0.03]' : ''} px-3 py-2`}>
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${tile}`}>
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+                            <p className={`text-sm font-medium truncate ${showDish ? 'text-slate-800 dark:text-slate-100' : 'text-slate-300 dark:text-slate-600'}`}>
+                              {showDish ? dish : 'Not planned'}
+                            </p>
+                          </div>
+                          {key === 'snacks' && showDish && (
+                            <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300 px-2 py-0.5 text-[10px] font-semibold">
+                              <Flame className="w-3 h-3" /> Hot
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Footer — actions */}
+                  <div className="border-t border-slate-100 dark:border-white/10 px-5 py-3 flex items-center justify-end gap-1.5">
+                    <button
+                      onClick={() => openEdit(m)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-brand-600 px-3 py-1.5 rounded-lg hover:bg-brand-50 dark:hover:bg-white/5 transition-colors"
+                      aria-label="Edit"
+                    >
+                      <Pencil className="w-3.5 h-3.5" /> Edit
+                    </button>
+                    <button
+                      onClick={() => setDel(m)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 px-3 py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-rose-500/15 transition-colors"
+                      aria-label="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </button>
+                  </div>
                 </div>
-                <div className="border-t border-slate-100 dark:border-white/10 px-5 py-3 flex items-center justify-end gap-2">
-                  <button
-                    onClick={() => openEdit(m)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-brand-600 px-2.5 py-1.5 rounded-lg hover:bg-brand-50 dark:hover:bg-white/5 transition-colors"
-                    aria-label="Edit"
-                  >
-                    <Pencil className="w-3.5 h-3.5" /> Edit
-                  </button>
-                  <button
-                    onClick={() => setDel(m)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-rose-500/15 transition-colors"
-                    aria-label="Delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
-                  </button>
-                </div>
-              </div>
-            </StaggerItem>
-          ))}
+              </StaggerItem>
+            );
+          })}
         </Stagger>
       )}
 
