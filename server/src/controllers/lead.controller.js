@@ -1,3 +1,4 @@
+import { validatePhone } from '../lib/phoneValidation.js';
 import Lead, { LEAD_SOURCES, LEAD_STAGES } from '../models/Lead.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { moveToTrash } from '../services/recyclebin.service.js';
@@ -8,6 +9,8 @@ function buildLeadData(body, { publicSource = false } = {}) {
 
   if (!name || !String(name).trim()) throw new ApiError(422, 'Name is required');
   if (!phone || !String(phone).trim()) throw new ApiError(422, 'Phone is required');
+  const phoneCheck = validatePhone(phone);
+  if (!phoneCheck.valid) throw new ApiError(422, phoneCheck.error);
 
   let resolvedSource = source;
   if (publicSource) resolvedSource = 'website';

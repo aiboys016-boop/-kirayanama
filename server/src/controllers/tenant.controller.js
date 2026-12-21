@@ -1,3 +1,4 @@
+import { validatePhone, phoneRegex } from '../lib/phoneValidation.js';
 import User from '../models/User.js';
 import Room from '../models/Room.js';
 import Rent from '../models/Rent.js';
@@ -26,20 +27,19 @@ export const createTenant = asyncHandler(async (req, res) => {
   const { name, phone, password, tenantProfile } = req.body;
   const email = String(req.body.email || '').trim().toLowerCase();
   if (!String(name || '').trim()) throw new ApiError(422, 'Name is required');
-  const digits = String(phone || '').replace(/\D/g, '');
-  if (!email && digits.length < 10) throw new ApiError(422, 'Enter a 10-digit mobile number (or an email)');
+  // Phone validation — shared utility for consistent 10-digit check
+  const phoneCheck = validatePhone(phone);
+  if (!email && !phoneCheck.valid) throw new ApiError(422, 'Enter a valid 10-digit mobile number (or an email)');
   if (email) {
     const exists = await User.findOne({ email }).setOptions({ skipTenant: true });
     if (exists) throw new ApiError(409, 'An account with this email already exists');
   }
   // One mobile number = one login, so it can't be used twice in the same PG.
-  if (digits.length >= 10) {
-    const d = digits.slice(-10);
-    const re = new RegExp(`${d.split('').join(String.raw`\D*`)}$`);
-    const dup = await User.findOne({ role: 'tenant', phone: re, isActive: true, 'tenantProfile.status': { $ne: 'moved_out' } }).select('name');
+  if (phoneCheck.valid) {
+    const dup = await User.findOne({ role: 'tenant', phone: phoneRegex(phone), isActive: true, 'tenantProfile.status': { $ne: 'moved_out' } }).select('name');
     if (dup) throw new ApiError(409, `This mobile number is already added for ${dup.name}`);
   }
-  const loginPassword = password || easyPassword(name);
+const loginPassword = password || easyPassword(name);
 
   const tenant = await User.create({
     name,

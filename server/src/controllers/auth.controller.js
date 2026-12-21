@@ -18,6 +18,7 @@ import {
 import { sendEmail, emailTemplates } from '../services/email.service.js';
 import { putFile } from '../services/storage.service.js';
 import QRCode from 'qrcode';
+import { validatePhone, phoneRegex } from '../lib/phoneValidation.js';
 import { recordAudit } from '../services/audit.service.js';
 import { generateSecret, keyuri, verify as verifyTotp } from '../lib/totp.js';
 
@@ -56,6 +57,12 @@ export const register = asyncHandler(async (req, res) => {
   if (!hostelName?.trim()) throw new ApiError(400, 'Hostel / PG name is required');
   const exists = await User.findOne({ email });
   if (exists) throw new ApiError(409, 'An account with this email already exists');
+
+  // Phone validation — proper 10-digit check + duplicate prevention
+  const phoneCheck = validatePhone(phone);
+  if (!phoneCheck.valid) throw new ApiError(422, phoneCheck.error);
+  const phoneDup = await User.findOne({ phone: phoneRegex(phone), isActive: true }).select("name");
+  if (phoneDup) throw new ApiError(409, `This mobile number is already registered for ${phoneDup.name}`);
 
   const org = await Organization.create({
     name: hostelName.trim(),

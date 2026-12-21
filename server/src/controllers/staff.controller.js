@@ -1,3 +1,4 @@
+import { validatePhone, phoneRegex } from '../lib/phoneValidation.js';
 import crypto from 'node:crypto';
 import User from '../models/User.js';
 import Complaint from '../models/Complaint.js';
@@ -12,20 +13,19 @@ const findStaffOrManager = (id) => User.findOne({ _id: id, ...STAFF_OR_MANAGER }
 /** POST /api/staff (admin) */
 export const createStaff = asyncHandler(async (req, res) => {
   const { name, phone, password, staffProfile } = req.body;
-  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
-  let email = String(req.body.email || '').trim().toLowerCase();
-  if (!String(name || '').trim()) throw new ApiError(422, 'Name is required');
-  if (!email && digits.length < 10) throw new ApiError(422, 'Enter a 10-digit mobile number (or an email)');
+  // Phone validation — shared utility for consistent 10-digit check
+  const phoneCheck = validatePhone(phone);
+  if (!email && !phoneCheck.valid) throw new ApiError(422, 'Enter a valid 10-digit mobile number (or an email)');
   if (email) {
     const exists = await User.findOne({ email }).setOptions({ skipTenant: true });
     if (exists) throw new ApiError(409, 'An account with this email already exists');
   } else {
     // Warden / staff without email log in with their mobile number.
-    email = `s${digits}.${crypto.randomBytes(3).toString('hex')}@noemail.kirayanama.in`;
+    email = `s${phoneCheck.digits.slice(-10)}.${crypto.randomBytes(3).toString('hex')}@noemail.kirayanama.in`;
   }
-  if (digits.length === 10) {
-    const re = new RegExp(`${digits.split('').join('\\D*')}$`);
-    const dup = await User.findOne({ role: { $in: ['staff', 'admin'] }, phone: re, isActive: true }).select('name');
+  // One mobile number = one login, so it can't be used twice.
+  if (phoneCheck.valid) {
+    const dup = await User.findOne({ role: { $in: ['staff', 'admin'] }, phone: phoneRegex(phone), isActive: true }).select('name');
     if (dup) throw new ApiError(409, `This mobile number is already used by ${dup.name}`);
   }
   // Easy first password (e.g. "Gopa@4821") instead of one shared default.

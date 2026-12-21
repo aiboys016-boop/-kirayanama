@@ -1,9 +1,12 @@
+import { validatePhone } from '../lib/phoneValidation.js';
 import Visitor from '../models/Visitor.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { notify } from '../services/notification.service.js';
 
 /** POST /api/visitors (tenant) — register expected visitor */
 export const createVisitor = asyncHandler(async (req, res) => {
+  const phoneCheck = validatePhone(req.body.visitorPhone);
+  if (!phoneCheck.valid) throw new ApiError(422, phoneCheck.error);
   const visitor = await Visitor.create({
     tenantId: req.user._id,
     visitorName: req.body.visitorName,

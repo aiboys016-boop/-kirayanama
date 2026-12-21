@@ -1,3 +1,4 @@
+import { validatePhone } from '../lib/phoneValidation.js';
 import Vendor, { VENDOR_CATEGORIES } from '../models/Vendor.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { moveToTrash } from '../services/recyclebin.service.js';
@@ -16,6 +17,10 @@ export const listVendors = asyncHandler(async (req, res) => {
 export const createVendor = asyncHandler(async (req, res) => {
   const { name, category, phone, email, notes } = req.body;
   if (!name) throw new ApiError(400, 'Vendor name is required');
+  if (phone) {
+    const phoneCheck = validatePhone(phone);
+    if (!phoneCheck.valid) throw new ApiError(422, phoneCheck.error);
+  }
   if (category && !VENDOR_CATEGORIES.includes(category)) throw new ApiError(422, 'Invalid category');
   const vendor = await Vendor.create({ name, category, phone, email, notes, createdBy: req.user._id });
   res.status(201).json({ success: true, data: { vendor } });

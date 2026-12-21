@@ -1,3 +1,4 @@
+import { validatePhone } from '../lib/phoneValidation.js';
 import crypto from 'crypto';
 import Booking, { BOOKING_STATUSES, HOLDING_STATUSES } from '../models/Booking.js';
 import Room from '../models/Room.js';
@@ -69,6 +70,8 @@ export const listBookings = asyncHandler(async (req, res) => {
 export const createBooking = asyncHandler(async (req, res) => {
   const { name, phone, email, roomId, moveInDate, rentAmount, securityDeposit, tokenAmount, note, leadId } = req.body;
   if (!name || !phone) throw new ApiError(400, 'Name and phone are required');
+  const phoneCheck = validatePhone(phone);
+  if (!phoneCheck.valid) throw new ApiError(422, phoneCheck.error);
   if (!roomId) throw new ApiError(400, 'A room is required');
   if (!moveInDate) throw new ApiError(400, 'A move-in date is required');
 
