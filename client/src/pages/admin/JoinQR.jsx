@@ -9,7 +9,6 @@ import { Printer, Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../../api/client';
 import { useLang } from '../../lib/i18n.jsx';
-import { pgDisplayName } from '../../lib/demo';
 import { LogoMark } from '../../components/brand/Logo';
 
 export default function JoinQR() {
@@ -20,7 +19,7 @@ export default function JoinQR() {
     api.get('/dashboard/today').then(({ data }) => { setSlug(data.data.pg.slug); setName(data.data.pg.name); }).catch(() => {});
   }, []);
   const url = `${window.location.origin}/book${slug ? `?org=${slug}` : ''}`;
-  const pg = pgDisplayName(name);
+  const pg = name;
 
   return (
     <div className="mx-auto max-w-3xl">

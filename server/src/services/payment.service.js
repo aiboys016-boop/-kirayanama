@@ -46,12 +46,10 @@ export async function createOrder({ amountInRupees, receiptId, notes = {} }) {
   };
 }
 
-/** Fake "mock" payments are only allowed in tests and on the demo server —
+/** Fake "mock" payments are only allowed in tests or when ALLOW_MOCK_PAYMENTS is set —
  *  never on a real PG install (otherwise anyone could mark rent / a plan as paid). */
-export const DEMO_ORG_SLUG = 'shivalik-girls-pg';
 export const mockAllowed = (org) =>
-  process.env.NODE_ENV === 'test' || process.env.ALLOW_MOCK_PAYMENTS === '1'
-  || (process.env.DEMO_MODE === '1' && org?.slug === DEMO_ORG_SLUG);
+  process.env.NODE_ENV === 'test' || process.env.ALLOW_MOCK_PAYMENTS === '1';
 export const gatewayLive = () => isLive();
 
 export function verifySignature({ orderId, paymentId, signature, org = null }) {

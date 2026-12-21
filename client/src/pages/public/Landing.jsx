@@ -9,7 +9,6 @@ import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
 import { warmUp } from '../../api/client';
 import { useLang, LangToggle } from '../../lib/i18n.jsx';
-import { getPublicConfig } from '../../lib/demo';
 import { useStory, StoryPhotos, StoryBars, StoryCard } from '../../components/brand/PhotoStory';
 import { NAV, HERO, FACTS, PAIN, STEPS, SHOWCASE, PRICE, FAQ, CTA, FOOT } from './landingCopy';
 
@@ -381,9 +380,8 @@ export default function Landing() {
   // visitor reads — so "Log in" and "Start free" open instantly.
   useEffect(() => {
     warmUp();
-    getPublicConfig().then((c) => setWa(c?.contactWhatsapp || '')).catch(() => {});
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
-    idle(() => { import('./Login.jsx'); import('./Register.jsx'); import('./Demo.jsx'); });
+    idle(() => { import('./Login.jsx'); import('./Register.jsx'); });
   }, []);
   // Phone-only sticky CTA once the hero buttons scroll away.
   useEffect(() => {
@@ -462,7 +460,6 @@ export default function Landing() {
             <motion.p variants={heroItem} className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600">{L(HERO.sub)}</motion.p>
             <motion.div variants={heroItem} className="mt-8 flex flex-col gap-3 sm:flex-row">
               <PrimaryBtn to="/register">{L(HERO.cta)}</PrimaryBtn>
-              <SecondaryBtn to="/demo">{L(HERO.demo)}</SecondaryBtn>
             </motion.div>
             <motion.button variants={heroItem} type="button" onClick={() => setVideo(true)}
               className="group mt-5 inline-flex items-center gap-3 rounded-full py-1 pr-4 text-left text-[15px] font-semibold text-slate-800">
@@ -595,7 +592,7 @@ export default function Landing() {
               <Link to="/register" className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 font-semibold text-brand-700 transition duration-200 hover:-translate-y-px hover:bg-brand-50 sm:h-12 sm:px-6">
                 {L(NAV.start)} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <Link to="/demo" className="inline-flex h-11 items-center justify-center rounded-xl border border-white/30 px-5 font-semibold text-white transition-colors hover:bg-white/10 sm:h-12 sm:px-6">{L(CTA.demo)}</Link>
+              <Link to="/register" className="inline-flex h-11 items-center justify-center rounded-xl border border-white/30 px-5 font-semibold text-white transition-colors hover:bg-white/10 sm:h-12 sm:px-6">{L(CTA.start)}</Link>
               {waLink && (
                 <a href={waLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 px-5 font-semibold text-white transition-colors hover:bg-white/10 sm:h-12 sm:px-6">
                   <MessageCircle className="h-4 w-4" /> {L(CTA.wa)}
@@ -622,7 +619,6 @@ export default function Landing() {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
             <a href="#pricing" className="hover:text-slate-900">{L(NAV.pricing)}</a>
-            <Link to="/demo" className="hover:text-slate-900">{L(NAV.demo)}</Link>
             <Link to="/terms" className="hover:text-slate-900">{L(FOOT.terms)}</Link>
             <Link to="/privacy" className="hover:text-slate-900">{L(FOOT.privacy)}</Link>
             <a href="mailto:hello@kirayanama.in" className="hover:text-slate-900">{L(FOOT.contact)}</a>
@@ -639,7 +635,7 @@ export default function Landing() {
           <motion.div initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ duration: 0.3, ease: EASE }}
             className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 md:hidden">
             <div className="grid grid-cols-2 gap-2">
-              <Link to="/demo" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">{L(NAV.demo)}</Link>
+              <Link to="/register" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">{L(NAV.start)}</Link>
               <Link to="/register" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-sm font-semibold text-white">{L(NAV.start)} <ArrowRight className="h-4 w-4" /></Link>
             </div>
           </motion.div>

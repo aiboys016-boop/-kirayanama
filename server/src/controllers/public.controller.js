@@ -99,9 +99,7 @@ export const getPayPage = asyncHandler(async (req, res) => {
   const rent = await rentByToken(req.params.token);
   if (!rent) throw new ApiError(404, 'This payment link is invalid or expired');
   const settings = await runWithTenant(rent.orgId, () => getSettings());
-  const org = await Organization.findById(rent.orgId).select('slug').lean();
-  // demoPg lets the demo PG wear the prospect's name; real PGs never do.
-  res.json({ success: true, data: { ...payView(rent, settings), demoPg: process.env.DEMO_MODE === '1' && org?.slug === 'shivalik-girls-pg' } });
+  res.json({ success: true, data: payView(rent, settings) });
 });
 
 /** POST /api/public/pay/:token/claim { utr } — tenant says "I paid". */
@@ -133,18 +131,14 @@ export const claimPayment = asyncHandler(async (req, res) => {
     }
   });
   const settings = await runWithTenant(rent.orgId, () => getSettings());
-  const org = await Organization.findById(rent.orgId).select('slug').lean();
-  // demoPg lets the demo PG wear the prospect's name; real PGs never do.
-  res.json({ success: true, data: { ...payView(rent, settings), demoPg: process.env.DEMO_MODE === '1' && org?.slug === 'shivalik-girls-pg' } });
+  res.json({ success: true, data: payView(rent, settings) });
 });
 
 /** GET /api/public/config — tiny runtime flags for the SPA. */
 export const config = (_req, res) => res.json({
   success: true,
   data: {
-    demo: process.env.DEMO_MODE === '1',
     brand: 'Kirayanama',
-    // Where real owners should go / whom to contact (shown on the demo server's signup page).
     appUrl: process.env.APP_URL || '',
     ephemeral: process.env.USE_MEMORY_DB === 'true', // data resets on restart
     contactWhatsapp: String(process.env.PLATFORM_WHATSAPP || '').replace(/\D/g, ''),

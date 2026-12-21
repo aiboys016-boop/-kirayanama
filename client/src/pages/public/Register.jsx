@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { getPublicConfig } from '../../lib/demo';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -96,8 +95,6 @@ export default function Register() {
   const { register: signup } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const [cfg, setCfg] = useState(null);
-  useEffect(() => { getPublicConfig().then(setCfg); }, []);
   const {
     register,
     handleSubmit,
@@ -131,13 +128,6 @@ export default function Register() {
         </>
       }
     >
-      {cfg?.demo && cfg?.ephemeral && (
-        <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[13px] leading-relaxed text-amber-900">
-          <b>Ye demo server hai</b> — yahan banaya account har restart pe mit jaata hai.
-          {cfg.appUrl && <> Apne PG ke liye asli account: <a className="font-semibold underline" href={`${cfg.appUrl.replace(/\/$/, '')}/register`}>{cfg.appUrl.replace(/^https?:\/\//, '')}</a>.</>}
-          {cfg.contactWhatsapp && <> Ya <a className="font-semibold underline" target="_blank" rel="noreferrer" href={`https://wa.me/${cfg.contactWhatsapp.length === 10 ? '91' + cfg.contactWhatsapp : cfg.contactWhatsapp}?text=${encodeURIComponent('Namaste, mujhe apne PG ke liye Kirayanama chahiye.')}`}>WhatsApp karein</a> — setup hum kar denge.</>}
-        </div>
-      )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* ── Your property ── */}
         <div className="space-y-4">

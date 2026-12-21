@@ -9,7 +9,6 @@ export const NAV = {
   login: { en: 'Log in', hi: 'लॉग इन' },
   start: { en: 'Start free', hi: 'फ़्री शुरू करें' },
   dashboard: { en: 'Open dashboard', hi: 'डैशबोर्ड खोलें' },
-  demo: { en: 'Live demo', hi: 'लाइव डेमो' },
 };
 
 export const HERO = {
@@ -21,15 +20,12 @@ export const HERO = {
     hi: 'रजिस्टर अब रख दीजिए। एक टैप में बिल बनाइए, किरायेदार UPI से सीधे आपके खाते में पैसे भेजें, और हर सुबह एक ही स्क्रीन पर देखिए किसने दिया, किसने नहीं।',
   },
   cta: { en: 'Start free for 30 days', hi: '30 दिन फ़्री शुरू करें' },
-  demo: { en: 'Try the live demo', hi: 'लाइव डेमो देखें' },
   ticks: [
     { en: 'No card needed', hi: 'कार्ड नहीं चाहिए' },
     { en: 'Set up in 10 minutes', hi: '10 मिनट में तैयार' },
     { en: 'Cancel anytime', hi: 'कभी भी बंद करें' },
   ],
   video: { en: 'Watch how it works', hi: 'कैसे चलता है, वीडियो देखें' },
-  videoSub: { en: 'Laptop demo · Hindi video with voice', hi: 'लैपटॉप डेमो · हिंदी आवाज़ वाला वीडियो' },
-  tabWide: { en: 'Laptop demo · 28s', hi: 'लैपटॉप डेमो · 28 सेकंड' },
   tabPhone: { en: 'Hindi video · 49s', hi: 'हिंदी वीडियो · 49 सेकंड' },
   received: { en: 'received', hi: 'मिला' },
   reminders: { en: 'reminders sent', hi: 'रिमाइंडर भेजे' },
@@ -180,7 +176,7 @@ export const PRICE = {
 export const FAQ = {
   kicker: { en: 'FAQ', hi: 'सवाल' },
   title: { en: 'Questions owners ask us', hi: 'मालिक हमसे ये पूछते हैं' },
-  sub: { en: 'Still unsure? Open the demo — it takes one tap and no signup.', hi: 'अभी भी शक है? डेमो खोलिए — एक टैप, कोई साइनअप नहीं।' },
+  sub: { en: 'Still unsure? Sign up free for 30 days — no card needed.', hi: 'अभी भी शक है? 30 दिन के लिए免费 साइनअप करें — कार्ड नहीं चाहिए।' },
   items: [
     { q: { en: 'Is it good for a small PG?', hi: 'क्या छोटे PG के लिए ठीक है?' }, a: { en: 'Yes. It works the same for a 10-bed PG or a 200-bed hostel. Start with Chhota PG and move up only if you grow.', hi: 'हाँ। 10 बेड का PG हो या 200 बेड का हॉस्टल, एक जैसा चलता है। Chhota PG से शुरू करें, बढ़ें तो प्लान बदल लें।' } },
     { q: { en: 'How does rent payment work?', hi: 'किराया कैसे आता है?' }, a: { en: 'Tenants pay by UPI straight to your UPI ID — no payment gateway and no fee. They enter the UTR, you check your bank app and tap “Received”. Cash can be marked too.', hi: 'किरायेदार UPI से सीधे आपकी UPI ID पर भेजते हैं — न गेटवे, न फ़ीस। वो UTR डालते हैं, आप बैंक ऐप में देखकर “मिल गया” दबाते हैं। कैश भी दर्ज कर सकते हैं।' } },
@@ -194,7 +190,6 @@ export const FAQ = {
 export const CTA = {
   title: { en: 'Start this month’s rent on Kirayanama', hi: 'इस महीने का किराया Kirayanama पर शुरू करें' },
   sub: { en: '30 days free. Set up in 10 minutes. Your tenants will thank you.', hi: '30 दिन फ़्री। 10 मिनट में तैयार। आपके किरायेदार भी ख़ुश होंगे।' },
-  demo: { en: 'Try the demo', hi: 'डेमो देखें' },
   wa: { en: 'Chat on WhatsApp', hi: 'WhatsApp पर बात करें' },
 };
 

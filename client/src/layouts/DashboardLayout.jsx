@@ -9,7 +9,7 @@ import {
   Sun, QrCode, MoreHorizontal, SlidersHorizontal, Globe2, Building2,
 } from 'lucide-react';
 import { useLang, LangToggle } from '../lib/i18n.jsx';
-import { pgDisplayName, getPublicConfig, isDemoSession } from '../lib/demo';
+
 import { useAuth } from '../context/AuthContext';
 import { api, assetUrl } from '../api/client';
 import { LogoMark } from '../components/brand/Logo';
@@ -294,8 +294,6 @@ export default function DashboardLayout() {
   const menuRef = useRef(null);
   const { t } = useLang();
   const [advanced, setAdvanced] = useState(() => { try { return localStorage.getItem(ADV_KEY) === '1'; } catch { return false; } });
-  const [demo, setDemo] = useState(false);
-  useEffect(() => { getPublicConfig().then((c) => setDemo(!!c.demo && isDemoSession())); }, []);
   const toggleAdvanced = () => setAdvanced((a) => { const n = !a; try { localStorage.setItem(ADV_KEY, n ? '1' : '0'); } catch { /* ignore */ } return n; });
   const simple = user?.role === 'admin' && !advanced;
   // Seller console link — only for emails in the server's PLATFORM_ADMIN_EMAILS.
@@ -318,7 +316,7 @@ export default function DashboardLayout() {
   const tabs = user?.role === 'admin'
     ? SIMPLE_ADMIN.filter((n) => n.tab).filter(allowedFor(user)).map((n) => ({ ...n, label: t(n.short || n.k) }))
     : user?.role === 'tenant' ? TENANT_TABS.map((n) => ({ ...n, label: t(n.k) })) : null;
-  const pgName = pgDisplayName(orgName);
+  const pgName = orgName;
 
   useEffect(() => {
     const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setUserMenu(false); };
@@ -435,12 +433,6 @@ export default function DashboardLayout() {
             <span className="hidden lg:inline">Search…</span>
             <kbd className="hidden lg:inline rounded-md bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:bg-white/10">⌘K</kbd>
           </button>
-          {demo && <span className="hidden md:inline-flex items-center rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-600">Demo</span>}
-          {demo && user?.role === 'admin' && (
-            <NavLink to="/register" className="inline-flex items-center whitespace-nowrap rounded-full bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700">
-              <span className="lg:hidden">Start free</span><span className="hidden lg:inline">Start your own PG — free</span>
-            </NavLink>
-          )}
           {/* Multi-business switcher — one owner, multiple PGs */}
           <BusinessSwitcher />
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">

@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Mail, Lock, ShieldCheck, User, Wrench, ArrowRight } from 'lucide-react';
+import { Mail, Lock, ShieldCheck, ArrowRight } from 'lucide-react';
 import AuthShell from './AuthShell';
 import { Button, Field, Input, PasswordInput } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { getPublicConfig } from '../../lib/demo';
 import { errMsg, warmUp } from '../../api/client';
 
 const schema = z.object({
@@ -16,20 +15,9 @@ const schema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-const DEMO = [
-  { label: 'Owner',  desc: 'Rent & rooms', email: 'owner@kirayanama.in',  password: 'Admin@123',  icon: ShieldCheck },
-  { label: 'Tenant', desc: 'Pay & receipts', email: 'tenant@kirayanama.in', password: 'Tenant@123', icon: User },
-  { label: 'Staff',  desc: 'Daily tasks', email: 'staff@kirayanama.in',  password: 'Staff@123',  icon: Wrench },
-];
-
 export default function Login() {
-  const { login, loginMfa, demoLogin } = useAuth();
+  const { login, loginMfa } = useAuth();
   const navigate = useNavigate();
-  // Demo buttons only on the demo server (or local dev) — never on a real PG's install.
-  const [showDemo, setShowDemo] = useState(import.meta.env.DEV);
-  useEffect(() => { getPublicConfig().then((c) => c?.demo && setShowDemo(true)).catch(() => {}); }, []);
-  const [params] = useSearchParams();
-  const autoRan = useRef(false);
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   // Start waking the server the moment the page opens (free hosting sleeps).
@@ -42,7 +30,6 @@ export default function Login() {
     window.addEventListener('kirayanama:waking', onWake);
     return () => { clearTimeout(t); window.removeEventListener('kirayanama:waking', onWake); };
   }, [busy]);
-  const [activeDemo, setActiveDemo] = useState(null);
   const [mfa, setMfa] = useState(null); // { mfaToken } once the password step passes
   const [code, setCode] = useState('');
   const {
@@ -51,9 +38,8 @@ export default function Login() {
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema) });
 
-  const doLogin = async (email, password, demoLabel) => {
+  const doLogin = async (email, password) => {
     setBusy(true);
-    if (demoLabel) setActiveDemo(demoLabel);
     try {
       const res = await login(email, password);
       if (res?.mfaRequired) { setMfa({ mfaToken: res.mfaToken }); return; }
@@ -63,7 +49,6 @@ export default function Login() {
       toast.error(errMsg(e, 'Login failed'));
     } finally {
       setBusy(false);
-      setActiveDemo(null);
     }
   };
 
@@ -83,16 +68,6 @@ export default function Login() {
   };
 
   const onSubmit = ({ email, password }) => doLogin(email, password);
-
-  // Dev convenience: /login?demo=tenant (or admin/staff) auto-logs in with a
-  // demo account so a single link lands on that role's dashboard. Dev-only.
-  useEffect(() => {
-    if (!import.meta.env.DEV || autoRan.current) return;
-    const role = params.get('demo');
-    const d = role && DEMO.find((x) => x.label.toLowerCase() === role.toLowerCase());
-    if (d) { autoRan.current = true; doLogin(d.email, d.password, d.label); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // 2FA step — shown after a correct password on an MFA-enabled account.
   if (mfa) {
@@ -148,9 +123,9 @@ export default function Login() {
         <div className="flex justify-end -mt-1">
           <Link to="/forgot-password" className="text-sm text-brand-600 hover:underline font-medium">Forgot password?</Link>
         </div>
-        <Button type="submit" loading={busy && !activeDemo} className="w-full group" size="lg">
-          {busy && !activeDemo ? 'Logging in…' : 'Log in'}
-          {!(busy && !activeDemo) && <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
+        <Button type="submit" loading={busy} className="w-full group" size="lg">
+          {busy ? 'Logging in…' : 'Log in'}
+          {!busy && <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
         </Button>
         {slow && (
           <p role="status" className="kt-fade-up rounded-xl bg-brand-50 px-3 py-2.5 text-center text-[13px] text-brand-800">
@@ -158,47 +133,6 @@ export default function Login() {
           </p>
         )}
       </form>
-
-      {showDemo && <div className="mt-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
-          <p className="text-xs font-medium text-slate-500">Or open the demo as</p>
-          <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
-        </div>
-        <div className="grid grid-cols-3 gap-2.5">
-          {DEMO.map((d) => {
-            const isActive = activeDemo === d.label;
-            return (
-              <button
-                key={d.label}
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  // Demo server → real demo session (auto-renews); local dev → password login.
-                  const role = { Owner: 'admin', Tenant: 'tenant', Staff: 'staff' }[d.label];
-                  try { setBusy(true); setActiveDemo(d.label); const u = await demoLogin(role); navigate(`/${u.role}`); }
-                  catch { doLogin(d.email, d.password, d.label); }
-                }}
-                className="group relative flex flex-col items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition duration-150 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none dark:border-white/10 dark:bg-white/5"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-600 group-hover:text-white dark:bg-brand-500/15 dark:text-brand-200">
-                  <d.icon className="h-4 w-4" strokeWidth={2.2} />
-                </span>
-                <span>
-                  <span className="block text-[13px] font-semibold text-slate-900 dark:text-white">{d.label}</span>
-                  <span className="block text-[11px] leading-tight text-slate-500">{d.desc}</span>
-                </span>
-                {isActive && (
-                  <span className="absolute inset-0 rounded-xl bg-white/60 flex items-center justify-center">
-                    <span className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-[11px] text-slate-400 text-center mt-3">One tap, no password. Demo data resets every night.</p>
-      </div>}
     </AuthShell>
   );
 }

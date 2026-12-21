@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 5000;
     validateEnv();
     initMonitoring();
     await connectDB({
-      // If the in-memory DB had to be restarted, put the demo data back.
+    // If the in-memory DB had to be restarted, re-seed when configured.
       afterHeal: async () => {
         if (process.env.USE_MEMORY_DB === 'true' || process.env.SEED_ON_BOOT === 'true') {
           const { runSeed } = await import('./seed/seed.js');
@@ -21,29 +21,10 @@ const PORT = process.env.PORT || 5000;
       },
     });
 
-    // Optional: auto-seed when running the in-memory DB so the demo
-    // credentials always exist after a restart.
+    // Optional: auto-seed when running the in-memory DB.
     if (process.env.USE_MEMORY_DB === 'true' || process.env.SEED_ON_BOOT === 'true') {
       const { runSeed } = await import('./seed/seed.js');
       await runSeed({ exitAfter: false });
-    }
-
-    // Demo server: reset the demo PG every night (~3 AM IST) so each prospect
-    // sees clean data. Only the demo PG is touched — real PGs are safe.
-    if (process.env.DEMO_MODE === '1') {
-      const resetHour = Number(process.env.DEMO_RESET_HOUR_IST ?? 3);
-      let lastReset = '';
-      setInterval(async () => {
-        const ist = new Date(Date.now() + 5.5 * 3600000);
-        const day = ist.toISOString().slice(0, 10);
-        if (ist.getUTCHours() !== resetHour || lastReset === day) return;
-        lastReset = day;
-        try {
-          const { resetDemoOrg } = await import('./seed/seed.js');
-          await resetDemoOrg();
-          console.log('🔄 Demo PG reset');
-        } catch (e) { console.error('Demo reset failed:', e.message); }
-      }, 15 * 60 * 1000).unref();
     }
 
     const server = app.listen(PORT, () => {

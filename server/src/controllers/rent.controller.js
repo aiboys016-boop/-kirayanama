@@ -338,8 +338,7 @@ export const initiatePayment = asyncHandler(async (req, res) => {
 
 /** GET /api/rents/:id/upi (tenant) — UPI deep-link + payee for a scan-to-pay QR.
  *  Payee details come from config (UPI_VPA / UPI_PAYEE_NAME), never hardcoded.
- *  In dev (no config) a demo VPA is returned so the QR is demonstrable; in
- *  production UPI_VPA must be set or the QR is omitted. */
+ *  In production UPI_VPA must be set or the QR is omitted. */
 export const getUpiIntent = asyncHandler(async (req, res) => {
   const rent = await Rent.findById(req.params.id);
   if (!rent) throw new ApiError(404, 'Rent record not found');
@@ -348,7 +347,7 @@ export const getUpiIntent = asyncHandler(async (req, res) => {
 
   const isProd = process.env.NODE_ENV === 'production';
   const s = await getSettings();
-  const vpa = s.payments?.upiVpa || process.env.UPI_VPA || (isProd ? '' : 'kirayanama.demo@okhdfcbank');
+  const vpa = s.payments?.upiVpa || process.env.UPI_VPA || (isProd ? '' : '');
   const payeeName = s.payments?.upiPayeeName || s.business?.name || process.env.UPI_PAYEE_NAME || process.env.BUSINESS_NAME || 'Kirayanama';
   if (!vpa) return res.json({ success: true, data: { configured: false } });
 

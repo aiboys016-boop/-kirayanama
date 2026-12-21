@@ -106,11 +106,6 @@ export const login = asyncHandler(async (req, res) => {
   // Uniform error for unknown email vs bad password (no account enumeration).
   if (!user) throw new ApiError(401, 'Wrong email / mobile number or password');
 
-  // Shared demo accounts are never locked — one visitor typing a wrong
-  // password must not lock the demo for everyone else.
-  const sharedDemo = process.env.DEMO_MODE === '1' && process.env.NODE_ENV !== 'test' && /^(owner|tenant|staff)@kirayanama\.in$/.test(user.email || '');
-  if (sharedDemo) { user.lockedUntil = undefined; user.failedLoginAttempts = 0; }
-
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     const mins = Math.ceil((user.lockedUntil - Date.now()) / 60000);
     await audit(user, 'login_blocked_locked', req);
@@ -120,7 +115,7 @@ export const login = asyncHandler(async (req, res) => {
   if (!(await user.comparePassword(password))) {
     user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
     let locked = false;
-    if (!sharedDemo && user.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
+    if (user.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
       user.lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60000);
       user.failedLoginAttempts = 0;
       locked = true;
@@ -436,16 +431,4 @@ export const deleteAccount = asyncHandler(async (req, res) => {
 
   res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
   res.json({ success: true, message: 'Your organization and all its data have been permanently deleted.', data: { deleted } });
-});
-
-/** POST /api/auth/demo { role } — DEMO_MODE only: one-tap login as the seeded
- *  owner / tenant / staff so prospects never see a login form. */
-export const demoLogin = asyncHandler(async (req, res) => {
-  if (process.env.DEMO_MODE !== '1') throw new ApiError(404, 'Not found');
-  const map = { admin: 'owner@kirayanama.in', owner: 'owner@kirayanama.in', tenant: 'tenant@kirayanama.in', staff: 'staff@kirayanama.in' };
-  const email = map[String(req.body?.role || 'admin')] || map.admin;
-  const user = await User.findOne({ email });
-  if (!user) throw new ApiError(503, 'Demo is starting — try again in a few seconds');
-  const accessToken = await issueTokens(res, user);
-  res.json({ success: true, data: { user, accessToken } });
 });

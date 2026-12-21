@@ -11,7 +11,6 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { CheckCircle2, Clock, AlertTriangle, Phone, ShieldCheck, Loader2, Zap, Receipt } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
 import { useLang, LangToggle } from '../../lib/i18n.jsx';
-import { getDemoLead } from '../../lib/demo';
 import { LogoMark } from '../../components/brand/Logo';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
@@ -47,8 +46,7 @@ export default function Pay() {
     } catch (e2) { setFormErr(errMsg(e2)); } finally { setSending(false); }
   };
 
-  const demo = d?.demoPg ? getDemoLead() : null;
-  const pgName = demo?.name || d?.pg?.name || '';
+  const pgName = d?.pg?.name || '';
 
   return (
     <div className="min-h-screen bg-[#f7f6f2] dark:bg-night-950">
@@ -77,8 +75,7 @@ export default function Pay() {
               <div className="bg-brand-600 px-5 py-4 text-white">
                 <p className="text-[12px] font-semibold uppercase tracking-wider text-white/70">{t('pay.title')}</p>
                 <h1 className="mt-0.5 text-lg font-bold leading-tight">{pgName}</h1>
-                {d.pg.address && !demo && <p className="text-[12.5px] text-white/75">{d.pg.address}</p>}
-                {demo?.area && <p className="text-[12.5px] text-white/75">{demo.area}, Haldwani</p>}
+                {d.pg.address && <p className="text-[12.5px] text-white/75">{d.pg.address}</p>}
               </div>
               <div className="px-5 py-4">
                 <p className="text-sm text-slate-500">{d.tenant}{d.room ? ` · ${t('pay.room')} ${d.room}` : ''}</p>
@@ -135,7 +132,7 @@ export default function Pay() {
                         <p className="mt-2 text-[12.5px] text-slate-500">{t('pay.scan')}</p>
                       </div>
                     )}
-                    <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-[12.5px] text-slate-600">{t('pay.to')}: <b>{demo?.name || d.upi.payee}</b> · <span className="font-mono">{d.upi.vpa}</span></p>
+                    <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-center text-[12.5px] text-slate-600">{t('pay.to')}: <b>{d.upi.payee}</b> · <span className="font-mono">{d.upi.vpa}</span></p>
 
                     <form onSubmit={submit} className="mt-5 border-t border-slate-100 pt-4">
                       <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">2</p>
@@ -160,7 +157,7 @@ export default function Pay() {
               </>
             )}
 
-            {d.pg.phone && !demo && (
+            {d.pg.phone && (
               <a href={`tel:${d.pg.phone.replace(/\s+/g, '')}`} className="mt-4 flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700"><Phone className="h-4 w-4" />{t('pay.call')}</a>
             )}
             <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[12px] text-slate-400"><ShieldCheck className="h-3.5 w-3.5" />{t('pay.safe')}</p>

@@ -580,22 +580,6 @@ export async function runSeed({ exitAfter = true } = {}) {
   }
 }
 
-/**
- * Wipe ONLY the demo PG (every document carrying its orgId + the org itself)
- * and seed it fresh. Real PGs on the same database are never touched.
- */
-export async function resetDemoOrg() {
-  const org = await Organization.findOne({ slug: 'shivalik-girls-pg' });
-  if (org) {
-    for (const model of Object.values(mongoose.models)) {
-      if (model.modelName === 'Organization' || !model.schema.path('orgId')) continue;
-      await model.deleteMany({ orgId: org._id }).setOptions({ skipTenant: true });
-    }
-    await Organization.deleteOne({ _id: org._id });
-  }
-  await runSeed({ exitAfter: false });
-}
-
 // Standalone execution
 if (process.argv[1] && process.argv[1].endsWith('seed.js')) {
   runSeed({ exitAfter: true }).catch((err) => {

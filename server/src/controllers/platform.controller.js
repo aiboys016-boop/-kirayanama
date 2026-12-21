@@ -13,7 +13,6 @@ import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { PLANS, getPlan, planPrice } from '../lib/plans.js';
 import { subscriptionState, invalidateOrgCache } from '../middleware/subscription.middleware.js';
 import { runWithTenant } from '../lib/tenantContext.js';
-import { DEMO_ORG_SLUG } from '../services/payment.service.js';
 
 export const platformEmails = () =>
   String(process.env.PLATFORM_ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
@@ -48,14 +47,14 @@ export const listOrgs = asyncHandler(async (_req, res) => {
     const until = sub.status === 'trialing' ? sub.trialEndsAt : sub.currentPeriodEnd;
     const id = String(o._id);
     return {
-      id, name: o.name, slug: o.slug, createdAt: o.createdAt, demo: o.slug === DEMO_ORG_SLUG, own: !!ownerOf[String(o._id)] && platformEmails().includes(String(ownerOf[String(o._id)].email).toLowerCase()),
+      id, name: o.name, slug: o.slug, createdAt: o.createdAt, own: !!ownerOf[String(o._id)] && platformEmails().includes(String(ownerOf[String(o._id)].email).toLowerCase()),
       owner: ownerOf[id] ? { name: ownerOf[id].name, email: ownerOf[id].email, phone: ownerOf[id].phone || o.phone || '' } : null,
       plan: getPlan(sub.planId)?.name || sub.planId, planId: sub.planId, status: sub.status, state,
       until, daysLeft: daysLeft(until),
       rooms: r[id]?.rooms || 0, beds: r[id]?.beds || 0, tenants: t[id]?.n || 0, rentsPaid30d: p[id]?.n || 0,
     };
   });
-  const real = rows.filter((x) => !x.demo && !x.own);
+  const real = rows.filter((x) => !x.own);
   const mrr = real.filter((x) => x.state === 'active' && x.status === 'active')
     .reduce((s, x) => s + (getPlan(x.planId)?.priceMonthly || 0), 0);
   res.json({

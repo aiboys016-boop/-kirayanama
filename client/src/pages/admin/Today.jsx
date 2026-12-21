@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
 import { useLang } from '../../lib/i18n.jsx';
-import { pgDisplayName } from '../../lib/demo';
+
 import { inr, fmtDate, Skeleton } from '../../components/ui';
 import { AnimatedNumber, Stagger, StaggerItem } from '../../components/ui/motion';
 
@@ -147,7 +147,7 @@ export default function Today() {
     load();
   });
 
-  const pgName = pgDisplayName(d?.pg?.name);
+  const pgName = d?.pg?.name;
   const freeShare = useMemo(() => {
     if (!d) return '';
     const lines = d.tasks.freeRooms.slice(0, 6).map((r) => `• Room ${r.room}: ${r.free} bed — ${inr(r.rent)}/month`);
