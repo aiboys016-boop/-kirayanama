@@ -240,7 +240,7 @@ export default function Rents() {
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={Wallet}
           accent
@@ -433,7 +433,7 @@ export default function Rents() {
         <p className="text-sm text-slate-500 mb-4">
           Creates a rent record for every <b className="text-slate-700 dark:text-slate-200">active tenant with a room</b>. Existing records for the month are skipped — safe to re-run.
         </p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <Field label="Month">
             <Select value={gen.month} onChange={(e) => setGen((g) => ({ ...g, month: Number(e.target.value) }))}>
               {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
@@ -495,7 +495,7 @@ export default function Rents() {
               </div>
 
               {elec.mode === 'units' ? (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Units consumed">
                     <Input type="number" min={0} value={elec.units} onChange={(e) => setElec((s) => ({ ...s, units: e.target.value }))} placeholder="e.g. 120" />
                   </Field>
@@ -579,7 +579,7 @@ export default function Rents() {
 
       {/* Adjust modal */}
       <Modal open={!!adjustFor} onClose={() => setAdjustFor(null)} title="Adjust amounts">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Late fee (₹)">
             <Input type="number" min={0} value={adjust.lateFee} onChange={(e) => setAdjust((a) => ({ ...a, lateFee: Number(e.target.value) }))} />
           </Field>

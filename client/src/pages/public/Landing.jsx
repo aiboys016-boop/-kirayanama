@@ -4,7 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, Check, Menu, X, Plus, MessageCircle, Smartphone, BadgeCheck, Languages, Timer, Wallet,
   Zap, ReceiptText, HandCoins, ShieldCheck, UserCog, XCircle, CheckCircle2, Play,
-  Star, BedDouble, Rupee,
+  Star, BedDouble, IndianRupee,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LogoMark } from '../../components/brand/Logo';
@@ -135,8 +135,6 @@ function HeroPhone({ L }) {
 
 /* 49-second explainer (Hindi voiceover), rendered with HyperFrames from the real app screens. */
 const VIDEOS = {
-  wide: { src: '/kirayanama-demo-laptop.mp4', poster: '/kirayanama-demo-laptop-poster.jpg', ratio: '16 / 9',
-    cls: 'w-[min(92vw,1120px)] max-h-[78vh]' },
   phone: { src: '/kirayanama-video.mp4', poster: '/kirayanama-video-poster.jpg', ratio: '9 / 16',
     cls: 'max-h-[78vh] w-auto' },
 };
@@ -279,7 +277,7 @@ function BedCalculator({ L, yearly }) {
         className="kt-range mt-5 w-full"
         style={{ background: `linear-gradient(to right, var(--color-brand-600) ${pct}%, #e2e8f0 ${pct}%)` }}
       />
-      <div className="mt-6 grid grid-cols-3 gap-3 text-center">
+      <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
         <div className="rounded-xl bg-slate-50 px-2 py-3">
           <p className="text-[12px] font-medium text-slate-500">{L(PRICE.calcPlan)}</p>
           <p className="mt-1 text-[16px] font-bold text-slate-900 sm:text-[18px]">{plan.name}</p>
@@ -437,7 +435,7 @@ export default function Landing() {
                 {navLinks.map(([l, h]) => (
                   <a key={h} href={h} onClick={() => setMobileNav(false)} className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-slate-700 hover:bg-slate-50">{l}</a>
                 ))}
-                <div className="mt-2 grid grid-cols-2 gap-2 pb-2">
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 pb-2">
                   <Link to="/login" className="flex h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-800">{L(NAV.login)}</Link>
                   <Link to={user ? `/${user.role}` : '/register'} className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white">{user ? L(NAV.dashboard) : L(NAV.start)}</Link>
                 </div>
@@ -609,7 +607,7 @@ export default function Landing() {
           {[
             { icon: Star, label: 'Real resident reviews' },
             { icon: BedDouble, label: 'Live bed availability' },
-            { icon: Rupee, label: 'Transparent rent' },
+            { icon: IndianRupee, label: 'Transparent rent' },
           ].map((f) => (
             <div key={f.label} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface px-4 py-2.5 text-sm text-slate-600 dark:text-slate-300">
               <f.icon className="h-4 w-4 text-brand-500" />

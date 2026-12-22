@@ -75,7 +75,7 @@ export default function Assets() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> Add asset</Button>}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={IndianRupee} accent label="Asset value" value={inr(kpis.totalValue)} sub={`${kpis.units} item${kpis.units === 1 ? '' : 's'}`} />
         <StatCard icon={Boxes} tone="indigo" label="Assets" value={kpis.count} sub="Line items" />
         <StatCard icon={Wrench} tone="amber" label="Under repair" value={kpis.underRepair} sub="Being fixed" />
@@ -137,24 +137,24 @@ export default function Assets() {
       <Modal open={!!form} onClose={() => setForm(null)} title={form?._id ? 'Edit asset' : 'Add asset'}>
         {form && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Name" required><Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Ceiling fan" /></Field>
               <Field label="Category"><Select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>{CATEGORIES.map((c) => <option key={c} value={c}>{cap(c)}</option>)}</Select></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Room" hint="Or leave blank for a common area"><Select value={form.roomId} onChange={(e) => setForm((f) => ({ ...f, roomId: e.target.value }))}><option value="">— Common / not a room —</option>{rooms.map((r) => <option key={r._id} value={r._id}>Room {r.roomNumber}</option>)}</Select></Field>
               <Field label="Location" hint="If not in a room"><Input value={form.location} onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))} placeholder="e.g. Lobby, Store" disabled={!!form.roomId} /></Field>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <Field label="Condition"><Select value={form.condition} onChange={(e) => setForm((f) => ({ ...f, condition: e.target.value }))}>{CONDITIONS.map((c) => <option key={c} value={c}>{cap(c)}</option>)}</Select></Field>
               <Field label="Status"><Select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}>{STATUSES.map((s) => <option key={s} value={s}>{cap(s)}</option>)}</Select></Field>
               <Field label="Quantity"><Input type="number" min={1} value={form.quantity} onChange={(e) => setForm((f) => ({ ...f, quantity: e.target.value }))} /></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Purchase cost (₹)" hint="Optional"><Input type="number" min={0} value={form.purchaseCost} onChange={(e) => setForm((f) => ({ ...f, purchaseCost: e.target.value }))} /></Field>
               <Field label="Purchase date" hint="Optional"><Input type="date" value={form.purchaseDate} onChange={(e) => setForm((f) => ({ ...f, purchaseDate: e.target.value }))} /></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Serial no." hint="Optional"><Input value={form.serialNo} onChange={(e) => setForm((f) => ({ ...f, serialNo: e.target.value }))} /></Field>
               <Field label="Note" hint="Optional"><Input value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} /></Field>
             </div>

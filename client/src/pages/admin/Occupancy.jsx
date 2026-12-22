@@ -156,7 +156,7 @@ export default function Occupancy() {
       ) : (
         <>
           {/* KPI strip — the money story */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard icon={Percent} accent label="Occupancy" value={`${k.occupancyPct}%`} sub={`${k.occupiedBeds}/${k.totalBeds} beds filled`} />
             <StatCard icon={DoorClosed} tone="green" label="Vacant beds" value={k.vacantBeds} sub={`${k.reservedBeds} reserved`} />
             <StatCard icon={TrendingDown} tone={k.leakage > 0 ? 'red' : 'green'} label="Revenue leakage" value={inr(k.leakage)} sub="Lost to empty beds / mo" />
@@ -231,12 +231,12 @@ export default function Occupancy() {
       <Modal open={!!form} onClose={() => setForm(null)} title="Reserve a bed">
         {form && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Resident name" required><Input value={form.name} onChange={set('name')} placeholder="e.g. Ananya Roy" /></Field>
               <Field label="Phone" required><Input value={form.phone} onChange={set('phone')} placeholder="10-digit mobile" /></Field>
             </div>
             <Field label="Email" hint="Optional — used for the move-in invite"><Input value={form.email} onChange={set('email')} placeholder="resident@example.com" /></Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Room" required>
                 <Select value={form.roomId} onChange={set('roomId')}>
                   <option value="">Select a room</option>
@@ -245,7 +245,7 @@ export default function Occupancy() {
               </Field>
               <Field label="Move-in date" required><Input type="date" value={form.moveInDate} onChange={set('moveInDate')} /></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Security deposit (₹)"><Input type="number" min={0} value={form.securityDeposit} onChange={set('securityDeposit')} /></Field>
               <Field label="Token paid (₹)" hint="Optional"><Input type="number" min={0} value={form.tokenAmount} onChange={set('tokenAmount')} /></Field>
             </div>

@@ -114,7 +114,7 @@ export default function Inspections() {
 
       {loading ? <Spinner /> : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard icon={ClipboardCheck} accent label="Inspections" value={inspections.length} sub="All reports" />
             <StatCard icon={AlertTriangle} label="Drafts" value={draftCount} sub="In progress" />
             <StatCard icon={CheckCircle2} label="Completed" value={completedCount} sub="Finalised" />
@@ -217,7 +217,7 @@ export default function Inspections() {
                     )}
                   </div>
                   {flagged && (
-                    <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {isDraft ? (
                         <>
                           <Input type="number" min={0} value={it.deduction || ''} onChange={(e) => setItem(idx, { deduction: Number(e.target.value) || 0 })} placeholder="Deduction ₹" />

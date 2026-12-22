@@ -86,7 +86,7 @@ export default function StaffComplaints() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard icon={ClipboardList} label="Assigned" value={assignedCount} tone="blue" sub="Awaiting start" />
             <StatCard icon={Loader2} label="In progress" value={inProgressCount} tone="amber" sub="Being worked on" />
             <StatCard icon={CheckCircle2} label="Resolved" value={resolvedCount} tone="green" sub="Completed by you" />

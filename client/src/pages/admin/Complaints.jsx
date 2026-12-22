@@ -108,7 +108,7 @@ export default function AdminComplaints() {
       <PageHeader title="Complaints" subtitle={`${complaints.length} total`} />
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Inbox} tone="amber" label="Open" value={openCount} sub="Awaiting action" />
         <StatCard icon={Loader2} tone="blue" label="In progress" value={inProgressCount} sub="Being worked on" />
         <StatCard icon={CheckCircle2} tone="green" label="Resolved" value={resolvedCount} sub="Closed out" />

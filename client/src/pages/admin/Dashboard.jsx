@@ -72,7 +72,7 @@ export default function AdminDashboard() {
     return (
       <div className="space-y-5">
         <Skeleton className="h-9 w-72" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
         </div>
         <div className="grid gap-5 lg:grid-cols-3">
@@ -164,7 +164,7 @@ export default function AdminDashboard() {
       {/* ── Daily Pulse card ────────────────────────── */}
       <StaggerItem>
         <Card title="Today's Pulse">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <MiniStat label="Rent in" value={inr(s.monthCollection)} tone="emerald" />
             <MiniStat label="Expenses out" value={inr(data.today?.expenseOut || 0)} tone="rose" />
             <MiniStat label="Profit today" value={inr(data.today?.profit || 0)} tone="blue" />
@@ -185,7 +185,7 @@ export default function AdminDashboard() {
       </StaggerItem>
 
       {/* ── Summary cards ────────────────────────────────── */}
-      <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Stagger className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((c) => (
           <StaggerItem key={c.label} whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 400, damping: 30 }}>
             <Link to={c.to} className="block rounded-2xl outline-none transition-shadow hover:shadow-soft focus-visible:ring-4 focus-visible:ring-brand-500/20">
@@ -307,7 +307,7 @@ export default function AdminDashboard() {
           )}
         </Card>
         <Card title="Complaints" action={<Link to="/admin/complaints" className={linkCls}>View all<ChevronRight className="h-4 w-4" /></Link>}>
-          <div className="mb-4 grid grid-cols-4 gap-2.5">
+          <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <MiniStat label="Open" value={s.openComplaints} tone="amber" />
             <MiniStat label="In progress" value={s.inProgressComplaints} tone="blue" />
             <MiniStat label="Resolved" value={s.resolvedComplaints} tone="emerald" />
@@ -337,7 +337,7 @@ export default function AdminDashboard() {
         <ActivityFeed limit={7} />
         <div className="space-y-5">
           <Card title="Visitors" action={<Link to="/admin/visitors" className={linkCls}>Visitor log<ChevronRight className="h-4 w-4" /></Link>}>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <MiniStat label="Today" value={s.visitorsToday} />
               <MiniStat label="Inside now" value={s.visitorsInside} tone="emerald" />
               <MiniStat label="Pending" value={s.visitorsPending} tone="amber" />

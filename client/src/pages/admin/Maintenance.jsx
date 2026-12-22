@@ -171,7 +171,7 @@ export default function Maintenance() {
 
       {loading ? <Spinner /> : tab === 'orders' ? (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard icon={Clock} tone="amber" label="Open" value={(counts.open || 0) + (counts.assigned || 0)} sub="Awaiting / assigned" />
             <StatCard icon={Wrench} tone="blue" label="In progress" value={counts.in_progress || 0} sub="Being worked on" />
             <StatCard icon={CheckCircle2} tone="green" label="Completed" value={counts.completed || 0} sub="Done" />
@@ -287,15 +287,15 @@ export default function Maintenance() {
             )}
             <Field label="Title" required><Input value={woForm.title} onChange={(e) => setWoForm((f) => ({ ...f, title: e.target.value }))} placeholder="e.g. Replace tube light in Room 204" /></Field>
             <Field label="Description"><Textarea value={woForm.description} onChange={(e) => setWoForm((f) => ({ ...f, description: e.target.value }))} placeholder="What needs doing?" /></Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Category"><Select value={woForm.category} onChange={(e) => setWoForm((f) => ({ ...f, category: e.target.value }))}>{CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}</Select></Field>
               <Field label="Priority"><Select value={woForm.priority} onChange={(e) => setWoForm((f) => ({ ...f, priority: e.target.value }))}>{['low', 'medium', 'high'].map((p) => <option key={p} value={p}>{catLabel(p)}</option>)}</Select></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Vendor" hint="Optional"><Select value={woForm.vendorId} onChange={(e) => setWoForm((f) => ({ ...f, vendorId: e.target.value }))}><option value="">— Unassigned —</option>{activeVendors.map((v) => <option key={v._id} value={v._id}>{v.name} ({catLabel(v.category)})</option>)}</Select></Field>
               <Field label="Room" hint="Optional"><Select value={woForm.roomId} onChange={(e) => setWoForm((f) => ({ ...f, roomId: e.target.value }))}><option value="">— None —</option>{rooms.map((r) => <option key={r._id} value={r._id}>Room {r.roomNumber}</option>)}</Select></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Scheduled for" hint="Optional"><Input type="date" value={woForm.scheduledFor} onChange={(e) => setWoForm((f) => ({ ...f, scheduledFor: e.target.value }))} /></Field>
               <Field label="Estimated cost (₹)" hint="Optional"><Input type="number" min={0} value={woForm.cost} onChange={(e) => setWoForm((f) => ({ ...f, cost: e.target.value }))} /></Field>
             </div>
@@ -325,11 +325,11 @@ export default function Maintenance() {
       <Modal open={!!vendorForm} onClose={() => setVendorForm(null)} title={vendorForm?._id ? 'Edit vendor' : 'Add vendor'}>
         {vendorForm && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Name" required><Input value={vendorForm.name} onChange={(e) => setVendorForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Spark Electricals" /></Field>
               <Field label="Trade"><Select value={vendorForm.category} onChange={(e) => setVendorForm((f) => ({ ...f, category: e.target.value }))}>{CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}</Select></Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Phone"><Input value={vendorForm.phone} onChange={(e) => setVendorForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+91 90000 00000" /></Field>
               <Field label="Email"><Input type="email" value={vendorForm.email} onChange={(e) => setVendorForm((f) => ({ ...f, email: e.target.value }))} placeholder="vendor@example.com" /></Field>
             </div>

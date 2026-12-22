@@ -413,7 +413,7 @@ export default function Tenants() {
                 <Field label="Email" hint="Optional"><Input type="email" value={form.email} onChange={set('email')} placeholder="optional" /></Field>
                 <Field label="Login password" hint="Blank = we make an easy one and give it to you"><Input type="text" value={form.password} onChange={set('password')} /></Field>
                 <Field label="Emergency contact"><Input value={form.emergencyName} onChange={set('emergencyName')} placeholder="Name" /></Field>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field label="Phone"><Input value={form.emergencyPhone} onChange={set('emergencyPhone')} /></Field>
                   <Field label="Relation"><Input value={form.emergencyRelation} onChange={set('emergencyRelation')} placeholder="Parent" /></Field>
                 </div>

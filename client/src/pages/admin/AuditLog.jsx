@@ -44,7 +44,7 @@ export default function AuditLog() {
       <Card
         title="Recent events"
         action={
-          <div className="w-56">
+          <div className="w-full sm:w-56">
             <Select value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} placeholder="All actions">
               <option value="">All actions</option>
               {Object.keys(ACTIONS).map((a) => <option key={a} value={a}>{ACTIONS[a].label}</option>)}
@@ -76,7 +76,7 @@ export default function AuditLog() {
                       </p>
                     </div>
                     <Badge tone={p.tone}>{p.label}</Badge>
-                    <span className="w-32 shrink-0 text-right font-mono text-[11px] text-slate-400">{fmtDateTime(l.createdAt)}</span>
+                    <span className="w-32 shrink-0 text-right font-mono text-[11px] text-slate-400 hidden sm:block">{fmtDateTime(l.createdAt)}</span>
                   </li>
                 );
               })}

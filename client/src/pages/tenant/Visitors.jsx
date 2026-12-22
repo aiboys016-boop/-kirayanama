@@ -69,7 +69,7 @@ export default function TenantVisitors() {
       />
 
       {!loading && visitors.length > 0 && (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard icon={ClipboardList} label="Total visitors" value={visitors.length} tone="indigo" />
           <StatCard icon={CalendarClock} label="Upcoming" value={upcoming} sub="Expected from now" tone="green" />
           <StatCard icon={CalendarDays} label="This month" value={thisMonth} sub="Pre-registered" tone="amber" />

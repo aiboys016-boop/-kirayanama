@@ -94,7 +94,7 @@ function TaskCard({ icon: Icon, title, sub, count, tone = 'blue', action, childr
 }
 
 const rowCls = 'flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3 px-4 py-3.5 sm:px-5 border-b last:border-b-0 border-slate-100 dark:border-white/5';
-const actCls = 'grid grid-cols-2 gap-2 sm:flex sm:shrink-0';
+const actCls = 'grid grid-cols-1 sm:grid-cols-2 gap-2 sm:flex sm:shrink-0';
 const btn = 'inline-flex h-10 sm:h-9 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition active:scale-[0.97] disabled:opacity-50';
 
 export default function Today() {
@@ -169,7 +169,7 @@ export default function Today() {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
         <Skeleton className="h-16 w-2/3" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
         <Skeleton className="h-48" /><Skeleton className="h-48" />
       </div>
     );
@@ -225,7 +225,7 @@ export default function Today() {
       )}
 
       {/* KPIs */}
-      <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi icon={BedDouble} label={t('kpi.beds')} num={k.filledBeds} suffix={`/${k.totalBeds}`} pct={k.occupancyPct} sub={`${k.freeBeds} ${t('kpi.free')} · ${k.occupancyPct}%`} />
         {k.collected === null ? (
           <>

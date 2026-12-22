@@ -213,8 +213,11 @@ h1, h2, h3 {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ── Phone tables → tidy stacked cards ─────────────────────────────── */
-@media (max-width: 639px) {
+/* ── Phone + tablet tables → tidy stacked cards ───────────────────── */
+/* No horizontal scroll on mobile/tablet — tables become cards */
+.kt-table-wrap { width: 100%; }
+@media (max-width: 1023px) {
+  .kt-table-wrap { overflow: visible; }
   .kt-stack thead { display: none; }
   .kt-stack, .kt-stack tbody { display: block; }
   .kt-stack tbody { border: 0 !important; }
@@ -268,6 +271,40 @@ h1, h2, h3 {
 /* ── Small, consistent micro-interactions ──────────────────────────── */
 button:not(:disabled), a[class*="rounded"] { -webkit-tap-highlight-color: transparent; }
 button:not(:disabled):active { transform: scale(0.98); }
+
+/* ── Mobile touch-target & readability polish ───────────────────────── */
+/* Fingers need ≥40px targets on phones — bump small interactive elements */
+@media (max-width: 639px) {
+  /* All buttons get comfortable tap targets */
+  button, a[role="button"], [class*="cursor-pointer"] {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  /* Form inputs — bigger, easier to tap */
+  input, select, textarea {
+    min-height: 44px;
+    font-size: 16px !important; /* prevents iOS zoom-on-focus */
+  }
+  /* Cards get comfortable padding on phones */
+  .card, [class*="rounded-2xl"], [class*="rounded-xl"] {
+    padding: 14px;
+  }
+  /* Reduce large font sizes that overflow on small screens */
+  .text-3xl { font-size: 1.6rem !important; }
+  .text-2xl { font-size: 1.35rem !important; }
+  .text-[30px] { font-size: 1.6rem !important; }
+  .text-[28px] { font-size: 1.4rem !important; }
+  /* Charts get proper mobile height */
+  .recharts-responsive-container { min-height: 220px !important; }
+  /* Hide dense table columns that add clutter on phones — handled by kt-stack */
+  /* Stat cards — bigger tap targets, no horizontal overflow */
+  [class*="grid-cols-"] > * { min-width: 0; }
+  /* Prevent any accidental horizontal scroll */
+  body { overflow-x: hidden; }
+  /* Line clamp for long text in cards */
+  [class*="truncate"] { max-width: 100%; }
+}
+
 @keyframes kt-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .kt-fade-up { animation: kt-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
 

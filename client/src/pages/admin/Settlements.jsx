@@ -146,7 +146,7 @@ export default function Settlements() {
       />
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={LogOut} tone="amber" label="In move-out queue" value={queue.length} sub="Awaiting / pending close" />
         <StatCard
           icon={CheckCircle2}

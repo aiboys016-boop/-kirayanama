@@ -244,7 +244,7 @@ export default function Rooms() {
       />
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={LayoutGrid} tone="indigo" label="Total rooms" value={total} sub={`${beds} beds`} />
         <StatCard icon={BedDouble} tone="green" label="Occupied" value={occupied} sub={`${filled}/${beds} beds filled`} />
         <StatCard icon={DoorOpen} tone="amber" label="Vacant" value={vacant} sub="Ready to assign" />
@@ -391,7 +391,7 @@ export default function Rooms() {
       <Modal open={!!form} onClose={() => setForm(null)} title={form?._id ? `Edit room ${form.roomNumber}` : 'Add room'}>
         {form && (
           <form onSubmit={save} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Room number" required>
                 <Input value={form.roomNumber} onChange={(e) => setForm((f) => ({ ...f, roomNumber: e.target.value }))} required />
               </Field>
@@ -468,7 +468,7 @@ export default function Rooms() {
       <Modal open={!!bulk} onClose={() => setBulk(null)} title="Add many rooms at once">
         {bulk && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="From room no."><Input inputMode="numeric" value={bulk.from} onChange={(e) => setBulk((b) => ({ ...b, from: e.target.value }))} /></Field>
               <Field label="To room no."><Input inputMode="numeric" value={bulk.to} onChange={(e) => setBulk((b) => ({ ...b, to: e.target.value }))} /></Field>
               <Field label="Floor"><Input type="number" min={0} value={bulk.floor} onChange={(e) => setBulk((b) => ({ ...b, floor: e.target.value }))} /></Field>

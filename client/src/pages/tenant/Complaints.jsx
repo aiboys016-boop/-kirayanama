@@ -126,7 +126,7 @@ export default function TenantComplaints() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard icon={ListChecks}   label="Total raised" value={total}      tone="indigo" />
             <StatCard icon={Loader}       label="Open"         value={open}       tone="amber"  sub="Awaiting fix" />
             <StatCard icon={Wrench}       label="In progress"  value={inProgress} tone="blue" />
@@ -207,7 +207,7 @@ export default function TenantComplaints() {
             <Field label="Description" required>
               <Textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder="What's wrong? When did it start? Where exactly?" rows={4} required maxLength={2000} />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Category" required>
                 <Select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
                   {CATEGORIES.map((c) => <option key={c} value={c} className="capitalize">{c}</option>)}

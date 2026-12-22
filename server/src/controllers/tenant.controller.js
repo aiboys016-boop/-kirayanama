@@ -160,12 +160,11 @@ export const deactivateTenant = asyncHandler(async (req, res) => {
   }
 
   tenant.isActive = false;
-  tenant.tenantProfile = {
-    ...(tenant.tenantProfile?.toObject?.() || {}),
-    roomId: null,
-    status: 'moved_out',
-    moveOutDate: new Date(),
-  };
+  if (tenant.tenantProfile) {
+    tenant.tenantProfile.roomId = null;
+    tenant.tenantProfile.status = 'moved_out';
+    tenant.tenantProfile.moveOutDate = new Date();
+  }
   await tenant.save({ validateBeforeSave: false });
 
   await auditReq(req, 'resident_removed', { targetType: 'User', targetId: tenant._id, meta: { name: tenant.name } });

@@ -74,7 +74,7 @@ export default function Agreements() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> New agreement</Button>}
       />
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard icon={FileSignature} accent label="Agreements" value={agreements.length} sub="All" />
         <StatCard icon={Clock} tone="amber" label="Awaiting signature" value={sent} sub="Sent, unsigned" />
         <StatCard icon={CheckCircle2} tone="green" label="Signed" value={signed} sub="Completed" />
@@ -121,11 +121,11 @@ export default function Agreements() {
                 {tenants.map((t) => <option key={t._id} value={t._id}>{t.name}{t.tenantProfile?.roomId?.roomNumber ? ` · Room ${t.tenantProfile.roomId.roomNumber}` : ''}</option>)}
               </Select>
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Monthly rent (₹)"><Input type="number" min={0} value={form.rentAmount} onChange={(e) => setForm((f) => ({ ...f, rentAmount: e.target.value }))} /></Field>
               <Field label="Security deposit (₹)"><Input type="number" min={0} value={form.depositAmount} onChange={(e) => setForm((f) => ({ ...f, depositAmount: e.target.value }))} /></Field>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <Field label="Start date"><Input type="date" value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))} /></Field>
               <Field label="Term (months)"><Input type="number" min={1} max={60} value={form.durationMonths} onChange={(e) => setForm((f) => ({ ...f, durationMonths: e.target.value }))} /></Field>
               <Field label="Rent due day"><Input type="number" min={1} max={28} value={form.dueDay} onChange={(e) => setForm((f) => ({ ...f, dueDay: e.target.value }))} /></Field>

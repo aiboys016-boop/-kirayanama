@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Star, BedDouble, Rupee, Home, ShieldCheck, ArrowLeft, Clock,
+  Star, BedDouble, IndianRupee, Home, ShieldCheck, ArrowLeft, Clock,
   CheckCircle2, MessageCircle,
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
@@ -150,7 +150,7 @@ export default function PgDetail() {
             </div>
             {pg.rentFrom != null && (
               <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface p-3">
-                <div className="flex items-center gap-1.5 text-xs text-slate-400"><Rupee className="h-3.5 w-3.5" /> {t?.rent || 'Rent'}</div>
+                <div className="flex items-center gap-1.5 text-xs text-slate-400"><IndianRupee className="h-3.5 w-3.5" /> {t?.rent || 'Rent'}</div>
                 <p className="text-lg font-bold text-slate-900 dark:text-white mt-1">₹{pg.rentFrom.toLocaleString('en-IN')}<span className="text-xs font-normal text-slate-400">/mo</span></p>
               </div>
             )}
@@ -279,7 +279,7 @@ export default function PgDetail() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     {t?.roomNumber || 'Room number (optional)'}

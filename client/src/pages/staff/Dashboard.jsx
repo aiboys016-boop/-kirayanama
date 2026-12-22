@@ -89,7 +89,7 @@ export default function StaffDashboard() {
 
       {/* Daily Checklist */}
       <Card title="Today's Checklist">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl bg-slate-50 p-4 text-center dark:bg-white/5">
             <p className="text-2xl font-bold text-brand-600 dark:text-brand-300">{stats.assigned}</p>
             <p className="mt-1 text-xs font-medium text-slate-500">Complaints to handle</p>

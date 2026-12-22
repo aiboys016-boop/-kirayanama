@@ -269,7 +269,7 @@ export function Modal({ open, onClose, title, children, wide }) {
             role="dialog"
             aria-modal="true"
             aria-label={typeof title === 'string' ? title : undefined}
-            className={`relative bg-white rounded-3xl shadow-pop w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto scrollbar-thin dark:bg-surface dark:ring-1 dark:ring-white/10`}
+            className={`relative bg-white rounded-3xl shadow-pop w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto scrollbar-thin dark:bg-surface dark:ring-1 dark:ring-white/10 mx-3 sm:mx-auto`}
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -519,7 +519,7 @@ export function Table({ headers, children }) {
     return () => mo.disconnect();
   }, [headers.join('|')]);
   return (
-    <div className="overflow-x-auto scrollbar-thin">
+    <div className="kt-table-wrap">
       <table ref={ref} className="kt-stack w-full text-sm">
         <thead>
           <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:text-slate-400 dark:border-white/10">

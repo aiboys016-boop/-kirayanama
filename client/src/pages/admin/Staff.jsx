@@ -109,7 +109,7 @@ export default function Staff() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> Add staff</Button>}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Users} label="Total staff" value={stats.total} tone="indigo" sub="All members on record" />
         <StatCard icon={UserCheck} label="Active" value={stats.active} tone="green" sub="Currently working" />
         <StatCard icon={Shield} label="Managers" value={stats.managers} tone="blue" sub="Supervisory roles" />
@@ -210,7 +210,7 @@ export default function Staff() {
             <Field label="Email" hint={form._id ? '' : 'Optional — without email they log in with their mobile number'}>
               <Input type="email" value={form.email?.endsWith('@noemail.kirayanama.in') ? '' : form.email} disabled={!!form._id} placeholder="optional" onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Phone">
                 <Input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
               </Field>

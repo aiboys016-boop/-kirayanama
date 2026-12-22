@@ -67,7 +67,7 @@ export default function Platform() {
     <div className="space-y-5">
       <PageHeader title="Platform — all PGs" subtitle="Kirayanama seller console · activate plans after UPI payment" />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:grid-cols-5">
         {[
           [Building2, 'PGs signed up', t.pgs],
           [IndianRupee, 'Monthly revenue', inr(t.mrr || 0)],
@@ -116,7 +116,7 @@ export default function Platform() {
                     {o.until && <> · {o.state === 'trialing' ? 'trial till' : 'paid till'} <b className={o.daysLeft !== null && o.daysLeft <= 3 ? 'text-orange-700' : 'text-slate-700 dark:text-slate-300'}>{fmtDate(o.until)}</b>{o.daysLeft !== null && ` (${o.daysLeft}d)`}</>}
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <Button size="sm" onClick={() => { setAct(o); setForm({ planId: o.planId && o.planId !== 'pro' ? o.planId : (o.beds > 30 ? 'pro' : 'starter'), months: 1 }); }}>Activate plan</Button>
                   <Button size="sm" variant="secondary" onClick={() => trial(o)}>Trial +7d</Button>
                   {wa(o.owner?.phone) && <a href={wa(o.owner.phone)} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white"><MessageCircle className="h-4 w-4" />WhatsApp</a>}

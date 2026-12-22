@@ -108,7 +108,7 @@ export default function AdminNotices() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> New notice</Button>}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Megaphone} label="Published" value={notices.length} tone="indigo" />
         <StatCard icon={Pin} label="Pinned" value={pinnedCount} tone="green" />
         <StatCard icon={AlertTriangle} label="Urgent" value={urgentCount} tone="red" />
@@ -180,7 +180,7 @@ export default function AdminNotices() {
             <Field label="Content" required>
               <Textarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} rows={5} required maxLength={5000} />
             </Field>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <Field label="Category">
                 <Select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
                   {CATEGORIES.map((c) => <option key={c} value={c} className="capitalize">{cap(c)}</option>)}

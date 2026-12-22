@@ -68,7 +68,7 @@ function CheckoutModal({ checkout, onClose, onDone }) {
 
       {phase === 'select' && (
         <div className="mt-5">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {PAY_METHODS.map((m) => (
               <button
                 key={m.id}
@@ -123,7 +123,7 @@ function CheckoutModal({ checkout, onClose, onDone }) {
             {method === 'card' && (
               <>
                 <Field label="Card number"><Input defaultValue="4111 1111 1111 1111" /></Field>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field label="Expiry"><Input defaultValue="12/27" /></Field>
                   <Field label="CVV"><Input type="password" defaultValue="123" /></Field>
                 </div>
@@ -331,7 +331,7 @@ export default function MyRent() {
 
       {/* ── Summary KPIs ──────────────────────────────────────────────── */}
       {!loading && rents.length > 0 && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard icon={Wallet} tone="green" label="Total paid" value={inr(totalPaid)} sub={`${paidRents.length} month${paidRents.length === 1 ? '' : 's'}`} />
           <StatCard icon={Clock} tone={totalPending > 0 ? 'amber' : 'blue'} label="Pending" value={inr(totalPending)} sub={`${due.length} unpaid`} />
           <StatCard icon={TrendingUp} tone="indigo" label="On-time" value={`${onTimePct}%`} sub={`${onTimeCount}/${paidRents.length || 0} on time`} />

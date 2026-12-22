@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Star, MapPin, BedDouble, Rupee, ArrowRight, Search, SlidersHorizontal,
+  Star, MapPin, BedDouble, IndianRupee, ArrowRight, Search, SlidersHorizontal,
   Home, ShieldCheck, Clock,
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
@@ -141,7 +141,7 @@ export default function Pgs() {
                     </div>
                     {pg.rentFrom != null && (
                       <div className="flex items-center gap-2">
-                        <Rupee className="h-4 w-4 text-slate-400 shrink-0" />
+                        <IndianRupee className="h-4 w-4 text-slate-400 shrink-0" />
                         <span>₹{pg.rentFrom.toLocaleString('en-IN')}/month {pg.rentTo != null && pg.rentTo !== pg.rentFrom && `– ₹${pg.rentTo.toLocaleString('en-IN')}`}</span>
                       </div>
                     )}

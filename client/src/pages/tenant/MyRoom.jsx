@@ -90,7 +90,7 @@ export default function MyRoom() {
       </div>
 
       {/* ── Quick facts ───────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {facts.map((f) => (
           <div key={f.label} className="bg-white dark:bg-surface rounded-2xl border border-slate-200/70 dark:border-white/10 shadow-card p-4 flex items-center gap-3">
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${f.tone}`}>

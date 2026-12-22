@@ -83,7 +83,7 @@ export default function Approvals() {
 
       {loading ? <Spinner /> : (
         <>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard icon={Clock} tone="amber" label="Pending" value={counts.pending || 0} sub={isAdmin ? 'Awaiting your sign-off' : 'Awaiting review'} />
             <StatCard icon={CheckCircle2} tone="green" label="Approved" value={counts.approved || 0} sub="Signed off" />
             <StatCard icon={XCircle} tone="red" label="Rejected" value={counts.rejected || 0} sub="Declined" />
@@ -148,7 +148,7 @@ export default function Approvals() {
       <Modal open={!!form} onClose={() => setForm(null)} title="New approval request">
         {form && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Type"><Select value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>{TYPES.map((t) => <option key={t} value={t}>{cap(t)}</option>)}</Select></Field>
               <Field label="Amount (₹)" hint="Optional"><Input type="number" min={0} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
             </div>

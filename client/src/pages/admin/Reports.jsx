@@ -212,7 +212,7 @@ export default function Reports() {
       </Card>
 
       {!loading && kpis.length > 0 && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {kpis.map((k) => (
             <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} sub={k.sub} tone={k.tone} />
           ))}

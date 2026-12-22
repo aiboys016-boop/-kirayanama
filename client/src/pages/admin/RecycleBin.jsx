@@ -49,7 +49,7 @@ export default function RecycleBin() {
         action={items.length > 0 ? <Button variant="danger" onClick={() => setEmptying(true)}><Trash2 className="w-4 h-4" /> Empty bin</Button> : null}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard icon={Trash2} accent label="In the bin" value={items.length} sub="Deleted items" />
         <StatCard icon={Undo2} tone="green" label="Restorable" value={items.length} sub="One-click restore" />
         <StatCard icon={Clock} tone="amber" label="Kept" value={items.length ? 'Until purged' : '—'} sub="No auto-expiry" />

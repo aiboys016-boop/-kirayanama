@@ -6,7 +6,7 @@ import {
   ClipboardList, UtensilsCrossed, FileBarChart, Bell, LogOut, Menu, X,
   Home, User, FileText, ChevronDown, Wallet, UserPlus, HandCoins, Loader2,
   BedDouble, CalendarCheck, Settings as SettingsIcon, Hammer, ClipboardCheck, CalendarClock, Package, ListChecks, FileSignature, Trash2, ShieldCheck, CreditCard, Search, ScrollText,
-  Sun, QrCode, MoreHorizontal, SlidersHorizontal, Globe2, Building2,
+  Sun, QrCode, MoreHorizontal, SlidersHorizontal, Globe2, Building2, Star,
 } from 'lucide-react';
 import { useLang, LangToggle } from '../lib/i18n.jsx';
 
@@ -24,24 +24,24 @@ const NAV = {
     { to: '/admin/join-qr', label: 'Join QR', icon: QrCode },
     { group: 'Property' },
     { to: '/admin/rooms', label: 'Rooms', icon: DoorOpen },
-    { to: '/admin/occupancy', label: 'Occupancy', icon: BedDouble },
+    { to: '/admin/occupancy', label: 'Beds', icon: BedDouble },
     { to: '/admin/maintenance', label: 'Maintenance', icon: Hammer },
-    { to: '/admin/assets', label: 'Assets', icon: Package },
-    { to: '/admin/inspections', label: 'Inspections', icon: ClipboardCheck },
+    { to: '/admin/assets', label: 'Items', icon: Package },
+    { to: '/admin/inspections', label: 'Checks', icon: ClipboardCheck },
     { group: 'People' },
     { to: '/admin/tenants', label: 'Tenants', icon: Users },
-    { to: '/admin/leads', label: 'Leads', icon: UserPlus },
+    { to: '/admin/leads', label: 'Enquiries', icon: UserPlus },
     { to: '/admin/bookings', label: 'Bookings', icon: CalendarCheck },
     { to: '/admin/staff', label: 'Staff', icon: UserCog },
     { to: '/admin/attendance', label: 'Attendance', icon: CalendarClock },
-    { to: '/admin/access', label: 'Staff Access', icon: ShieldCheck },
+    { to: '/admin/access', label: 'Staff Logins', icon: ShieldCheck },
     { to: '/admin/visitors', label: 'Visitors', icon: ClipboardList },
     { group: 'Money' },
-    { to: '/admin/rents', label: 'Rent & Payments', icon: Banknote },
-    { to: '/admin/expenses', label: 'Expenses & P&L', icon: Wallet },
-    { to: '/admin/settlements', label: 'Settlements', icon: HandCoins },
+    { to: '/admin/rents', label: 'Rent', icon: Banknote },
+    { to: '/admin/expenses', label: 'Expenses', icon: Wallet },
+    { to: '/admin/settlements', label: 'Deposits', icon: HandCoins },
     { to: '/admin/approvals', label: 'Approvals', icon: ListChecks },
-    { to: '/admin/billing', label: 'Billing & Plan', icon: CreditCard },
+    { to: '/admin/billing', label: 'Plan', icon: CreditCard },
     { group: 'Operations' },
     { to: '/admin/complaints', label: 'Complaints', icon: Wrench },
     { to: '/admin/reviews', label: 'Reviews', icon: Star },
@@ -50,13 +50,13 @@ const NAV = {
     { to: '/admin/food-menu', label: 'Food Menu', icon: UtensilsCrossed },
     { to: '/admin/reports', label: 'Reports', icon: FileBarChart },
     { group: 'System' },
-    { to: '/admin/businesses', label: 'Businesses', icon: Building2 },
+    { to: '/admin/businesses', label: 'Other PGs', icon: Building2 },
     { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
-    { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
-    { to: '/admin/recyclebin', label: 'Recycle bin', icon: Trash2 },
+    { to: '/admin/audit', label: 'Activity Log', icon: ScrollText },
+    { to: '/admin/recyclebin', label: 'Deleted Items', icon: Trash2 },
   ],
   tenant: [
-    { to: '/tenant', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/tenant', label: 'Home', icon: LayoutDashboard, end: true },
     { to: '/tenant/room', label: 'My Room', icon: Home },
     { to: '/tenant/rent', label: 'My Rent', icon: Banknote },
     { to: '/tenant/complaints', label: 'Complaints', icon: Wrench },
@@ -68,7 +68,7 @@ const NAV = {
     { to: '/tenant/profile', label: 'Profile', icon: User },
   ],
   staff: [
-    { to: '/staff', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/staff', label: 'Home', icon: LayoutDashboard, end: true },
     { to: '/staff/complaints', label: 'My Tasks', icon: Wrench },
     { to: '/staff/visitors', label: 'Visitor Log', icon: ClipboardList },
     { to: '/staff/approvals', label: 'Approvals', icon: ListChecks },
@@ -167,30 +167,29 @@ const allowedFor = (u) => (item) => {
   return true;
 };
 
-/* Kirayanama Simple mode — the owner's whole month fits in these 6 screens
-   (+ a few "also useful" ones). "All features" reveals the full Kirayanama set. */
+/* Kirayanama Simple mode — dead simple. Owner sees just 4 main things:
+   Today, Beds, Tenants, Rent. Everything else is under "More". */
 const SIMPLE_ADMIN = [
-  { group: 'nav.group.daily' },
-  { to: '/admin', k: 'nav.today', icon: Sun, end: true, tab: true },
-  { to: '/admin/occupancy', k: 'nav.beds', short: 'nav.bedsShort', icon: BedDouble, tab: true },
-  { to: '/admin/tenants', k: 'nav.tenants', icon: Users, tab: true },
-  { to: '/admin/rents', k: 'nav.rent', icon: Banknote, tab: true },
-  { to: '/admin/expenses', k: 'nav.expenses', icon: Wallet },
-  { to: '/admin/settings', k: 'nav.settings', icon: SettingsIcon },
-  { group: 'nav.group.extra' },
-  { to: '/admin/complaints', k: 'nav.complaints', icon: Wrench },
-  { to: '/admin/settlements', k: 'nav.settlements', icon: HandCoins },
-  { to: '/admin/food-menu', k: 'nav.food', icon: UtensilsCrossed },
-  { to: '/admin/notices', k: 'nav.notices', icon: Megaphone },
-  { to: '/admin/join-qr', k: 'nav.joinqr', icon: QrCode },
-  { to: '/admin/billing', k: 'nav.billing', icon: CreditCard },
-  { to: '/admin/businesses', k: 'nav.businesses', icon: Building2 },
+  { to: '/admin', label: 'Today', icon: Sun, end: true, tab: true },
+  { to: '/admin/occupancy', label: 'Beds', short: 'Beds', icon: BedDouble, tab: true },
+  { to: '/admin/tenants', label: 'Tenants', icon: Users, tab: true },
+  { to: '/admin/rents', label: 'Rent', icon: Banknote, tab: true },
+  { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
+  { group: 'More' },
+  { to: '/admin/complaints', label: 'Complaints', icon: Wrench },
+  { to: '/admin/expenses', label: 'Expenses', icon: Wallet },
+  { to: '/admin/food-menu', label: 'Food Menu', icon: UtensilsCrossed },
+  { to: '/admin/notices', label: 'Notices', icon: Megaphone },
+  { to: '/admin/join-qr', label: 'Join QR', icon: QrCode },
+  { to: '/admin/settlements', label: 'Settlements', icon: HandCoins },
+  { to: '/admin/billing', label: 'Plan & Billing', icon: CreditCard },
+  { to: '/admin/businesses', label: 'Other PGs', icon: Building2 },
 ];
 const TENANT_TABS = [
-  { to: '/tenant', k: 'tnav.home', icon: Home, end: true },
-  { to: '/tenant/rent', k: 'tnav.rent', icon: Banknote },
-  { to: '/tenant/complaints', k: 'tnav.complaints', icon: Wrench },
-  { to: '/tenant/food-menu', k: 'tnav.food', icon: UtensilsCrossed },
+  { to: '/tenant', label: 'Home', icon: Home, end: true },
+  { to: '/tenant/rent', label: 'Rent', icon: Banknote },
+  { to: '/tenant/complaints', label: 'Complaints', icon: Wrench },
+  { to: '/tenant/food-menu', label: 'Food', icon: UtensilsCrossed },
 ];
 const ADV_KEY = 'kirayanama-advanced';
 
@@ -310,13 +309,13 @@ export default function DashboardLayout() {
   const platformItem = platform ? [{ group: 'Kirayanama' }, { to: '/admin/platform', label: 'Platform — all PGs', icon: Globe2 }] : [];
   const nav = [
     ...(simple
-      ? SIMPLE_ADMIN.map((n) => (n.group ? { group: t(n.group) } : { ...n, label: t(n.k) }))
+      ? SIMPLE_ADMIN.map((n) => (n.group ? { group: n.group } : { ...n }))
       : (NAV[user?.role] || [])),
     ...platformItem,
   ].filter(allowedFor(user));
   const tabs = user?.role === 'admin'
-    ? SIMPLE_ADMIN.filter((n) => n.tab).filter(allowedFor(user)).map((n) => ({ ...n, label: t(n.short || n.k) }))
-    : user?.role === 'tenant' ? TENANT_TABS.map((n) => ({ ...n, label: t(n.k) })) : null;
+    ? SIMPLE_ADMIN.filter((n) => n.tab).filter(allowedFor(user)).map((n) => ({ ...n, label: n.short || n.label }))
+    : user?.role === 'tenant' ? TENANT_TABS.map((n) => ({ ...n, label: n.label })) : null;
   const pgName = orgName;
 
   useEffect(() => {

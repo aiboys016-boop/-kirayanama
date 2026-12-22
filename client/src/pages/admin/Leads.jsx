@@ -195,7 +195,7 @@ export default function Leads() {
       />
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard icon={Inbox} tone="indigo" label="Total leads" value={total} sub="All enquiries" />
         <StatCard icon={PhoneCall} tone="blue" label="Open" value={open} sub="In progress" />
         <StatCard icon={CheckCircle2} tone="green" label="Converted" value={converted} sub="Became residents" />
@@ -268,7 +268,7 @@ export default function Leads() {
       <Modal open={!!form} onClose={() => setForm(null)} title="Add lead">
         {form && (
           <form onSubmit={save} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Name" required>
                 <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
               </Field>
@@ -279,7 +279,7 @@ export default function Leads() {
             <Field label="Email">
               <Input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Source">
                 <Select value={form.source} onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))}>
                   <option value="walk_in">Walk-in</option>
