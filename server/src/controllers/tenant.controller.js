@@ -73,7 +73,7 @@ const loginPassword = password || easyPassword(name);
   // Welcome message with login details, ready to send on WhatsApp.
   const settings = await getSettings();
   const pgName = settings.business?.name || 'PG';
-  const loginId = digits.length >= 10 ? digits.slice(-10) : email;
+  const loginId = phoneCheck.digits.length >= 10 ? phoneCheck.digits.slice(-10) : email;
   const text = `Namaste ${tenant.name} 🙏\n${pgName} mein aapka swagat hai.\n\n`
     + `Kiraya, receipt, shikayat aur khaane ka menu — sab is app mein:\n${publicBase(req)}/login\n\n`
     + `Login: ${loginId}\nPassword: ${loginPassword}\n\n(Login ke baad Profile mein password badal sakte hain.)`;
