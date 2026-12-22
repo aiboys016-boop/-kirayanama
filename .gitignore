@@ -44,3 +44,7 @@ client/.vite/
 
 # symlinked deps
 node_modules
+
+# scale-test outputs
+server/loadtest/tokens.json
+server/loadtest/profile.json
