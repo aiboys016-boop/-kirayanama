@@ -162,7 +162,7 @@ export default function Attendance() {
       ) : (
         // ── Payroll tab ──
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             <StatCard icon={Wallet} accent label="Monthly payroll" value={inr(payroll.totalSalary)} sub={`${MONTHS[period.month - 1]} ${period.year}`} />
             <StatCard icon={CheckCircle2} tone="green" label="Paid" value={inr(payroll.paidTotal)} sub={`${payroll.rows.filter((r) => r.payroll).length}/${payroll.rows.length} staff`} />
             <StatCard icon={IndianRupee} tone="amber" label="Outstanding" value={inr(Math.max(0, payroll.totalSalary - payroll.paidTotal))} sub="Yet to pay" />

@@ -45,6 +45,10 @@ client/.vite/
 # symlinked deps
 node_modules
 
+# Synthetic QA runtime credentials / fixture tokens (never commit)
+server/qa/runtime-world.json
+server/qa/runtime-*.json
+
 # scale-test outputs
 server/loadtest/tokens.json
 server/loadtest/profile.json

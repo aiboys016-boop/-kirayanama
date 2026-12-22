@@ -108,7 +108,7 @@ export default function AdminNotices() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> New notice</Button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={Megaphone} label="Published" value={notices.length} tone="indigo" />
         <StatCard icon={Pin} label="Pinned" value={pinnedCount} tone="green" />
         <StatCard icon={AlertTriangle} label="Urgent" value={urgentCount} tone="red" />

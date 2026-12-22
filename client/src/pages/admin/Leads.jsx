@@ -195,7 +195,7 @@ export default function Leads() {
       />
 
       {/* KPI strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard icon={Inbox} tone="indigo" label="Total leads" value={total} sub="All enquiries" />
         <StatCard icon={PhoneCall} tone="blue" label="Open" value={open} sub="In progress" />
         <StatCard icon={CheckCircle2} tone="green" label="Converted" value={converted} sub="Became residents" />

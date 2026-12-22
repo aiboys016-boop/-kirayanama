@@ -56,7 +56,7 @@ export default function AdminVisitors() {
         action={<Button onClick={() => setScan(true)}><ScanLine className="w-4 h-4" /> Check in by pass</Button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={Clock} tone="amber" label="Expected" value={countBy('expected')} sub="Awaiting arrival" />
         <StatCard icon={UserCheck} tone="green" label="Checked in" value={countBy('checked_in')} sub="Currently inside" />
         <StatCard icon={UserMinus} tone="blue" label="Checked out" value={countBy('checked_out')} sub="Visit complete" />

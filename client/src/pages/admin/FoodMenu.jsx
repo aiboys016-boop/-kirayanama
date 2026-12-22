@@ -114,7 +114,7 @@ export default function AdminFoodMenu() {
       />
 
       {!loading && menus.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <StatCard icon={UtensilsCrossed} label="Menus planned" value={menus.length} tone="green" />
           <StatCard icon={CalendarDays} label="Days covered" value={`${daysCovered} / 7`} sub="of the week" tone="blue" />
           <StatCard icon={Sparkles} label="Full meal plans" value={fullMeals} sub="breakfast + lunch + dinner" tone="indigo" />

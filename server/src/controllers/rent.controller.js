@@ -272,10 +272,19 @@ export async function assertUtrUnused(utr, rentId) {
 
 /** Adds a payment (full or part) to a bill. Full → marks paid + receipt. */
 export async function recordPayment(rent, { amount, method, ref }) {
+  // Validate before saving Rent: Payment schema validation happens later, and
+  // must never leave an increased paid balance behind after a rejected request.
+  if (!['cash', 'upi', 'card', 'bank_transfer', 'razorpay'].includes(method)) {
+    throw new ApiError(422, 'Choose a valid payment method');
+  }
   // UTRs are case-insensitive on the gateway; assertUtrUnused queries them uppercased, so store
   // the normalised form too — otherwise a lowercase ref here could be re-claimed later and slip
   // past the reuse guard.
   ref = String(ref || '').replace(/\s+/g, '').toUpperCase() || ref;
+  if (method !== 'cash' && ref && (rent.payments || []).some((p) =>
+    p.method !== 'cash' && String(p.ref || '').replace(/\s+/g, '').toUpperCase() === ref)) {
+    throw new ApiError(409, 'This payment reference was already recorded on this bill. Refresh to see the remaining balance.');
+  }
   const due = rentBalance(rent);
   let amt = amount === undefined || amount === null || amount === '' ? due : Math.round(Number(amount));
   if (!Number.isFinite(amt) || amt <= 0) throw new ApiError(422, 'Enter the amount received');

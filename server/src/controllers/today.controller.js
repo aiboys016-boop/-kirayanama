@@ -33,9 +33,9 @@ export const today = asyncHandler(async (req, res) => {
     Room.find({}).select('roomNumber floor capacity currentOccupancy status rentAmount'),
     Rent.find({ month, year }).select('tenantId status totalAmount amountPaid'),
     Rent.find({ 'claim.status': 'claimed', status: { $ne: 'paid' } })
-      .populate('tenantId', 'name phone').populate('roomId', 'roomNumber').sort({ 'claim.at': -1 }),
+      .populate('tenantId', 'name phone tenantProfile.rentAmount').populate('roomId', 'roomNumber').sort({ 'claim.at': -1 }),
     Rent.find({ status: { $in: ['pending', 'overdue'] }, 'claim.status': { $ne: 'claimed' } })
-      .populate('tenantId', 'name phone').populate('roomId', 'roomNumber').sort({ dueDate: 1 }).limit(50),
+      .populate('tenantId', 'name phone tenantProfile.rentAmount').populate('roomId', 'roomNumber').sort({ dueDate: 1 }).limit(50),
     Complaint.find({ status: { $in: ['pending', 'assigned', 'in_progress'] } })
       .select('title priority status createdAt').sort({ createdAt: -1 }).limit(20),
     Expense.find({ date: { $gte: monthStart, $lt: monthEnd } }).select('amount'),
@@ -82,6 +82,8 @@ export const today = asyncHandler(async (req, res) => {
     total: r.totalAmount, paid: r.amountPaid || 0,
     status: r.status, dueDate: r.dueDate, period: periodLabel(r),
     utr: r.claim?.utr || null, claimedAt: r.claim?.at || null,
+    // Why a bill differs from the monthly rent (e.g. "Joined 22 Dec — 10 of 31 days")
+    note: r.note || '', monthly: r.tenantId?.tenantProfile?.rentAmount || null,
   });
 
   const settings = await getSettings();

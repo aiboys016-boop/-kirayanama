@@ -164,10 +164,9 @@ export default function AdminDashboard() {
       {/* ── Daily Pulse card ────────────────────────── */}
       <StaggerItem>
         <Card title="Today's Pulse">
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <MiniStat label="Rent in" value={inr(s.monthCollection)} tone="emerald" />
-            <MiniStat label="Expenses out" value={inr(data.today?.expenseOut || 0)} tone="rose" />
-            <MiniStat label="Profit today" value={inr(data.today?.profit || 0)} tone="blue" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <MiniStat label="Rent in (this month)" value={inr(s.monthCollection)} tone="emerald" />
+            <MiniStat label="Spent today" value={inr(data.today?.expenseOut || 0)} tone="rose" />
             <MiniStat label="Beds filled" value={`${s.occupiedBeds}/${s.totalBeds}`} />
             <MiniStat label="Open complaints" value={s.openComplaints} tone={s.openComplaints > 0 ? 'amber' : 'slate'} />
             <MiniStat label="Overdue rents" value={s.overdueCount} tone={s.overdueCount > 0 ? 'rose' : 'slate'} />

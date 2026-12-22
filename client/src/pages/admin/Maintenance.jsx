@@ -171,7 +171,7 @@ export default function Maintenance() {
 
       {loading ? <Spinner /> : tab === 'orders' ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard icon={Clock} tone="amber" label="Open" value={(counts.open || 0) + (counts.assigned || 0)} sub="Awaiting / assigned" />
             <StatCard icon={Wrench} tone="blue" label="In progress" value={counts.in_progress || 0} sub="Being worked on" />
             <StatCard icon={CheckCircle2} tone="green" label="Completed" value={counts.completed || 0} sub="Done" />

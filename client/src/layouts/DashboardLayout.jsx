@@ -125,7 +125,7 @@ function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-ink-200 shadow-pop z-50 overflow-hidden animate-pop-in dark:bg-surface dark:border-white/10">
+        <div role="region" aria-label="Notifications panel" className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 max-h-[calc(100dvh-148px)] overflow-y-auto bg-white rounded-2xl border border-ink-200 shadow-pop z-50 animate-pop-in dark:bg-surface dark:border-white/10">
           <div className="flex items-center justify-between px-4 py-3 border-b border-ink-100 dark:border-white/10">
             <p className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</p>
             {unread > 0 && <button onClick={markAll} className="text-xs font-semibold text-brand-600 hover:text-brand-700">Mark all read</button>}
@@ -206,13 +206,13 @@ function TabBar({ items, onMore, moreLabel }) {
           <NavLink key={to} to={to} end={end}
             className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold transition-colors ${isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-500 dark:text-slate-400'}`}>
             {({ isActive }) => (<>
-              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-brand-50 dark:bg-white/10' : ''}`}><Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 2.4 : 2} /></span>
+              <span className={`flex h-7 w-12 max-w-full items-center justify-center rounded-full transition-colors ${isActive ? 'bg-brand-50 dark:bg-white/10' : ''}`}><Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 2.4 : 2} /></span>
               <span className="truncate max-w-[72px]">{label}</span>
             </>)}
           </NavLink>
         ))}
         <button onClick={onMore} className="flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-          <span className="flex h-7 w-12 items-center justify-center rounded-full"><MoreHorizontal className="h-[19px] w-[19px]" /></span>
+          <span className="flex h-7 w-12 max-w-full items-center justify-center rounded-full"><MoreHorizontal className="h-[19px] w-[19px]" /></span>
           {moreLabel}
         </button>
       </div>
@@ -322,6 +322,18 @@ export default function DashboardLayout() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const close = (e) => { if (e.key === 'Escape') setSidebarOpen(false); };
+    document.addEventListener('keydown', close);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', close);
+    };
+  }, [sidebarOpen]);
+
   // Each new page starts at the top (no landing mid-way down a long list).
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
 
@@ -353,7 +365,7 @@ export default function DashboardLayout() {
       {sidebarOpen && <div className="fixed inset-0 bg-slate-900/40 z-30 animate-[kt-fade_.2s_ease-out] lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar — clean light SaaS rail; deep surface in dark mode */}
-      <aside className={`fixed lg:sticky top-0 h-screen w-[264px] bg-white border-r border-slate-200/80 z-40 flex flex-col transition-transform duration-200 dark:bg-sidebar dark:border-white/[0.06] ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+      <aside className={`fixed lg:sticky top-0 h-dvh w-[264px] bg-white border-r border-slate-200/80 z-40 flex flex-col transition-transform duration-200 dark:bg-sidebar dark:border-white/[0.06] ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
         {/* Brand */}
         <div className="h-16 flex items-center gap-3 px-5">
           <LogoMark size={38} />
@@ -399,12 +411,12 @@ export default function DashboardLayout() {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="select-none h-16 bg-[#f7f6f2] border-b border-slate-200/80 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar dark:border-white/10">
+        <header className="select-none min-h-16 py-2 flex-wrap bg-[#f7f6f2] border-b border-slate-200/80 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 sticky top-0 z-20 dark:bg-sidebar dark:border-white/10">
           <button className="lg:hidden text-slate-500 hover:text-slate-800 dark:text-slate-300" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu className="w-6 h-6" /></button>
           {/* Command palette trigger */}
           <button
             onClick={openCommandPalette}
-            className="group flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 h-9 text-sm text-zinc-400 transition-colors hover:border-zinc-400 hover:text-zinc-600 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20"
+            className="group hidden sm:flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 h-9 text-sm text-zinc-400 transition-colors hover:border-zinc-400 hover:text-zinc-600 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20"
             aria-label="Search (Command K)"
           >
             <Search className="w-4 h-4" />
@@ -412,8 +424,8 @@ export default function DashboardLayout() {
             <kbd className="hidden lg:inline rounded-md bg-ink-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:bg-white/10">⌘K</kbd>
           </button>
           {/* Multi-business switcher — one owner, multiple PGs */}
-          <BusinessSwitcher />
-          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="min-w-0 flex-1 sm:flex-none"><BusinessSwitcher /></div>
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-1 sm:gap-1.5">
             <LangToggle />
             <span className="hidden md:inline-flex"><ThemeToggle /></span>
             <NotificationBell />

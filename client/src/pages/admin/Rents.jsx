@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Banknote, BellRing, FileDown, CheckCircle2, CalendarPlus, Pencil, Wallet, Clock, AlertTriangle, Zap, MessageCircle, Smartphone } from 'lucide-react';
+import { Banknote, BellRing, FileDown, CheckCircle2, CalendarPlus, Pencil, Wallet, Clock, AlertTriangle, Zap, MessageCircle } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
 import {
   Button, Card, Field, Input, Select, Modal, TableSkeleton, EmptyState,
@@ -196,6 +196,13 @@ export default function Rents() {
   );
   const collectionPct = totals.monthTotal > 0 ? Math.round((totals.collected / totals.monthTotal) * 100) : 0;
   const unpaid = rents.filter((r) => r.status !== 'paid');
+  // Only show Electricity / Late fee / Discount columns when some bill actually has them.
+  const cols = {
+    elec: rents.some((r) => r.electricityCharge),
+    late: rents.some((r) => r.lateFee),
+    disc: rents.some((r) => r.discount),
+  };
+  const actBtn = 'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors';
   const overdue = rents.filter((r) => r.status === 'overdue');
   const allUnpaidSelected = unpaid.length > 0 && unpaid.every((r) => selected.has(r._id));
   const toggleAll = () => setSelected(allUnpaidSelected ? new Set() : new Set(unpaid.map((r) => r._id)));
@@ -241,39 +248,26 @@ export default function Rents() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Two numbers only: money received and money still to come. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <StatCard
           icon={Wallet}
           accent
-          label="Collected"
+          label="Received"
           value={inr(totals.collected)}
-          sub={`${collectionPct}% of month billed`}
+          sub={`${collectionPct}% of ${inr(totals.monthTotal)}`}
         />
         <StatCard
-          icon={Clock}
+          icon={totals.overdue ? AlertTriangle : Clock}
           tone="amber"
-          label="Pending"
+          label="Still to get"
           value={inr(totals.pending)}
-          sub="Awaiting payment"
-        />
-        <StatCard
-          icon={AlertTriangle}
-          tone="red"
-          label="Overdue"
-          value={totals.overdue}
-          sub={totals.overdue === 1 ? 'tenant past due' : 'tenants past due'}
-        />
-        <StatCard
-          icon={Banknote}
-          tone="indigo"
-          label="This month"
-          value={inr(totals.monthTotal)}
-          sub={`${MONTHS[filter.month - 1]} ${filter.year} billed`}
+          sub={totals.overdue ? `${totals.overdue} late (past due date)` : 'Nobody is late'}
         />
       </div>
 
       <Card>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <Select value={filter.month} onChange={(e) => setFilter((f) => ({ ...f, month: Number(e.target.value) }))}>
             {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </Select>
@@ -283,7 +277,7 @@ export default function Rents() {
             ))}
           </Select>
           <Select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value }))}>
-            <option value="">All statuses</option>
+            <option value="">All</option>
             <option value="pending">Pending</option>
             <option value="paid">Paid</option>
             <option value="overdue">Overdue</option>
@@ -316,13 +310,8 @@ export default function Rents() {
                   <button onClick={() => setSelected(new Set())} className="text-xs text-slate-400 hover:text-slate-600">Clear</button>
                 </>
               )}
-              <span className="ml-auto flex items-center gap-1.5">
-                <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-300">Email ✓</span>
-                <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-300">WhatsApp ✓</span>
-                <span className="rounded-full bg-blue-50 dark:bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-blue-600 dark:text-blue-300">SMS ✓</span>
-              </span>
             </div>
-            <Table headers={['', 'Tenant', 'Room', 'Rent', 'Electricity', 'Late fee', 'Discount', 'Total', 'Due', 'Status', 'Actions']}>
+            <Table headers={['', 'Tenant', 'Room', 'Rent', ...(cols.elec ? ['Electricity'] : []), ...(cols.late ? ['Late fee'] : []), ...(cols.disc ? ['Discount'] : []), 'Total', 'Due', 'Status', 'Actions']}>
             {pageItems.map((r) => (
               <TableRow key={r._id} className="hover:bg-brand-50/40 transition-colors">
                 <Td>
@@ -345,22 +334,22 @@ export default function Rents() {
                     : <span className="text-slate-400">—</span>}
                 </Td>
                 <Td className="tabular-nums">{inr(r.rentAmount)}</Td>
-                <Td className={r.electricityCharge ? 'tabular-nums text-slate-700 dark:text-slate-200' : 'text-slate-400'}>
+                {cols.elec && <Td className={r.electricityCharge ? 'tabular-nums text-slate-700 dark:text-slate-200' : 'text-slate-400'}>
                   {r.electricityCharge ? (
                     <span title={r.electricityMeta?.units ? `${r.electricityMeta.units} units ÷ ${r.electricityMeta.occupants}` : 'Electricity share'}>
                       {inr(r.electricityCharge)}
                     </span>
                   ) : '—'}
-                </Td>
-                <Td className={r.lateFee ? 'text-rose-500 font-medium tabular-nums' : 'text-slate-400'}>{r.lateFee ? inr(r.lateFee) : '—'}</Td>
-                <Td className={r.discount ? 'text-emerald-500 font-medium tabular-nums' : 'text-slate-400'}>{r.discount ? `-${inr(r.discount)}` : '—'}</Td>
+                </Td>}
+                {cols.late && <Td className={r.lateFee ? 'text-rose-500 font-medium tabular-nums' : 'text-slate-400'}>{r.lateFee ? inr(r.lateFee) : '—'}</Td>}
+                {cols.disc && <Td className={r.discount ? 'text-emerald-500 font-medium tabular-nums' : 'text-slate-400'}>{r.discount ? `-${inr(r.discount)}` : '—'}</Td>}
                 <Td className="tabular-nums">
                   <span className="font-bold text-slate-900 dark:text-white">{inr(r.totalAmount)}</span>
                   {r.status !== 'paid' && r.amountPaid > 0 && (
                     <span className="block whitespace-nowrap text-[11px] font-medium text-amber-700 dark:text-amber-300">{inr(r.amountPaid)} paid · {inr(due(r))} left</span>
                   )}
                   {(r.periodMonths > 1 || r.note) && (
-                    <span className="block max-w-[170px] truncate text-[11px] text-slate-500" title={r.note || r.periodLabel}>{r.periodMonths > 1 ? r.periodLabel : r.note}</span>
+                    <span className="block max-w-[220px] whitespace-normal text-[11.5px] leading-snug text-slate-500">{r.periodMonths > 1 ? r.periodLabel : r.note}</span>
                   )}
                 </Td>
                 <Td className="text-slate-500">{fmtDate(r.dueDate)}</Td>
@@ -371,52 +360,22 @@ export default function Rents() {
                   )}
                 </Td>
                 <Td>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {r.status !== 'paid' ? (
                       <>
-                        <button
-                          onClick={() => remindVia(r, 'whatsapp')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-white/5 transition-colors"
-                          title="Remind on WhatsApp"
-                        >
-                          <MessageCircle className="w-4 h-4" />
+                        <button onClick={() => openMark(r)} className={`${actBtn} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}>
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Got paid
                         </button>
-                        <button
-                          onClick={() => remindVia(r, 'sms')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-white/5 transition-colors"
-                          title="Remind by SMS"
-                        >
-                          <Smartphone className="w-4 h-4" />
+                        <button onClick={() => remindVia(r, 'whatsapp')} className={`${actBtn} border-slate-200 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:text-slate-200`}>
+                          <MessageCircle className="w-3.5 h-3.5 text-emerald-600" /> Remind
                         </button>
-                        <button
-                          onClick={() => remind([r._id])}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-white/5 transition-colors"
-                          title="Email reminder"
-                        >
-                          <BellRing className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => { setAdjustFor(r); setAdjust({ lateFee: r.lateFee || 0, discount: r.discount || 0 }); }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-white/5 transition-colors"
-                          title="Adjust late fee / discount"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openMark(r)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-                          title="Mark paid"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
+                        <button onClick={() => { setAdjustFor(r); setAdjust({ lateFee: r.lateFee || 0, discount: r.discount || 0 }); }} className={`${actBtn} border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200`}>
+                          <Pencil className="w-3.5 h-3.5" /> Change amount
                         </button>
                       </>
                     ) : (
-                      <button
-                        onClick={() => receipt(r)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-white/5 transition-colors"
-                        title="Download receipt"
-                      >
-                        <FileDown className="w-4 h-4" />
+                      <button onClick={() => receipt(r)} className={`${actBtn} border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200`}>
+                        <FileDown className="w-3.5 h-3.5" /> Receipt
                       </button>
                     )}
                   </div>

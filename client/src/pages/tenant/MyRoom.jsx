@@ -1,3 +1,4 @@
+import { residentMonthlyRent } from '../../lib/rentAmount';
 import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -52,7 +53,7 @@ export default function MyRoom() {
   const facts = [
     { icon: Layers, label: 'Floor', value: room.floor, tone: 'bg-blue-50 dark:bg-sky-500/15 text-blue-600 dark:text-sky-300' },
     { icon: DoorOpen, label: 'Room type', value: <span className="capitalize">{room.roomType}</span>, tone: 'bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300' },
-    { icon: Wallet, label: 'Monthly rent', value: inr(room.rentAmount), tone: 'bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300' },
+    { icon: Wallet, label: 'Monthly rent', value: inr(residentMonthlyRent(data?.profile?.tenantProfile, room)), tone: 'bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300' },
     profile?.securityDeposit != null
       ? { icon: ShieldCheck, label: 'Deposit', value: inr(profile.securityDeposit), tone: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300' }
       : { icon: Calendar, label: 'Move-in', value: profile?.joiningDate ? fmtDate(profile.joiningDate) : '—', tone: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300' },
@@ -84,7 +85,7 @@ export default function MyRoom() {
           </div>
           <div className="rounded-xl bg-white/70 px-5 py-4 ring-1 ring-brand-100 dark:bg-white/5 dark:ring-white/10">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Monthly rent</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{inr(room.rentAmount)}</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{inr(residentMonthlyRent(data?.profile?.tenantProfile, room))}</p>
           </div>
         </div>
       </div>
@@ -145,7 +146,7 @@ export default function MyRoom() {
             </div>
             <div className="flex items-center justify-between border-t border-slate-100 dark:border-white/10 pt-4">
               <dt className="text-sm text-slate-500">Monthly rent</dt>
-              <dd className="text-base font-bold text-slate-900 dark:text-white">{inr(room.rentAmount)}</dd>
+              <dd className="text-base font-bold text-slate-900 dark:text-white">{inr(residentMonthlyRent(data?.profile?.tenantProfile, room))}</dd>
             </div>
           </dl>
         </Card>

@@ -133,16 +133,38 @@ export const updateTenant = asyncHandler(async (req, res) => {
   if (!tenant) throw new ApiError(404, 'Tenant not found');
 
   const { name, phone, isActive, tenantProfile } = req.body;
+  const previousRoomId = tenant.tenantProfile?.roomId;
+  const nextRoomId = tenantProfile?.roomId !== undefined ? tenantProfile.roomId : previousRoomId;
+  const moving = String(previousRoomId || '') !== String(nextRoomId || '');
+  let nextRoom = null;
+  if (moving && nextRoomId) {
+    nextRoom = await Room.findById(nextRoomId);
+    if (!nextRoom) throw new ApiError(404, 'Room not found');
+    if (nextRoom.status === 'maintenance') throw new ApiError(422, 'Room is under maintenance');
+    if (nextRoom.assignedTenants.length >= nextRoom.capacity) throw new ApiError(422, 'Room is full');
+  }
   if (name !== undefined) tenant.name = name;
   if (phone !== undefined) tenant.phone = phone;
   if (isActive !== undefined) tenant.isActive = isActive;
   if (tenantProfile) {
-    tenant.tenantProfile = {
-      ...(tenant.tenantProfile?.toObject?.() || tenant.tenantProfile || {}),
-      ...tenantProfile,
-    };
+    // Mutate the subdocument in place: replacing it can lose notice/date fields.
+    if (!tenant.tenantProfile) tenant.tenantProfile = {};
+    tenant.tenantProfile.set(tenantProfile);
   }
-  await tenant.save({ validateBeforeSave: false });
+  await tenant.save();
+  if (moving) {
+    if (previousRoomId) {
+      const previousRoom = await Room.findById(previousRoomId);
+      if (previousRoom) {
+        previousRoom.assignedTenants = previousRoom.assignedTenants.filter((id) => String(id) !== String(tenant._id));
+        await previousRoom.save();
+      }
+    }
+    if (nextRoom) {
+      if (!nextRoom.assignedTenants.some((id) => String(id) === String(tenant._id))) nextRoom.assignedTenants.push(tenant._id);
+      await nextRoom.save();
+    }
+  }
   res.json({ success: true, data: { tenant } });
 });
 

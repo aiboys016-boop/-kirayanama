@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import {
-  BedDouble, Layers, DoorClosed, TrendingDown, CalendarClock, UserPlus, Percent, Wrench,
+  BedDouble, Layers, DoorClosed, CalendarClock, UserPlus, Percent, Wrench,
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
 import {
@@ -156,10 +156,9 @@ export default function Occupancy() {
       ) : (
         <>
           {/* KPI strip — the money story */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <StatCard icon={Percent} accent label="Occupancy" value={`${k.occupancyPct}%`} sub={`${k.occupiedBeds}/${k.totalBeds} beds filled`} />
             <StatCard icon={DoorClosed} tone="green" label="Vacant beds" value={k.vacantBeds} sub={`${k.reservedBeds} reserved`} />
-            <StatCard icon={TrendingDown} tone={k.leakage > 0 ? 'red' : 'green'} label="Revenue leakage" value={inr(k.leakage)} sub="Lost to empty beds / mo" />
             <StatCard icon={CalendarClock} tone="amber" label="Moving out soon" value={k.upcomingMoveOuts} sub="Beds freeing up" />
           </div>
 
@@ -190,7 +189,7 @@ export default function Occupancy() {
                 ) : (
                   <ul className="space-y-2.5">
                     {vacancies.map((v) => (
-                      <li key={v._id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/5">
+                      <li key={v._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/5">
                         <div>
                           <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Room {v.roomNumber}</p>
                           <p className="text-xs text-slate-400">{v.roomType} · {inr(v.rentAmount)}/bed</p>

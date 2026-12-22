@@ -129,7 +129,7 @@ export function SegmentBar({ segments }) {
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2">
         {segments.map((s, i) => (
-          <span key={i} className="inline-flex items-center gap-2 text-xs text-slate-500">
+          <span key={i} className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <span className="h-2.5 w-2.5 rounded-[4px]" style={{ background: s.color }} />
             {s.label}
             <span className="ml-auto font-semibold tabular-nums text-slate-700">{s.value}</span>

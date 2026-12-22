@@ -215,8 +215,10 @@ h1, h2, h3 {
 
 /* ── Phone + tablet tables → tidy stacked cards ───────────────────── */
 /* No horizontal scroll on mobile/tablet — tables become cards */
-.kt-table-wrap { width: 100%; }
-@media (max-width: 1023px) {
+/* Keep wide desktop data tables in their own scroll region, never the page.
+   With the 264px desktop sidebar, 1024px screens still need stacked cards. */
+.kt-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
+@media (max-width: 1279px) {
   .kt-table-wrap { overflow: visible; }
   .kt-stack thead { display: none; }
   .kt-stack, .kt-stack tbody { display: block; }
@@ -241,6 +243,12 @@ h1, h2, h3 {
     white-space: normal;
     border: 0;
   }
+  /* Flex children otherwise keep their min-content width (e.g. a long staff
+     email), enlarging the mobile layout viewport and pushing fixed popups out. */
+  .kt-stack tbody > tr > td > * { min-width: 0; max-width: 100%; }
+  .kt-stack tbody > tr > td { overflow-wrap: anywhere; }
+  .kt-stack tbody > tr > td.kt-actions,
+  .kt-stack tbody > tr > td.kt-actions > .flex { flex-wrap: wrap; }
   .kt-stack tbody > tr > td::before {
     content: attr(data-label);
     flex-shrink: 0;

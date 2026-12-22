@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  BadgeCheck, BedDouble, IndianRupee, TrendingUp, Clock, MessageCircle, Banknote, FileText,
+  BadgeCheck, BedDouble, IndianRupee, Clock, MessageCircle, Banknote, FileText,
   DoorOpen, ShieldAlert, Wrench, Share2, ChevronRight, CheckCircle2, X, Send, Loader2, Hourglass,
 } from 'lucide-react';
 import { api, errMsg } from '../../api/client';
@@ -44,10 +44,10 @@ function Kpi({ icon: Icon, label, value, num, format, suffix = '', pct, sub, ton
       className="group rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-card transition-shadow hover:shadow-soft dark:bg-surface dark:border-white/10"
     >
       <div className="flex items-center gap-2">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ring-1 ring-inset ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
-        <p className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
+        <span className={`hidden sm:flex h-8 w-8 items-center justify-center rounded-lg ring-1 ring-inset ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
+        <p className="text-[12.5px] font-medium leading-tight text-slate-500 dark:text-slate-400">{label}</p>
       </div>
-      <p className="mt-2.5 text-[22px] sm:text-[26px] font-bold leading-none tracking-tight text-slate-900 tabular dark:text-white">
+      <p className="mt-2 sm:mt-2.5 text-[20px] sm:text-[26px] font-bold leading-none tracking-tight text-slate-900 tabular dark:text-white">
         {typeof num === 'number' ? <AnimatedNumber value={num} format={format} /> : value}
         {suffix && <span className="text-[15px] font-semibold text-slate-400 dark:text-slate-500">{suffix}</span>}
       </p>
@@ -56,8 +56,22 @@ function Kpi({ icon: Icon, label, value, num, format, suffix = '', pct, sub, ton
           <div className={`kt-grow h-full rounded-full ${barTone}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
         </div>
       )}
-      {sub && <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
+      {sub && <p className="mt-1.5 text-[11px] sm:text-xs leading-snug text-slate-500 dark:text-slate-400">{sub}</p>}
     </StaggerItem>
+  );
+}
+
+/** One plain line that explains a bill that is not the normal monthly rent
+ *  (first month for days stayed, a 3/6-month bill, electricity added…). */
+function BillWhy({ r, L }) {
+  const odd = r.monthly && r.total !== r.monthly;
+  if (!r.note && !odd) return null;
+  return (
+    <p className="mt-1 rounded-lg bg-slate-50 px-2 py-1 text-[12px] leading-snug text-slate-600 dark:bg-white/5 dark:text-slate-300">
+      {L(`Why ${inr(r.total)}?`, `${inr(r.total)} क्यों?`)}{' '}
+      {r.note ? `${r.note}.` : ''}
+      {r.monthly ? ` ${L('Monthly rent', 'महीने का किराया')} ${inr(r.monthly)}.` : ''}
+    </p>
   );
 }
 
@@ -104,6 +118,7 @@ export default function Today() {
   const [busy, setBusy] = useState({});
   const [queue, setQueue] = useState(null); // index into dues while "remind all" runs
   const [receiptLinks, setReceiptLinks] = useState({});
+  const [showAllFree, setShowAllFree] = useState(false);
 
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
@@ -229,7 +244,7 @@ export default function Today() {
       )}
 
       {/* KPIs */}
-      <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <Stagger className={`grid gap-2 sm:gap-3 ${k.collected === null ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3'}`}>
         <Kpi icon={BedDouble} label={t('kpi.beds')} num={k.filledBeds} suffix={`/${k.totalBeds}`} pct={k.occupancyPct} sub={`${k.freeBeds} ${t('kpi.free')} · ${k.occupancyPct}%`} />
         {k.collected === null ? (
           <>
@@ -242,7 +257,6 @@ export default function Today() {
           <>
             <Kpi icon={IndianRupee} tone="green" label={t('kpi.collected')} num={k.collected} format={fmtInr} pct={k.collected + k.pending > 0 ? (k.collected / (k.collected + k.pending)) * 100 : undefined} sub={`${d.monthLabel}`} />
             <Kpi icon={Clock} tone="amber" label={t('kpi.pending')} num={k.pending} format={fmtInr} sub={t('kpi.thisMonth')} />
-            <Kpi icon={TrendingUp} tone="slate" label={t('kpi.profit')} num={k.profit} format={fmtInr} sub={t('kpi.afterExp')} />
           </>
         )}
       </Stagger>
@@ -266,6 +280,7 @@ export default function Today() {
                     <p className="text-[13px] text-slate-500 dark:text-slate-400">
                       <span className="font-semibold text-slate-800 tabular dark:text-slate-200">{inr(r.amount)}</span> · UTR <span className="font-mono tracking-wide text-slate-700 dark:text-slate-300">{r.utr}</span> · {ago(r.claimedAt, lang)}
                     </p>
+                    <BillWhy r={r} L={L} />
                   </div>
                   <div className={actCls}>
                     <button onClick={() => reject(r)} disabled={busy[`r${r.id}`]} className={`${btn} border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:text-slate-300`}>
@@ -327,6 +342,7 @@ export default function Today() {
                         ? <span className="font-semibold text-orange-700">{t('task.overdue')}</span>
                         : <span>{t('task.due')} {fmtDate(r.dueDate)}</span>}
                     </p>
+                    <BillWhy r={r} L={L} />
                   </div>
                   <div className={actCls}>
                     <button onClick={() => cash(r)} disabled={busy[`m${r.id}`]} className={`${btn} border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:text-slate-300`}>{t('task.cash')}</button>
@@ -380,11 +396,16 @@ export default function Today() {
             <TaskCard icon={DoorOpen} tone="green" title={t('task.free')} count={k.freeBeds}
               action={<a href={freeShare} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1f8a5b] text-white hover:bg-[#19744c]`}><Share2 className="h-4 w-4" /><span className="hidden sm:inline">{t('task.shareFree')}</span></a>}>
               <div className="flex flex-wrap gap-2 px-4 py-3 sm:px-5">
-                {freeRooms.map((r) => (
+                {(showAllFree ? freeRooms : freeRooms.slice(0, 4)).map((r) => (
                   <span key={r.room} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[13px] font-medium text-emerald-800 tabular dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-200">
-                    {t('task.room')} {r.room} · {r.free} bed · {inr(r.rent)}
+                    {t('task.room')} {r.room} · {r.free} bed · {inr(r.rent)}/{L('bed', 'बेड')}
                   </span>
                 ))}
+                {freeRooms.length > 4 && (
+                  <button onClick={() => setShowAllFree((v) => !v)} className="rounded-lg px-2.5 py-1 text-[13px] font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-white/5">
+                    {showAllFree ? L('Show less', 'कम दिखाएं') : L(`+${freeRooms.length - 4} more`, `+${freeRooms.length - 4} और`)}
+                  </button>
+                )}
               </div>
             </TaskCard>
           )}

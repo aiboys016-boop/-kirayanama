@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, UserX, Users, FileUp, Check, ArrowLeft, ArrowRight, ShieldCheck, FileSignature, BedDouble, User as UserIcon, Eye, FileText, LogOut, Undo2 } from 'lucide-react';
+import { Plus, Pencil, UserX, Users, FileUp, Check, ArrowLeft, ArrowRight, ShieldCheck, FileSignature, BedDouble, User as UserIcon, FileText, LogOut, Undo2 } from 'lucide-react';
 import { api, errMsg, assetUrl } from '../../api/client';
 import {
   Button, Card, Field, Input, Select, Modal, ConfirmDialog, TableSkeleton, EmptyState,
@@ -53,6 +53,8 @@ function Stepper({ step }) {
     </div>
   );
 }
+
+const tBtn = 'inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-200';
 
 export default function Tenants() {
   const [tenants, setTenants] = useState([]);
@@ -231,7 +233,7 @@ export default function Tenants() {
         ) : tenants.length === 0 ? (
           <EmptyState icon={Users} title="No tenants found" message="Add a tenant or relax your filters." />
         ) : (
-          <Table headers={['Tenant', 'Contact', 'Room', 'Rent', 'Verification', 'Status', 'Actions']}>
+          <Table headers={['Tenant', 'Room', 'Rent', 'Police check', 'Status', 'Actions']}>
             {pageItems.map((t) => {
               const p = t.tenantProfile || {};
               return (
@@ -247,7 +249,6 @@ export default function Tenants() {
                       </div>
                     </div>
                   </Td>
-                  <Td>{t.phone || '—'}</Td>
                   <Td>
                     {p.roomId?.roomNumber
                       ? <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Room {p.roomId.roomNumber}</span>
@@ -257,17 +258,15 @@ export default function Tenants() {
                   <Td>
                     <div className="flex flex-col items-start gap-1">
                       <Badge tone={POLICE_TONE[p.policeVerification] || 'gray'}>{labelize(p.policeVerification || 'pending')}</Badge>
-                      <span className="font-mono text-[10px] uppercase tracking-wide text-slate-400">Agreement: {labelize(p.agreementStatus || 'not_sent')}</span>
                     </div>
                   </Td>
                   <Td><StatusBadge status={p.status} /></Td>
                   <Td>
-                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button onClick={() => setViewing(t)} className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors" title="Quick view"><Eye className="w-4 h-4" /></button>
-                      <button onClick={() => editTenant(t)} className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors" title="Edit"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => setDocFor(t)} className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors" title="Upload document"><FileUp className="w-4 h-4" /></button>
+                    <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <button onClick={() => editTenant(t)} className={tBtn}><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                      <button onClick={() => setDocFor(t)} className={tBtn}><FileUp className="w-3.5 h-3.5" /> ID / photo</button>
                       {p.status === 'active' && (
-                        <button onClick={() => setConfirmOut(t)} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Move out"><UserX className="w-4 h-4" /></button>
+                        <button onClick={() => setConfirmOut(t)} className={`${tBtn} text-red-600 hover:bg-red-50 dark:text-rose-300`}><UserX className="w-3.5 h-3.5" /> Move out</button>
                       )}
                     </div>
                   </Td>

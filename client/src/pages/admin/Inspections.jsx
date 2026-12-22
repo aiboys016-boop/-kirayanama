@@ -114,7 +114,7 @@ export default function Inspections() {
 
       {loading ? <Spinner /> : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             <StatCard icon={ClipboardCheck} accent label="Inspections" value={inspections.length} sub="All reports" />
             <StatCard icon={AlertTriangle} label="Drafts" value={draftCount} sub="In progress" />
             <StatCard icon={CheckCircle2} label="Completed" value={completedCount} sub="Finalised" />

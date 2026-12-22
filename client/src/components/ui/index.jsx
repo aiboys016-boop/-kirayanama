@@ -2,8 +2,9 @@
  * Kirayanama UI kit — small, composable building blocks shared by every page.
  * Production-grade: layered shadows, focus rings, subtle motion, slate palette.
  */
-import { useEffect, useState, useMemo, useRef, Children, forwardRef } from 'react';
+import { useEffect, useState, useMemo, useRef, Children, forwardRef, useId, cloneElement, isValidElement } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Inbox, X, AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, ChevronDown, Check } from 'lucide-react';
 
@@ -37,16 +38,29 @@ export function Button({ variant = 'primary', size = 'md', loading, className = 
 
 /* ── Inputs ─────────────────────────────────────────────────────────── */
 export function Field({ label, error, required, children, hint, className = '' }) {
+  const generatedId = useId();
+  // Associate direct, labelable controls without replacing refs or RHF handlers.
+  const controls = Children.toArray(children);
+  const control = controls.find((child) => isValidElement(child) &&
+    (['input', 'select', 'textarea'].includes(child.type) ||
+      [Input, PasswordInput, Select, Textarea].includes(child.type)));
+  const id = control?.props.id || generatedId;
+  const messageId = `${id}-message`;
+  const content = controls.map((child) => child === control ? cloneElement(child, {
+    id,
+    'aria-invalid': error ? true : child.props['aria-invalid'],
+    'aria-describedby': [child.props['aria-describedby'], (error || hint) && messageId].filter(Boolean).join(' ') || undefined,
+  }) : child);
   return (
     <div className={className}>
       {label && (
-        <label className="block text-sm font-medium text-slate-700 mb-1.5 dark:text-slate-300">
+        <label htmlFor={control ? id : undefined} className="block text-sm font-medium text-slate-700 mb-1.5 dark:text-slate-300">
           {label} {required && <span className="text-red-500">*</span>}
         </label>
       )}
-      {children}
-      {hint && !error && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
-      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
+      {content}
+      {hint && !error && <p id={messageId} className="text-xs text-slate-400 mt-1">{hint}</p>}
+      {error && <p id={messageId} className="text-xs text-red-600 mt-1">{error}</p>}
     </div>
   );
 }
@@ -84,7 +98,7 @@ export const PasswordInput = forwardRef(function PasswordInput({ error, classNam
  * children, onChange receives { target: { value } }), but renders a fully
  * styled dropdown (light + dark) in a portal so it never clips inside modals.
  */
-export function Select({ value, onChange, children, error, className = '', disabled, placeholder = 'Select…' }) {
+export function Select({ value, onChange, children, error, className = '', disabled, placeholder = 'Select…', ...rest }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const triggerRef = useRef(null);
@@ -97,7 +111,28 @@ export function Select({ value, onChange, children, error, className = '', disab
 
   const place = () => {
     const r = triggerRef.current?.getBoundingClientRect();
-    if (r) setPos({ left: r.left, top: r.bottom + 6, width: r.width, maxH: Math.max(180, window.innerHeight - r.bottom - 16) });
+    if (!r) return;
+    // Open toward the available space, including on short/landscape screens.
+    // A fixed minimum height used to push the last options below the viewport.
+    const viewport = window.visualViewport;
+    const leftEdge = viewport?.offsetLeft || 0;
+    const topEdge = viewport?.offsetTop || 0;
+    const viewportWidth = viewport?.width || window.innerWidth;
+    const bottomEdge = topEdge + (viewport?.height || window.innerHeight);
+    const gap = 6;
+    const margin = 8;
+    const below = Math.max(0, bottomEdge - r.bottom - gap - margin);
+    const above = Math.max(0, r.top - topEdge - gap - margin);
+    const desired = Math.min(288, items.length * 44 + 10);
+    const up = below < desired && above > below;
+    const maxH = Math.min(288, up ? above : below);
+    const width = Math.min(r.width, viewportWidth - margin * 2);
+    setPos({
+      left: Math.max(leftEdge + margin, Math.min(r.left, leftEdge + viewportWidth - width - margin)),
+      ...(up ? { bottom: window.innerHeight - r.top + gap } : { top: r.bottom + gap }),
+      width,
+      maxH,
+    });
   };
   const toggle = () => { if (disabled) return; if (!open) place(); setOpen((o) => !o); };
 
@@ -107,8 +142,12 @@ export function Select({ value, onChange, children, error, className = '', disab
       if (triggerRef.current?.contains(e.target) || panelRef.current?.contains(e.target)) return;
       setOpen(false);
     };
-    const onEsc = (e) => e.key === 'Escape' && setOpen(false);
-    const onMove = () => setOpen(false); // close on scroll/resize (panel is fixed)
+    const onEsc = (e) => { if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); } };
+    const onMove = (e) => {
+      // Options must remain open while the user scrolls the options themselves.
+      if (e?.target instanceof Node && panelRef.current?.contains(e.target)) return;
+      setOpen(false); // background scroll/resize invalidates the fixed position
+    };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onEsc);
     window.addEventListener('scroll', onMove, true);
@@ -121,15 +160,28 @@ export function Select({ value, onChange, children, error, className = '', disab
     };
   }, [open]);
 
-  const pick = (v) => { onChange?.({ target: { value: v } }); setOpen(false); };
+  useEffect(() => {
+    if (open) (panelRef.current?.querySelector('[aria-selected="true"]:not(:disabled)') || panelRef.current?.querySelector('button:not(:disabled)'))?.focus();
+  }, [open]);
+  const pick = (v) => { onChange?.({ target: { value: v } }); setOpen(false); triggerRef.current?.focus(); };
+  const moveOption = (event) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const options = [...panelRef.current.querySelectorAll('button:not(:disabled)')];
+    const current = options.indexOf(document.activeElement);
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (current + (event.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length;
+    options[index]?.focus();
+  };
 
   return (
     <>
       <button
         type="button"
         ref={triggerRef}
+        {...rest}
         disabled={disabled}
         onClick={toggle}
+        onKeyDown={(event) => { if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); if (!open) { place(); setOpen(true); } } }}
         aria-haspopup="listbox"
         aria-expanded={open}
         className={`${inputCls(error)} ${className} flex cursor-pointer items-center justify-between gap-2 text-left ${open ? 'border-brand-500 ring-4 ring-brand-500/10' : ''}`}
@@ -141,10 +193,11 @@ export function Select({ value, onChange, children, error, className = '', disab
         <motion.div
           ref={panelRef}
           role="listbox"
+          onKeyDown={moveOption}
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-          style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxH }}
+          style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, maxHeight: pos.maxH }}
           className="z-[70] overflow-y-auto scrollbar-thin rounded-xl border border-slate-200 bg-white p-1 shadow-pop dark:border-white/10 dark:bg-surface2"
         >
           {items.map((it) => {
@@ -204,10 +257,10 @@ export function Card({ title, action, className = '', children }) {
 
 /* ── Badge ──────────────────────────────────────────────────────────── */
 const badgeTones = {
-  green: 'bg-emerald-50 text-emerald-600 ring-emerald-500/15 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
+  green: 'bg-emerald-50 text-emerald-700 ring-emerald-500/15 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
   red: 'bg-rose-50 text-rose-500 ring-rose-400/15 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/20',
-  yellow: 'bg-amber-50 text-amber-600 ring-amber-400/15 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/20',
-  blue: 'bg-sky-50 text-sky-600 ring-sky-400/15 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/20',
+  yellow: 'bg-amber-50 text-amber-700 ring-amber-400/15 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/20',
+  blue: 'bg-sky-50 text-sky-700 ring-sky-400/15 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/20',
   gray: 'bg-slate-100 text-slate-500 ring-slate-400/15 dark:bg-white/10 dark:text-slate-300 dark:ring-white/15',
   indigo: 'bg-brand-50 text-brand-600 ring-brand-500/15 dark:bg-brand-500/20 dark:text-brand-200 dark:ring-white/10',
 };
@@ -241,19 +294,9 @@ export function StatusBadge({ status }) {
 
 /* ── Modal ──────────────────────────────────────────────────────────── */
 export function Modal({ open, onClose, title, children, wide }) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const onEsc = (e) => e.key === 'Escape' && onClose?.();
-    document.addEventListener('keydown', onEsc);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden'; // lock background scroll while open
-    return () => {
-      document.removeEventListener('keydown', onEsc);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [open, onClose]);
+  const dialogRef = useDialogFocus(open, onClose);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -266,26 +309,29 @@ export function Modal({ open, onClose, title, children, wide }) {
             transition={{ duration: 0.18 }}
           />
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={typeof title === 'string' ? title : undefined}
-            className={`relative bg-white rounded-3xl shadow-pop w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto scrollbar-thin dark:bg-surface dark:ring-1 dark:ring-white/10 mx-3 sm:mx-auto`}
+            className={`relative flex min-h-0 min-w-0 flex-col bg-white rounded-3xl shadow-pop w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[90dvh] overflow-hidden dark:bg-surface dark:ring-1 dark:ring-white/10 sm:mx-auto`}
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white rounded-t-3xl z-10 dark:border-white/10 dark:bg-surface">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
-              <button onClick={onClose} className="w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:hover:text-white dark:hover:bg-white/10" aria-label="Close">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-100 bg-white rounded-t-3xl dark:border-white/10 dark:bg-surface">
+              <h3 className="min-w-0 break-words text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
+              <button onClick={onClose} className="w-8 h-8 shrink-0 -mr-1 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:hover:text-white dark:hover:bg-white/10" aria-label="Close">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="px-6 py-5">{children}</div>
+            <div data-modal-body className="min-h-0 min-w-0 overflow-y-auto overscroll-contain scrollbar-thin px-4 sm:px-6 py-5">{children}</div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -441,7 +487,7 @@ export function EmptyState({ icon: Icon = Inbox, title = 'Nothing here yet', mes
         <Icon className="w-7 h-7 text-slate-400" />
       </div>
       <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{title}</p>
-      {message && <p className="text-xs text-slate-400 mt-1 max-w-xs">{message}</p>}
+      {message && <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-xs">{message}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -465,24 +511,24 @@ export function StatCard({ icon: Icon, label, value, sub, accent = false, tone =
     : 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400';
   return (
     <motion.div
-      className="relative rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-card dark:bg-surface dark:border-white/10 dark:shadow-none"
+      className="relative min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-5 shadow-card dark:bg-surface dark:border-white/10 dark:shadow-none"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <p className="text-[13px] font-medium leading-snug text-slate-500 dark:text-slate-400">{label}</p>
+          <p className="text-[12px] sm:text-[13px] font-medium leading-snug text-slate-500 dark:text-slate-400">{label}</p>
           <Delta value={delta} />
         </div>
         {Icon && (
-          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${chip}`}>
+          <span className={`hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${chip}`}>
             <Icon className="h-4 w-4" strokeWidth={2} />
           </span>
         )}
       </div>
-      <p className={`mt-2 text-[22px] sm:text-[26px] leading-tight font-bold tracking-tight tabular-nums break-words ${accent ? 'text-brand-700 dark:text-brand-300' : 'text-slate-900 dark:text-white'}`}>{value}</p>
-      {sub && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
+      <p className={`mt-1.5 sm:mt-2 text-[19px] sm:text-[26px] leading-tight font-bold tracking-tight tabular-nums break-words ${accent ? 'text-brand-700 dark:text-brand-300' : 'text-slate-900 dark:text-white'}`}>{value}</p>
+      {sub && <p className="mt-1 text-[11px] sm:text-xs leading-snug text-slate-500 dark:text-slate-400">{sub}</p>}
       {series && <Sparkbars data={series} color={spark || (accent ? '#4f86bf' : '#a1a1aa')} className="mt-3" />}
     </motion.div>
   );

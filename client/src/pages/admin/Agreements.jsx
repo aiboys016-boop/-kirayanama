@@ -74,7 +74,7 @@ export default function Agreements() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> New agreement</Button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <StatCard icon={FileSignature} accent label="Agreements" value={agreements.length} sub="All" />
         <StatCard icon={Clock} tone="amber" label="Awaiting signature" value={sent} sub="Sent, unsigned" />
         <StatCard icon={CheckCircle2} tone="green" label="Signed" value={signed} sub="Completed" />

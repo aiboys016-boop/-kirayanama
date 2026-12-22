@@ -105,7 +105,7 @@ export default function Settings() {
       {/* Rent & billing */}
       <Card title="Rent & billing">
         <p className="-mt-1 mb-4 flex items-center gap-2 text-xs text-slate-400">
-          <ReceiptIndianRupee className="h-3.5 w-3.5" /> Defaults applied when you generate monthly rent and bill electricity.
+          <ReceiptIndianRupee className="h-3.5 w-3.5" /> Defaults for new bills only. Changing these does not recalculate existing bills; a tenant’s payment cycle can override the PG default.
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Fee cycle" hint="How often residents pay (college hostels often take 3 or 6 months)">

@@ -75,7 +75,7 @@ export default function Assets() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> Add asset</Button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={IndianRupee} accent label="Asset value" value={inr(kpis.totalValue)} sub={`${kpis.units} item${kpis.units === 1 ? '' : 's'}`} />
         <StatCard icon={Boxes} tone="indigo" label="Assets" value={kpis.count} sub="Line items" />
         <StatCard icon={Wrench} tone="amber" label="Under repair" value={kpis.underRepair} sub="Being fixed" />

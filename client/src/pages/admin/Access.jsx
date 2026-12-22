@@ -49,7 +49,7 @@ export default function Access() {
 
       {loading ? <Spinner /> : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             <StatCard icon={Users} accent label="Staff" value={staff.length} sub="Active members" />
             <StatCard icon={ShieldCheck} tone="indigo" label="Permissions" value={catalog.length} sub="Grantable capabilities" />
             <StatCard icon={Check} tone="green" label="Granted" value={staff.reduce((n, m) => n + grantedCount(m), 0)} sub="Across all staff" />

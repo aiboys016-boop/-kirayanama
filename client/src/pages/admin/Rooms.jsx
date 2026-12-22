@@ -228,7 +228,7 @@ export default function Rooms() {
         title="Rooms"
         subtitle={`${rooms.length} room${rooms.length === 1 ? '' : 's'} across your property`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface p-1 text-sm">
               <button onClick={() => setView('beds')} className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${view === 'beds' ? 'bg-night-900 text-white' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>Beds</button>
               <button onClick={() => setView('table')} className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${view === 'table' ? 'bg-night-900 text-white' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>Table</button>
@@ -244,7 +244,7 @@ export default function Rooms() {
       />
 
       {/* KPI strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={LayoutGrid} tone="indigo" label="Total rooms" value={total} sub={`${beds} beds`} />
         <StatCard icon={BedDouble} tone="green" label="Occupied" value={occupied} sub={`${filled}/${beds} beds filled`} />
         <StatCard icon={DoorOpen} tone="amber" label="Vacant" value={vacant} sub="Ready to assign" />
@@ -337,7 +337,7 @@ export default function Rooms() {
                             <span className="text-slate-700 dark:text-slate-200 truncate max-w-[8rem]">{t.name}</span>
                             <button
                               onClick={() => removeTenant(r, t._id)}
-                              className="text-slate-300 hover:text-red-500 opacity-0 group-hover/tenant:opacity-100 transition"
+                              className="text-slate-400 hover:text-red-500 opacity-100 lg:opacity-0 lg:group-hover/tenant:opacity-100 transition"
                               title="Remove from room"
                             >
                               <UserMinus className="w-3.5 h-3.5" />

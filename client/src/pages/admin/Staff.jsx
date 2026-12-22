@@ -109,7 +109,7 @@ export default function Staff() {
         action={<Button onClick={() => setForm({ ...EMPTY })}><Plus className="w-4 h-4" /> Add staff</Button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={Users} label="Total staff" value={stats.total} tone="indigo" sub="All members on record" />
         <StatCard icon={UserCheck} label="Active" value={stats.active} tone="green" sub="Currently working" />
         <StatCard icon={Shield} label="Managers" value={stats.managers} tone="blue" sub="Supervisory roles" />

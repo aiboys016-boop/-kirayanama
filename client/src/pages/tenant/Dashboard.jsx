@@ -1,3 +1,4 @@
+import { residentMonthlyRent } from '../../lib/rentAmount';
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -158,7 +159,7 @@ export default function TenantDashboard() {
 
       {/* ── Stats ────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard icon={Banknote} label="Monthly rent" value={room ? inr(room.rentAmount) : '—'} sub={room ? `${room.roomType} room` : 'Not assigned'} tone="blue" />
+        <StatCard icon={Banknote} label="Monthly rent" value={room ? inr(residentMonthlyRent(data?.profile?.tenantProfile, room)) : '—'} sub={room ? `${room.roomType} room` : 'Not assigned'} tone="blue" />
         <StatCard icon={Wrench} label="Open complaints" value={openComplaints} sub={openComplaints ? 'Being looked into' : 'Nothing pending'} tone="amber" />
         <StatCard icon={Users} label="Upcoming visitors" value={upcomingVisitors.length} sub={upcomingVisitors.length ? 'Expected soon' : 'None scheduled'} tone="indigo" />
       </div>

@@ -75,7 +75,7 @@ export default function BusinessSwitcher() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white pl-2.5 pr-2 h-9 max-w-[200px] transition-colors hover:border-zinc-400 dark:border-white/10 dark:bg-white/5"
+        className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white pl-2.5 pr-2 h-9 max-w-full sm:max-w-[200px] transition-colors hover:border-zinc-400 dark:border-white/10 dark:bg-white/5"
         aria-label="Switch business"
       >
         <span className="flex h-5 w-5 items-center justify-center rounded-md bg-brand-600 text-white shrink-0">
@@ -86,7 +86,7 @@ export default function BusinessSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute left-0 mt-2 w-72 bg-white rounded-2xl border border-ink-200 shadow-pop z-50 py-1.5 animate-pop-in dark:bg-surface dark:border-white/10">
+        <div role="region" aria-label="Business switcher panel" className="fixed left-3 right-3 top-[68px] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-72 max-h-[calc(100dvh-148px)] overflow-y-auto overscroll-contain bg-white rounded-2xl border border-ink-200 shadow-pop z-50 py-1.5 animate-pop-in dark:bg-surface dark:border-white/10">
           <div className="px-4 py-2 flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Your businesses</p>
             <button
