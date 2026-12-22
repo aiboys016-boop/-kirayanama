@@ -92,10 +92,14 @@ function NotificationBell() {
     } catch { /* silent */ }
   };
 
+  // Poll every 60 s, but ONLY while the tab is visible (a hidden tab or a
+  // locked phone sends nothing). Refresh instantly when the user comes back.
   useEffect(() => {
     load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
   }, []);
 
   useEffect(() => {
@@ -286,7 +290,7 @@ function SubscriptionBanner() {
 }
 
 export default function DashboardLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, meInfo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -297,15 +301,9 @@ export default function DashboardLayout() {
   const toggleAdvanced = () => setAdvanced((a) => { const n = !a; try { localStorage.setItem(ADV_KEY, n ? '1' : '0'); } catch { /* ignore */ } return n; });
   const simple = user?.role === 'admin' && !advanced;
   // Seller console link — only for emails in the server's PLATFORM_ADMIN_EMAILS.
-  const [platform, setPlatform] = useState(false);
-  const [orgName, setOrgName] = useState('');
-  useEffect(() => {
-    if (!user?._id) return;
-    api.get('/auth/me').then(({ data }) => {
-      setPlatform(!!data.data.platformAdmin);
-      setOrgName(data.data.pgName || '');
-    }).catch(() => {});
-  }, [user?._id]);
+  // From AuthContext's single /auth/me call (no duplicate request here).
+  const platform = !!meInfo?.platformAdmin;
+  const orgName = meInfo?.pgName || '';
   const platformItem = platform ? [{ group: 'Kirayanama' }, { to: '/admin/platform', label: 'Platform — all PGs', icon: Globe2 }] : [];
   const nav = [
     ...(simple
@@ -348,26 +346,6 @@ export default function DashboardLayout() {
   const handleLogout = async () => { await logout(); navigate('/login'); };
   const initials = (user?.name || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
-  // Notification bell
-  const [notifs, setNotifs] = useState([]);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const notifRef = useRef(null);
-  const loadNotifs = useCallback(async () => {
-    try {
-      const { data } = await api.get('/notifications');
-      setNotifs(data.data.notifications || []);
-    } catch { /* silent */ }
-  }, []);
-  useEffect(() => { loadNotifs(); }, [loadNotifs, location.pathname]);
-  useEffect(() => {
-    const close = (e) => { if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
-  const unread = notifs.filter((n) => !n.isRead).length;
-  const markAllRead = async () => {
-    try { await api.put('/notifications/read-all'); setNotifs((n) => n.map((x) => ({ ...x, isRead: true }))); } catch {}
-  };
 
   return (
     <div className="min-h-screen flex">
@@ -440,35 +418,6 @@ export default function DashboardLayout() {
             <span className="hidden md:inline-flex"><ThemeToggle /></span>
             <NotificationBell />
             <div className="hidden sm:block w-px h-6 bg-ink-200 mx-1 dark:bg-white/10" />
-            {/* Notification bell */}
-            <div className="relative" ref={notifRef}>
-              <button onClick={() => setNotifOpen((o) => !o)} className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-brand-50 transition-colors dark:hover:bg-white/10">
-                <Bell className="w-5 h-5 text-slate-500 dark:text-slate-400" />
-                {unread > 0 && (
-                  <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{unread}</span>
-                )}
-              </button>
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-ink-200 shadow-pop z-50 dark:bg-surface dark:border-white/10 animate-pop-in">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-ink-100 dark:border-white/10">
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Notifications</p>
-                    {unread > 0 && <button onClick={markAllRead} className="text-xs font-semibold text-brand-600 hover:underline">Mark all read</button>}
-                  </div>
-                  <div className="max-h-80 overflow-y-auto">
-                    {notifs.length === 0 ? (
-                      <p className="px-4 py-6 text-center text-sm text-slate-400">No notifications yet</p>
-                    ) : (
-                      notifs.slice(0, 10).map((n) => (
-                        <div key={n._id} className={`px-4 py-3 border-b border-ink-50 dark:border-white/5 hover:bg-ink-50 dark:hover:bg-white/5 ${!n.isRead ? 'bg-brand-50/40 dark:bg-brand-500/5' : ''}`}>
-                          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{n.title}</p>
-                          <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">{n.message}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
             <div className="relative" ref={menuRef}>
               <button onClick={() => setUserMenu((o) => !o)} className="flex items-center gap-2 pl-1 pr-1 sm:pl-1.5 sm:pr-2 h-10 rounded-full hover:bg-brand-50 transition-colors dark:hover:bg-white/10">
                 {user?.profileImage

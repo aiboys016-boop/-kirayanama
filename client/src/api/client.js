@@ -104,6 +104,47 @@ api.interceptors.response.use(
   },
 );
 
+/* ── Request de-duplication + micro-cache for GETs ─────────────────────
+ * Same idea as axios-cache-interceptor / TanStack Query, kept tiny so it can't
+ * fight the retry/refresh interceptors above:
+ *  • identical GETs fired at the same time share ONE network call
+ *  • an identical GET within 3 s is answered from memory
+ *  • any write (POST/PUT/PATCH/DELETE) clears the cache, so data after an
+ *    action is always fresh
+ *  • file downloads (responseType set) and { cache: false } bypass it
+ */
+const GET_TTL = 3000;
+const inflight = new Map();
+const recent = new Map();
+const clone = (v) => {
+  try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); }
+  catch { return v; }
+};
+export const clearApiCache = () => recent.clear();
+
+api.interceptors.request.use((config) => {
+  if ((config.method || 'get').toLowerCase() !== 'get') clearApiCache();
+  return config;
+});
+api.interceptors.response.use(
+  (res) => { if ((res.config?.method || 'get').toLowerCase() !== 'get') clearApiCache(); return res; },
+  (err) => { if ((err.config?.method || 'get').toLowerCase() !== 'get') clearApiCache(); return Promise.reject(err); },
+);
+
+const rawGet = api.get.bind(api);
+api.get = (url, config = {}) => {
+  if (config.cache === false || config.responseType || config.signal) return rawGet(url, config);
+  const key = `${activeOrgId || ''}|${accessToken ? 'a' : 'g'}|${url}|${JSON.stringify(config.params || {})}`;
+  const hit = recent.get(key);
+  if (hit && Date.now() - hit.t < GET_TTL) return Promise.resolve({ ...hit.res, data: clone(hit.res.data) });
+  if (inflight.has(key)) return inflight.get(key).then((res) => ({ ...res, data: clone(res.data) }));
+  const p = rawGet(url, config)
+    .then((res) => { recent.set(key, { t: Date.now(), res }); if (recent.size > 200) recent.delete(recent.keys().next().value); return res; })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p.then((res) => ({ ...res, data: clone(res.data) }));
+};
+
 /** Normalised error message from any API failure. */
 export const errMsg = (error, fallback = 'Something went wrong') => {
   if (error?.code === 'ECONNABORTED' || (!error?.response && error?.message === 'Network Error'))
