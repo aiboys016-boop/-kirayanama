@@ -24,9 +24,13 @@ const PORT = process.env.PORT || 5000;
       console.log(`🚀 Kirayanama running at http://localhost:${PORT}`);
       // Render free plan sleeps after 15 idle minutes — ping our own public
       // URL every 10 min so the demo is instant when an owner opens it.
+      // ON by default on Render (it sets RENDER_EXTERNAL_URL itself); set
+      // KEEP_AWAKE=0 to turn it off. Health checks are never rate-limited.
       const selfUrl = process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL;
-      if (process.env.KEEP_AWAKE === '1' && selfUrl) {
-        setInterval(() => { fetch(`${selfUrl.replace(/\/$/, '')}/api/health`).catch(() => {}); }, 10 * 60 * 1000).unref();
+      if (process.env.KEEP_AWAKE !== '0' && selfUrl) {
+        const ping = () => fetch(`${selfUrl.replace(/\/$/, '')}/api/health`).catch(() => {});
+        setInterval(ping, 10 * 60 * 1000).unref();
+        console.log(`⏰ Keep-awake ON — pinging ${selfUrl} every 10 min`);
       }
     });
 

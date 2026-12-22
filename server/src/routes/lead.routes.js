@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
+import { clientIp } from '../lib/clientIp.js';
 import * as ctrl from '../controllers/lead.controller.js';
 import { protect, authorize } from '../middleware/auth.middleware.js';
 import { resolveOrgBySlug } from '../middleware/tenant.middleware.js';
@@ -37,6 +38,8 @@ const publicLeadGuard = isTest
       max: 20,
       standardHeaders: true,
       legacyHeaders: false,
+      keyGenerator: clientIp,
+      validate: false,
       message: { success: false, message: 'Too many enquiries — please try again later.' },
     });
 router.post('/public', publicLeadGuard, resolveOrgBySlug, validate(publicLeadBody), ctrl.createPublicLead);

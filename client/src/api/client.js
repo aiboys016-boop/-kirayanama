@@ -71,6 +71,17 @@ api.interceptors.response.use(
       return api(original);
     }
 
+    // Server said "slow down" (429): never surface it — wait quietly and retry.
+    // Login/password endpoints are excluded so the brute-force guard still works.
+    const isAuthGuess = /\/auth\/(login|register|forgot-password|reset-password|mfa)/.test(original?.url || '');
+    if (original && status === 429 && !isAuthGuess && (original._slow || 0) < 5) {
+      original._slow = (original._slow || 0) + 1;
+      const ra = Number(error.response?.headers?.['retry-after']);
+      const wait = Math.min(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 1500 * original._slow, 6000);
+      await new Promise((r) => setTimeout(r, wait));
+      return api(original);
+    }
+
     // Try refresh exactly once per request, never for auth endpoints themselves
     if (status === 401 && !original._retried && !original.url.includes('/auth/')) {
       original._retried = true;
@@ -97,5 +108,7 @@ api.interceptors.response.use(
 export const errMsg = (error, fallback = 'Something went wrong') => {
   if (error?.code === 'ECONNABORTED' || (!error?.response && error?.message === 'Network Error'))
     return 'Could not reach the server. Check your internet and try again.';
+  if (error?.response?.status === 429)
+    return 'Server is busy — please try again in a moment.';
   return error?.response?.data?.message || error?.message || fallback;
 };

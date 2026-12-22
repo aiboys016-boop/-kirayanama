@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 
 import { corsOrigins, isProduction, isTest } from './config/env.js';
 import { sanitizeRequest } from './middleware/sanitize.middleware.js';
+import { clientIp } from './lib/clientIp.js';
 
 import authRoutes from './routes/auth.routes.js';
 import roomRoutes from './routes/room.routes.js';
@@ -106,34 +107,15 @@ app.use(express.urlencoded({ extended: true, limit: '2mb', parameterLimit: 100 }
 app.use(cookieParser());
 app.use(sanitizeRequest); // strip NoSQL operator keys ($, .) from inputs
 
-// Real visitor IP. On Render the request passes Cloudflare + Render's load
-// balancer, so req.ip is an internal proxy address SHARED by every user — which
-// made all users exhaust one rate-limit bucket ("Too many requests"). Prefer the
-// headers the edge sets with the true client address.
-function clientIp(req) {
-  const h = req.headers;
-  const xff = typeof h['x-forwarded-for'] === 'string' ? h['x-forwarded-for'].split(',')[0].trim() : '';
-  return h['cf-connecting-ip'] || h['true-client-ip'] || xff || req.ip || 'unknown';
-}
-
 // Rate limiting (disabled under test to keep suites deterministic).
 if (!isTest) {
-  // Broad guard across the whole API.
-  app.use('/api', rateLimit({
-    windowMs: 15 * 60 * 1000,
-    // A whole PG often shares one WiFi IP, and every open tab polls — be generous.
-    max: 5000,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: clientIp,
-    validate: false,
-    skip: (req) => req.path === '/health' || req.path === '/ready',
-    message: { success: false, message: 'Too many requests — please slow down.' },
-  }));
+  // NOTE: no general per-request limiter. Normal app use (polling, many tabs,
+  // a whole PG on one WiFi) must NEVER see "Too many requests". Only password
+  // guessing is limited below, plus the per-account lockout in auth.controller.
   // Stricter brute-force guard on auth endpoints.
   app.use('/api/auth', rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 50,
+    max: 100,
     standardHeaders: true,
     legacyHeaders: false,
     // A whole PG often shares one WiFi IP — count only failed attempts.
