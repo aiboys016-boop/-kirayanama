@@ -106,7 +106,8 @@ export default function Rents() {
       setMarkFor(null);
       load();
     } catch (err) {
-      toast.error(errMsg(err));
+      if (err?.response?.status === 409) { toast(errMsg(err), { icon: 'ℹ️' }); setMarkFor(null); load(); }
+      else toast.error(errMsg(err));
     } finally {
       setBusy(false);
     }

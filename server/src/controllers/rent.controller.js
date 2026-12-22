@@ -5,7 +5,7 @@ import User from '../models/User.js';
 import Room from '../models/Room.js';
 import { ApiError, asyncHandler } from '../middleware/error.middleware.js';
 import { createOrder, verifySignature, paymentMode, gatewayLive } from '../services/payment.service.js';
-import { generateReceipt } from '../services/receipt.service.js';
+import { generateReceipt, receiptFileExists } from '../services/receipt.service.js';
 import { sendEmail, emailTemplates } from '../services/email.service.js';
 import { sendWhatsApp, sendSms, messageTemplates, waLink } from '../services/messaging.service.js';
 import { notify } from '../services/notification.service.js';
@@ -288,9 +288,20 @@ export async function recordPayment(rent, { amount, method, ref }) {
     rent.paymentMethod = method;
     rent.transactionId = ref;
     rent.paidAt = new Date();
-    rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
+    // Receipt PDF is built on demand (GET /rents/:id/receipt). Building it here cost
+    // ~150-300 ms CPU per payment — seconds on Render's 0.1 CPU on rent day.
+    rent.receiptUrl = null;
   }
-  await rent.save();
+  try {
+    await rent.save();
+  } catch (err) {
+    // Two taps / two devices recorded the same bill at once: the first one won and
+    // Mongoose's version check stopped the second, so nothing is counted twice.
+    if (err?.name === 'VersionError') {
+      throw new ApiError(409, 'This bill was just updated (maybe tapped twice). Nothing was recorded twice — refresh to see it.');
+    }
+    throw err;
+  }
   await Payment.create({
     rentId: rent._id,
     tenantId: rent.tenantId._id || rent.tenantId,
@@ -418,7 +429,7 @@ export const getReceipt = asyncHandler(async (req, res) => {
   if (req.user.role === 'tenant' && String(rent.tenantId?._id) !== String(req.user._id)) {
     throw new ApiError(403, 'Not your rent record');
   }
-  if (!rent.receiptUrl) {
+  if (!rent.receiptUrl || !receiptFileExists(rent.receiptUrl)) {
     if (rent.status !== 'paid') throw new ApiError(404, 'Receipt is available once the rent is paid');
     rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
     await rent.save();

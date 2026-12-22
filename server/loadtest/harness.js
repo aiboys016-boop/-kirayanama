@@ -41,6 +41,7 @@ const { default: Notification } = await import('../src/models/Notification.js');
 const { default: Complaint } = await import('../src/models/Complaint.js');
 const { default: FoodMenu } = await import('../src/models/FoodMenu.js');
 const { runWithTenant } = await import('../src/lib/tenantContext.js');
+const { DEFAULT_STAFF_PERMISSIONS } = await import('../src/lib/permissions.js');
 
 // ── seed ──
 const t0 = Date.now();
@@ -49,6 +50,7 @@ const now = new Date();
 const month = now.getMonth() + 1, year = now.getFullYear();
 const day = now.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
 const tokens = { owners: [], staff: [], tenants: [] };
+const world = []; // per-PG map for the swarm simulation
 const sign = (u) => jwt.sign({ id: u._id, role: u.role }, process.env.JWT_ACCESS_SECRET, { expiresIn: '1d' });
 mongoose.set('debug', false);
 
@@ -64,7 +66,7 @@ for (let o = 0; o < ORGS; o++) {
     })));
     const staff = await User.insertMany(Array.from({ length: STAFF_PER_ORG }, (_, s) => ({
       name: `Staff ${o}-${s}`, email: `s${o}-${s}@lt.in`, phone: `80${String(o * 10 + s).padStart(8, '0')}`, password: hash, role: 'staff', orgId: org._id,
-      staffProfile: { designation: 'Warden' },
+      staffProfile: { designation: 'Warden', status: 'active', permissions: DEFAULT_STAFF_PERMISSIONS },
     })));
     const tenants = await User.insertMany(Array.from({ length: TENANTS_PER_ORG }, (_, t) => ({
       name: `Student ${o}-${t}`, email: `t${o}-${t}@lt.in`, phone: `7${String(o * 1000 + t).padStart(9, '0')}`, password: hash, role: 'tenant', orgId: org._id,
@@ -84,9 +86,16 @@ for (let o = 0; o < ORGS; o++) {
     tokens.owners.push(sign(owner));
     staff.forEach((s) => tokens.staff.push(sign(s)));
     tenants.forEach((t) => tokens.tenants.push(sign(t)));
+    world.push({
+      orgId: String(org._id),
+      owner: { id: String(owner._id), token: sign(owner) },
+      staff: staff.map((s) => ({ id: String(s._id), token: sign(s) })),
+      tenants: tenants.map((t) => ({ id: String(t._id), token: sign(t) })),
+    });
   });
 }
 fs.writeFileSync(new URL('./tokens.json', import.meta.url), JSON.stringify(tokens));
+fs.writeFileSync(new URL('./world.json', import.meta.url), JSON.stringify(world));
 
 const counts = {};
 for (const name of mongoose.connection.modelNames()) counts[name] = await mongoose.model(name).estimatedDocumentCount();
@@ -103,6 +112,58 @@ outer.get('/__stats', (req, res) => {
   const out = { ...stats, cpuMs: Math.round((c.user + c.system) / 1000), rssMB: Math.round(process.memoryUsage().rss / 1048576) };
   if (req.query.reset) { stats.ops = 0; stats.req = 0; stats.byRoute = {}; cpu0 = process.cpuUsage(); }
   res.json(out);
+});
+
+// ── /__audit: data-integrity invariants checked straight in the DB (unscoped) ──
+outer.get('/__audit', async (_req, res) => {
+  mongoose.set('debug', false);
+  try {
+    const M = (n) => mongoose.model(n);
+    const users = new Map((await M('User').find({}).select('orgId role').lean()).map((u) => [String(u._id), u]));
+    const orgOf = (id) => String(users.get(String(id))?.orgId || 'none');
+    const issues = {};
+    const bad = (k, detail) => { (issues[k] ||= { count: 0, samples: [] }).count += 1; if (issues[k].samples.length < 3) issues[k].samples.push(detail); };
+
+    const pays = {};
+    for (const p of await M('Payment').find({}).lean()) pays[String(p.rentId)] = (pays[String(p.rentId)] || 0) + p.amount;
+    let rentsPaid = 0, rentsPart = 0;
+    for (const r of await M('Rent').find({}).lean()) {
+      const sumP = (r.payments || []).reduce((a, p) => a + p.amount, 0);
+      if (r.status === 'paid') rentsPaid++; else if (r.amountPaid > 0) rentsPart++;
+      if (r.amountPaid > r.totalAmount) bad('rent_overpaid', { rent: r._id, paid: r.amountPaid, total: r.totalAmount });
+      if ((r.status === 'paid') !== (r.amountPaid >= r.totalAmount)) bad('rent_status_mismatch', { rent: r._id, status: r.status, paid: r.amountPaid });
+      if ((r.payments || []).length && sumP !== r.amountPaid) bad('rent_payments_sum_mismatch', { rent: r._id, sumP, amountPaid: r.amountPaid });
+      const seededPaid = !(r.payments || []).length ? r.amountPaid : 0;
+      if ((pays[String(r._id)] || 0) + seededPaid !== r.amountPaid) bad('payment_records_mismatch(double-count)', { rent: r._id, paymentDocs: pays[String(r._id)] || 0, amountPaid: r.amountPaid });
+      if (orgOf(r.tenantId) !== String(r.orgId)) bad('rent_cross_org', { rent: r._id });
+    }
+    let resolved = 0, complaints = 0;
+    for (const c of await M('Complaint').find({}).lean()) {
+      complaints++;
+      if (orgOf(c.tenantId) !== String(c.orgId)) bad('complaint_cross_org', { c: c._id });
+      if (c.assignedStaffId && orgOf(c.assignedStaffId) !== String(c.orgId)) bad('complaint_staff_other_org', { c: c._id });
+      if (c.status === 'resolved') { resolved++; if (!c.resolvedAt) bad('resolved_without_time', { c: c._id }); }
+      if (['assigned', 'in_progress', 'resolved'].includes(c.status) && c.status !== 'resolved' && !c.assignedStaffId) bad('assigned_without_staff', { c: c._id });
+    }
+    let visitors = 0;
+    for (const v of await M('Visitor').find({}).lean()) {
+      visitors++;
+      if (orgOf(v.tenantId) !== String(v.orgId)) bad('visitor_cross_org', { v: v._id });
+      if (v.status === 'checked_out' && (!v.entryTime || !v.exitTime)) bad('checkout_without_times', { v: v._id });
+    }
+    let notifs = 0;
+    for (const n of await M('Notification').find({}).select('userId orgId').lean()) {
+      notifs++;
+      if (orgOf(n.userId) !== String(n.orgId)) bad('notification_leaked_to_other_org', { n: n._id, user: n.userId, orgId: n.orgId });
+    }
+    let notices = 0;
+    for (const t of await M('User').find({ role: 'tenant', 'tenantProfile.notice.givenAt': { $ne: null } }).select('tenantProfile.notice tenantProfile.moveOutDate').lean()) {
+      notices++;
+      if (!t.tenantProfile?.moveOutDate) bad('notice_without_moveout_date', { t: t._id });
+    }
+    res.json({ ok: Object.keys(issues).length === 0, issues, totals: { rentsPaid, rentsPart, complaints, resolved, visitors, notifs, leaveNotices: notices, settingsDocs: await M('Settings').countDocuments({}) } });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+  finally { mongoose.set('debug', () => { stats.ops += 1; }); }
 });
 outer.use((req, res, next) => {
   const ops0 = stats.ops; const c0 = process.cpuUsage();

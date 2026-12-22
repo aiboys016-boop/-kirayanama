@@ -117,7 +117,11 @@ export default function Today() {
 
   const run = async (key, fn) => {
     setBusy((b) => ({ ...b, [key]: true }));
-    try { await fn(); } catch (e) { toast.error(errMsg(e)); } finally { setBusy((b) => ({ ...b, [key]: false })); }
+    try { await fn(); } catch (e) {
+      // 409 = already done (double tap / another device) — not a failure: just show the latest.
+      if (e?.response?.status === 409) { toast(errMsg(e), { icon: 'ℹ️' }); load(); }
+      else toast.error(errMsg(e));
+    } finally { setBusy((b) => ({ ...b, [key]: false })); }
   };
 
   const confirm = (r) => run(`c${r.id}`, async () => {

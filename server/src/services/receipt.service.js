@@ -8,6 +8,17 @@ import { putFile } from './storage.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FONT_DIR = path.join(__dirname, '..', 'assets', 'fonts');
+const UPLOAD_ROOT = path.join(__dirname, '..', 'uploads');
+
+/** A locally stored receipt disappears when Render restarts/redeploys (its disk is
+ *  temporary). Cloud URLs are trusted; local ones are checked so they can be rebuilt. */
+export function receiptFileExists(url) {
+  if (!url) return false;
+  if (!url.startsWith('/uploads/')) return true;
+  const file = path.join(UPLOAD_ROOT, url.slice('/uploads/'.length));
+  if (!file.startsWith(UPLOAD_ROOT + path.sep)) return false;
+  return fs.existsSync(file);
+}
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 

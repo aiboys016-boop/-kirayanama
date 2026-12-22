@@ -10,6 +10,17 @@ export async function notify(userId, { title, message, type = 'general', link = 
   }
 }
 
-export async function notifyMany(userIds, payload) {
-  return Promise.all(userIds.map((id) => notify(id, payload)));
+/** One bulk insert instead of one write per person — a notice to 100 students was
+ *  100 DB writes (a full second of Atlas Free's 100 ops/s budget); now it is 1. */
+export async function notifyMany(userIds, { title, message, type = 'general', link = '' }) {
+  if (!userIds?.length) return [];
+  try {
+    return await Notification.insertMany(
+      userIds.map((userId) => ({ userId, title, message, type, link })),
+      { ordered: false },
+    );
+  } catch (err) {
+    console.error('notifyMany() failed:', err.message);
+    return [];
+  }
 }

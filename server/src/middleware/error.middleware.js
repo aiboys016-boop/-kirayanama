@@ -29,6 +29,11 @@ export function errorHandler(err, req, res, _next) {
     const field = Object.keys(err.keyValue || {})[0] || 'field';
     message = `Duplicate value for ${field}`;
   }
+  // Optimistic-concurrency clash (double tap / two devices saving the same record)
+  if (err.name === 'VersionError') {
+    status = 409;
+    message = 'This was just updated by another tap or device. Refresh to see the latest — nothing was saved twice.';
+  }
   // Bad ObjectId
   if (err.name === 'CastError') {
     status = 400;
