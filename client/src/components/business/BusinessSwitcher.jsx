@@ -20,16 +20,16 @@ export default function BusinessSwitcher() {
   const ref = useRef(null);
   const navigate = useNavigate();
 
-  // Only owners with >1 business need the switcher.
-  if (user?.role !== 'admin' || !managedBusinesses || managedBusinesses.length < 1) return null;
-
-  const current = managedBusinesses.find((b) => b.id === activeOrgId) || managedBusinesses[0];
-
   useEffect(() => {
     const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, []);
+
+  // Only owners with >1 business need the switcher.
+  if (user?.role !== 'admin' || !managedBusinesses || managedBusinesses.length < 1) return null;
+
+  const current = managedBusinesses.find((b) => b.id === activeOrgId) || managedBusinesses[0];
 
   const doSwitch = async (id) => {
     switchBusiness(id);

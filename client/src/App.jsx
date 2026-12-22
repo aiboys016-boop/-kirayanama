@@ -50,6 +50,7 @@ const AuditLog = lazy(() => import('./pages/admin/AuditLog.jsx'));
 const RecycleBin = lazy(() => import('./pages/admin/RecycleBin.jsx'));
 const Inspections = lazy(() => import('./pages/admin/Inspections.jsx'));
 const AdminAgreements = lazy(() => import('./pages/admin/Agreements.jsx'));
+const Businesses = lazy(() => import('./pages/admin/Businesses.jsx'));
 
 // Tenant
 const TenantDashboard = lazy(() => import('./pages/tenant/Dashboard.jsx'));
@@ -134,6 +135,7 @@ export default function App() {
             <Route path="platform" element={<Platform />} />
             <Route path="audit" element={<AuditLog />} />
             <Route path="recyclebin" element={<RecycleBin />} />
+            <Route path="businesses" element={<Businesses />} />
             <Route path="profile" element={<Profile />} />
           </Route>
         </Route>
