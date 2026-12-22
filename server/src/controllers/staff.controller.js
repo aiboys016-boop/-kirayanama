@@ -13,7 +13,7 @@ const findStaffOrManager = (id) => User.findOne({ _id: id, ...STAFF_OR_MANAGER }
 /** POST /api/staff (admin) */
 export const createStaff = asyncHandler(async (req, res) => {
   const { name, phone, password, staffProfile, email } = req.body;
-  const emailStr = String(email || '').trim().toLowerCase();
+  let emailStr = String(email || '').trim().toLowerCase();
   // Phone validation — shared utility for consistent 10-digit check
   const phoneCheck = validatePhone(phone);
   if (!emailStr && !phoneCheck.valid) throw new ApiError(422, 'Enter a valid 10-digit mobile number (or an email)');
