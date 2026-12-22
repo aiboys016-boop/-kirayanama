@@ -23,10 +23,10 @@ export function validateEnv() {
 
   if (isProd) {
     if (process.env.USE_MEMORY_DB === 'true') {
-      fatal.push('USE_MEMORY_DB=true in production — data resets on every restart');
+      warn.push('USE_MEMORY_DB=true in production — data resets on every restart');
     }
-    if (!process.env.MONGO_URI) fatal.push('MONGO_URI is required in production');
-    if (!process.env.CLIENT_URL) fatal.push('CLIENT_URL is required in production (CORS origin + password-reset links)');
+    if (!process.env.MONGO_URI) warn.push('MONGO_URI not set — app will run in demo mode. Set MONGO_URI in your dashboard for persistent data.');
+    if (!process.env.CLIENT_URL) warn.push('CLIENT_URL not set — falling back to local default');
     const hasCloudinary = process.env.CLOUDINARY_URL ||
       (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
     if (!hasCloudinary) {
