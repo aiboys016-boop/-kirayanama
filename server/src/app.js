@@ -48,6 +48,7 @@ import billingRoutes from './routes/billing.routes.js';
 import searchRoutes from './routes/search.routes.js';
 import auditRoutes from './routes/audit.routes.js';
 import reviewRoutes from './routes/review.routes.js';
+import businessRoutes from './routes/business.routes.js';
 import { handleWebhook } from './controllers/billing.controller.js';
 
 import { errorHandler, notFound } from './middleware/error.middleware.js';
@@ -105,14 +106,28 @@ app.use(express.urlencoded({ extended: true, limit: '2mb', parameterLimit: 100 }
 app.use(cookieParser());
 app.use(sanitizeRequest); // strip NoSQL operator keys ($, .) from inputs
 
+// Real visitor IP. On Render the request passes Cloudflare + Render's load
+// balancer, so req.ip is an internal proxy address SHARED by every user — which
+// made all users exhaust one rate-limit bucket ("Too many requests"). Prefer the
+// headers the edge sets with the true client address.
+function clientIp(req) {
+  const h = req.headers;
+  const xff = typeof h['x-forwarded-for'] === 'string' ? h['x-forwarded-for'].split(',')[0].trim() : '';
+  return h['cf-connecting-ip'] || h['true-client-ip'] || xff || req.ip || 'unknown';
+}
+
 // Rate limiting (disabled under test to keep suites deterministic).
 if (!isTest) {
   // Broad guard across the whole API.
   app.use('/api', rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 1000,
+    // A whole PG often shares one WiFi IP, and every open tab polls — be generous.
+    max: 5000,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: clientIp,
+    validate: false,
+    skip: (req) => req.path === '/health' || req.path === '/ready',
     message: { success: false, message: 'Too many requests — please slow down.' },
   }));
   // Stricter brute-force guard on auth endpoints.
@@ -123,6 +138,8 @@ if (!isTest) {
     legacyHeaders: false,
     // A whole PG often shares one WiFi IP — count only failed attempts.
     skipSuccessfulRequests: true,
+    keyGenerator: clientIp,
+    validate: false,
     // Only password-guessing endpoints count. Session refresh, /me and the
     // one-tap demo fire on every page load and must never lock people out.
     skip: (req) => !/^\/(login|register|forgot-password|reset-password|mfa)/.test(req.path),
@@ -179,6 +196,7 @@ app.use('/api/platform', platformRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/businesses', businessRoutes);
 
 // ── Single-service deploy: serve the built SPA (client/dist) ──────────
 // One Render/VM service = API + website on the same origin (no CORS, no
