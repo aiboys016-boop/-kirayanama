@@ -8,7 +8,6 @@ import Room from '../models/Room.js';
 import { getSettings } from '../services/settings.service.js';
 import { notify } from '../services/notification.service.js';
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 /** Mask a name for a public page: keep the first name, initial the rest.
  *  "Aditya Kulkarni" → "Aditya K." */
@@ -44,7 +43,7 @@ export const verifyReceipt = asyncHandler(async (req, res) => {
       receiptNo: receiptNo(rent._id),
       business: (await runWithTenant(rent.orgId, () => getSettings()))?.business?.name || process.env.BUSINESS_NAME || 'Kirayanama',
       amount: rent.status === 'paid' ? rent.totalAmount : rentBalance(rent),
-      period: `${MONTHS[rent.month - 1]} ${rent.year}`,
+      period: periodLabel(rent),
       paidAt: rent.paidAt,
       tenant: maskName(rent.tenantId?.name),
       room: rent.roomId?.roomNumber || null,

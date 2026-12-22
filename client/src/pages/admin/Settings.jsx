@@ -108,6 +108,12 @@ export default function Settings() {
           <ReceiptIndianRupee className="h-3.5 w-3.5" /> Defaults for new bills only. Changing these does not recalculate existing bills; a tenant’s payment cycle can override the PG default.
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Monthly rent date" hint="Joining on 22 Dec means the next rent is on 22 Jan">
+            <Select value={form.rent.billingBasis || 'calendar'} onChange={setText('rent', 'billingBasis')}>
+              <option value="calendar">Calendar month</option>
+              <option value="joining_date">Resident’s joining date</option>
+            </Select>
+          </Field>
           <Field label="Fee cycle" hint="How often residents pay (college hostels often take 3 or 6 months)">
             <Select value={form.rent.cycleMonths || 1} onChange={setNum('rent', 'cycleMonths')}>
               <option value={1}>Every month</option>
@@ -116,19 +122,19 @@ export default function Settings() {
               <option value={12}>Once a year</option>
             </Select>
           </Field>
-          <Field label="First month rent" hint="For someone joining mid-month">
+          {form.rent.billingBasis !== 'joining_date' && <Field label="First month rent" hint="For someone joining mid-month">
             <Select value={form.rent.prorateFirstMonth === false ? 'full' : 'prorate'}
               onChange={(e) => setForm((f) => ({ ...f, rent: { ...f.rent, prorateFirstMonth: e.target.value === 'prorate' } }))}>
               <option value="prorate">Only for days stayed</option>
               <option value="full">Full month</option>
             </Select>
-          </Field>
+          </Field>}
           <Field label="Notice period (days)" hint="Asked before a resident leaves">
             <Input type="number" min={0} max={90} value={form.rent.noticeDays ?? 30} onChange={setNum('rent', 'noticeDays')} />
           </Field>
-          <Field label="Rent due day" hint="Day of month (1–28)">
+          {form.rent.billingBasis !== 'joining_date' && <Field label="Rent due day" hint="Day of month (1–28)">
             <Input type="number" min={1} max={28} value={form.rent.dueDay} onChange={setNum('rent', 'dueDay')} />
-          </Field>
+          </Field>}
           <Field label="Grace days" hint="Before overdue">
             <Input type="number" min={0} max={30} value={form.rent.graceDays} onChange={setNum('rent', 'graceDays')} />
           </Field>

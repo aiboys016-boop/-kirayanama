@@ -13,13 +13,17 @@ import { asyncHandler } from '../middleware/error.middleware.js';
 import { getSettings } from '../services/settings.service.js';
 import Organization from '../models/Organization.js';
 import Lead from '../models/Lead.js';
+import { joiningRentTerms, joiningDay } from '../lib/joiningRent.js';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 export const today = asyncHandler(async (req, res) => {
   const now = new Date();
-  const month = now.getMonth() + 1;
-  const year = now.getFullYear();
+  const settings = await getSettings();
+  const joiningBased = settings.rent?.billingBasis === 'joining_date';
+  const indiaToday = joiningDay(now);
+  const month = joiningBased ? indiaToday.month : now.getMonth() + 1;
+  const year = joiningBased ? indiaToday.year : now.getFullYear();
   const monthStart = new Date(year, month - 1, 1);
   const monthEnd = new Date(year, month, 1);
 
@@ -28,7 +32,7 @@ export const today = asyncHandler(async (req, res) => {
 
   const [tenants, rooms, monthRents, claims, dues, openComplaints, expenses, enquiries] = await Promise.all([
     User.find({ role: 'tenant', isActive: true, 'tenantProfile.status': 'active' })
-      .select('name phone tenantProfile.roomId tenantProfile.moveOutDate tenantProfile.notice tenantProfile.policeVerification tenantProfile.joiningDate')
+      .select('name phone tenantProfile.roomId tenantProfile.moveOutDate tenantProfile.notice tenantProfile.policeVerification tenantProfile.joiningDate tenantProfile.cycleMonths')
       .populate('tenantProfile.roomId', 'roomNumber'),
     Room.find({}).select('roomNumber floor capacity currentOccupancy status rentAmount'),
     Rent.find({ month, year }).select('tenantId status totalAmount amountPaid'),
@@ -51,7 +55,15 @@ export const today = asyncHandler(async (req, res) => {
     const start = r.year * 12 + (r.month - 1);
     if (target >= start && target < start + r.periodMonths) billed.add(String(r.tenantId));
   }
-  const notBilled = withRoom.filter((t) => !billed.has(String(t._id)));
+  const notBilled = withRoom.filter((t) => {
+    if (billed.has(String(t._id))) return false;
+    if (joiningBased) {
+      if (!joiningDay(t.tenantProfile?.joiningDate)) return false;
+      const terms = joiningRentTerms(t.tenantProfile, settings.rent, month, year);
+      return terms && terms.periodStart <= now;
+    }
+    return true;
+  });
 
   const sellable = rooms.filter((r) => r.status !== 'maintenance');
   const totalBeds = sellable.reduce((s, r) => s + (r.capacity || 0), 0);
@@ -86,7 +98,6 @@ export const today = asyncHandler(async (req, res) => {
     note: r.note || '', monthly: r.tenantId?.tenantProfile?.rentAmount || null,
   });
 
-  const settings = await getSettings();
   const org = req.user.orgId ? await Organization.findById(req.user.orgId).select('slug name') : null;
 
   res.json({

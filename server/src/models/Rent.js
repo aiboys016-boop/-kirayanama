@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
+import { joiningPeriodLabel } from '../lib/joiningRent.js';
 import { tenantPlugin } from '../lib/tenantPlugin.js';
 
 const rentSchema = new mongoose.Schema(
@@ -23,6 +24,9 @@ const rentSchema = new mongoose.Schema(
     // amountPaid reaches totalAmount.
     amountPaid: { type: Number, default: 0, min: 0 },
     // 1 = monthly; 3 / 6 / 12 = one bill covers that many months.
+    billingBasis: { type: String, enum: ['calendar', 'joining_date'], default: 'calendar' },
+    periodStart: { type: Date, default: null },
+    periodEnd: { type: Date, default: null },
     periodMonths: { type: Number, default: 1, min: 1, max: 12 },
     // Short explanation shown on the bill, e.g. "Joined 15 Dec — 17 of 31 days".
     note: { type: String, default: '', maxlength: 160 },
@@ -89,6 +93,8 @@ const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct
 const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 /** "December 2026" or, for a multi-month bill, "Dec 2026 – Feb 2027". */
 export function periodLabel(r) {
+  const dated = joiningPeriodLabel(r);
+  if (dated) return dated;
   const n = Number(r.periodMonths) || 1;
   if (n <= 1) return `${MONTHS_LONG[r.month - 1]} ${r.year}`;
   const endIdx = r.year * 12 + (r.month - 1) + (n - 1);

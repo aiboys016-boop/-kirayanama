@@ -53,3 +53,6 @@ server/qa/runtime-*.json
 server/loadtest/tokens.json
 server/loadtest/profile.json
 server/loadtest/world.json
+
+# Private operational configuration backups
+server/qa-private/

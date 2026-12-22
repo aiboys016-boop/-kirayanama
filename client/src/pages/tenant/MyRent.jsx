@@ -182,6 +182,7 @@ const left = (r) => r.balance ?? Math.max(0, (r.totalAmount || 0) - (r.amountPai
 export default function MyRent() {
   const { user } = useAuth();
   const [rents, setRents] = useState([]);
+  const [nextRent, setNextRent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(null); // rent being paid (confirm modal)
   const [checkout, setCheckout] = useState(null); // { rent, order } — demo gateway
@@ -192,6 +193,7 @@ export default function MyRent() {
     try {
       const { data } = await api.get('/rents');
       setRents(data.data.rents);
+      setNextRent(data.data.nextRent || null);
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -235,7 +237,7 @@ export default function MyRent() {
         amount: order.amount,
         currency: order.currency,
         name: 'Kirayanama',
-        description: `Rent — ${MONTHS[rent.month - 1]} ${rent.year}`,
+        description: `Rent — ${monthLabel(rent)}`,
         order_id: order.id,
         prefill: { name: user?.name, email: user?.email, contact: user?.phone },
         theme: { color: '#2563eb' },
@@ -310,7 +312,7 @@ export default function MyRent() {
               </div>
             </div>
             <Button onClick={() => setPaying(nextDue)} className="shrink-0">
-              <CreditCard className="w-4 h-4" /> Pay {MONTHS[nextDue.month - 1]}
+              <CreditCard className="w-4 h-4" /> Pay rent
             </Button>
           </div>
         </div>
@@ -323,7 +325,7 @@ export default function MyRent() {
             </div>
             <div>
               <p className="text-lg font-bold tracking-tight text-brand-900">All dues cleared 🎉</p>
-              <p className="text-sm text-brand-700/90 mt-0.5">You're fully paid up — no outstanding rent. Receipts are available below.</p>
+              <p className="text-sm text-brand-700/90 mt-0.5">{nextRent ? `Next rent ${fmtDate(nextRent.date)} · ${inr(nextRent.amount)}. Old receipts are available below.` : "You're fully paid up — no outstanding rent. Receipts are available below."}</p>
             </div>
           </div>
         </div>

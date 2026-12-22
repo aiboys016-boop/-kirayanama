@@ -28,6 +28,7 @@ export default function Rents() {
   const [adjust, setAdjust] = useState({ lateFee: 0, discount: 0 });
   const [selected, setSelected] = useState(new Set());
   const [rooms, setRooms] = useState([]);
+  const [joiningBased, setJoiningBased] = useState(false);
   const [elecOpen, setElecOpen] = useState(false);
   const [elec, setElec] = useState({ roomId: '', mode: 'units', units: '', ratePerUnit: 8, amount: '' });
 
@@ -47,6 +48,7 @@ export default function Rents() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
+    api.get('/settings').then(({ data }) => setJoiningBased(data.data.settings.rent?.billingBasis === 'joining_date')).catch(() => {});
     api.get('/rooms', { params: { limit: 200 } })
       .then(({ data }) => setRooms(data.data.rooms || []))
       .catch(() => { /* non-blocking */ });
@@ -68,7 +70,7 @@ export default function Rents() {
     try {
       const { data } = await api.post('/rents/electricity', payload);
       const d = data.data;
-      toast.success(`₹${d.total} split across ${d.charged} tenant${d.charged === 1 ? '' : 's'} (₹${d.perHead}/head)${d.skippedPaid ? ` · ${d.skippedPaid} paid skipped` : ''}`);
+      toast.success(`₹${d.appliedTotal ?? d.total} added across ${d.charged} bill${d.charged === 1 ? '' : 's'}${d.skippedPaid ? ` · ${d.skippedPaid} paid skipped` : ''}${d.skippedNotDue ? ` · ${d.skippedNotDue} not due yet` : ''}`);
       setElecOpen(false);
       setElec({ roomId: '', mode: 'units', units: '', ratePerUnit: 8, amount: '' });
       load();
@@ -83,7 +85,7 @@ export default function Rents() {
     setBusy(true);
     try {
       const { data } = await api.post('/rents/generate', gen);
-      toast.success(`Generated ${data.data.created} rent records (${data.data.skipped} already existed)`);
+      toast.success(`Created ${data.data.created} bills · ${data.data.skipped} already billed or not due yet`);
       setGenOpen(false);
       setFilter((f) => ({ ...f, month: gen.month, year: gen.year }));
     } catch (err) {
@@ -348,8 +350,8 @@ export default function Rents() {
                   {r.status !== 'paid' && r.amountPaid > 0 && (
                     <span className="block whitespace-nowrap text-[11px] font-medium text-amber-700 dark:text-amber-300">{inr(r.amountPaid)} paid · {inr(due(r))} left</span>
                   )}
-                  {(r.periodMonths > 1 || r.note) && (
-                    <span className="block max-w-[220px] whitespace-normal text-[11.5px] leading-snug text-slate-500">{r.periodMonths > 1 ? r.periodLabel : r.note}</span>
+                  {(r.billingBasis === 'joining_date' || r.periodMonths > 1 || r.note) && (
+                    <span className="block max-w-[220px] whitespace-normal text-[11.5px] leading-snug text-slate-500">{r.billingBasis === 'joining_date' || r.periodMonths > 1 ? r.periodLabel : r.note}</span>
                   )}
                 </Td>
                 <Td className="text-slate-500">{fmtDate(r.dueDate)}</Td>
@@ -391,7 +393,7 @@ export default function Rents() {
       {/* Generate modal */}
       <Modal open={genOpen} onClose={() => setGenOpen(false)} title="Generate monthly rent">
         <p className="text-sm text-slate-500 mb-4">
-          Creates a rent record for every <b className="text-slate-700 dark:text-slate-200">active tenant with a room</b>. Existing records for the month are skipped — safe to re-run.
+          Creates a rent record for every <b className="text-slate-700 dark:text-slate-200">active tenant with a room</b>. Existing records for the month are skipped — safe to re-run. {joiningBased && 'Full rent runs from joining date to the same date next month. Bills are created only when that date arrives.'}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <Field label="Month">
@@ -402,9 +404,9 @@ export default function Rents() {
           <Field label="Year">
             <Input type="number" value={gen.year} onChange={(e) => setGen((g) => ({ ...g, year: Number(e.target.value) }))} />
           </Field>
-          <Field label="Due day">
+          {!joiningBased && <Field label="Due day">
             <Input type="number" min={1} max={28} value={gen.dueDay} onChange={(e) => setGen((g) => ({ ...g, dueDay: Number(e.target.value) }))} />
-          </Field>
+          </Field>}
         </div>
         <div className="flex justify-end gap-3 mt-6">
           <Button variant="secondary" onClick={() => setGenOpen(false)}>Cancel</Button>

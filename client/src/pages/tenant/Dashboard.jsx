@@ -149,7 +149,7 @@ export default function TenantDashboard() {
                 </div>
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">All dues cleared 🎉</p>
-                  <p className="mt-0.5 text-xs text-slate-500">No pending rent — you're all set.</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{data.nextRent ? `Next rent ${fmtDate(data.nextRent.date)} · ${inr(data.nextRent.amount)}` : "No pending rent — you're all set."}</p>
                 </div>
               </div>
             )}
@@ -216,7 +216,7 @@ export default function TenantDashboard() {
               <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: EMBER }} /> Paid <b className="tabular-nums text-slate-800 dark:text-slate-200">{paidCount}</b></span>
               <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-slate-300 dark:bg-white/20" /> Pending <b className="tabular-nums text-slate-800 dark:text-slate-200">{pendingCount}</b></span>
             </div>
-            <p className="mt-2 text-xs text-slate-400">{dueRent ? `${MONTHS[dueRent.month - 1]} pending` : 'Great payment record 🎉'}</p>
+            <p className="mt-2 text-xs text-slate-400">{dueRent ? `${dueRent.periodLabel || MONTHS[dueRent.month - 1]} pending` : 'Great payment record 🎉'}</p>
           </div>
         </Card>
       </div>

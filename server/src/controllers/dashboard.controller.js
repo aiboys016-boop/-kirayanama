@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { nextJoiningRent } from '../lib/joiningRent.js';
 import Room from '../models/Room.js';
 import Rent from '../models/Rent.js';
 import Complaint from '../models/Complaint.js';
@@ -217,6 +218,7 @@ export const tenantDashboard = asyncHandler(async (req, res) => {
       profile: me,
       room: me.tenantProfile?.roomId || null,
       dueRent: due || null,
+      nextRent: nextJoiningRent(me.tenantProfile, settings?.rent, rents[0]),
       recentRents: rents,
       recentComplaints: complaints,
       upcomingVisitors: visitors,

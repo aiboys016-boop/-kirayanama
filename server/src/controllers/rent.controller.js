@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { joiningRentTerms, joiningDay, nextJoiningRent } from '../lib/joiningRent.js';
 import Rent, { periodLabel, rentBalance } from '../models/Rent.js';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
@@ -12,7 +13,6 @@ import { notify } from '../services/notification.service.js';
 import { getSettings } from '../services/settings.service.js';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const monthLabel = (m, y) => `${MONTHS[m - 1]} ${y}`;
 
 /** Public base URL for links sent to tenants (pay page, receipts). */
 export const publicBase = (req) =>
@@ -23,9 +23,13 @@ const payUrlFor = (req, rent) => (rent.payToken ? `${publicBase(req)}/pay/${rent
  *  Creates a rent record for every ACTIVE tenant with a room. Skips existing. */
 export const generateRents = asyncHandler(async (req, res) => {
   const now = new Date();
-  const month = Number(req.body.month) || now.getMonth() + 1;
-  const year = Number(req.body.year) || now.getFullYear();
-  const dueDay = Number(req.body.dueDay) || (await getSettings()).rent?.dueDay || 5;
+  const settings = await getSettings();
+  const joiningBased = settings.rent?.billingBasis === 'joining_date';
+  const indiaToday = joiningDay(now);
+  const month = Number(req.body.month) || (joiningBased ? indiaToday.month : now.getMonth() + 1);
+  const year = Number(req.body.year) || (joiningBased ? indiaToday.year : now.getFullYear());
+  if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year) || year < 2020 || year > 2200) throw new ApiError(422, 'Choose a valid month and year');
+  const dueDay = Number(req.body.dueDay) || settings.rent?.dueDay || 5;
 
   const tenants = await User.find({
     role: 'tenant',
@@ -41,7 +45,9 @@ export const generateRents = asyncHandler(async (req, res) => {
   if (due < now) due = grace;
   const dueLabel = `${due.getDate()}/${due.getMonth() + 1}/${due.getFullYear()}`;
 
-  const settings = await getSettings();
+  if (joiningBased && tenants.some((t) => !joiningDay(t.tenantProfile?.joiningDate))) {
+    throw new ApiError(422, 'Set each resident joining date before making joining-date bills');
+  }
   const defaultCycle = Number(settings.rent?.cycleMonths) || 1;
   const prorate = settings.rent?.prorateFirstMonth !== false;
   const target = year * 12 + (month - 1);
@@ -50,6 +56,9 @@ export const generateRents = asyncHandler(async (req, res) => {
   let created = 0;
   let skipped = 0;
   for (const t of tenants) {
+    const datedTerms = joiningBased ? joiningRentTerms(t.tenantProfile, settings.rent, month, year) : null;
+    // Do not create an advance bill before the joining-date renewal.
+    if (joiningBased && (!datedTerms || datedTerms.periodStart > now)) { skipped++; continue; }
     // Already billed for this month — either a bill for this month, or a
     // 3/6/12-month bill that started earlier and still covers it.
     const recent = await Rent.find({ tenantId: t._id, year: { $gte: year - 1, $lte: year } }).select('month year periodMonths');
@@ -63,7 +72,7 @@ export const generateRents = asyncHandler(async (req, res) => {
     }
     // Not billed for months before they joined.
     const jd = t.tenantProfile.joiningDate ? new Date(t.tenantProfile.joiningDate) : null;
-    if (jd && jd.getFullYear() * 12 + jd.getMonth() > target) {
+    if (jd && (joiningBased ? joiningDay(jd).year * 12 + joiningDay(jd).month - 1 : jd.getFullYear() * 12 + jd.getMonth()) > target) {
       skipped++;
       continue;
     }
@@ -73,27 +82,34 @@ export const generateRents = asyncHandler(async (req, res) => {
     let note = cycle > 1 ? `${cycle} months × ₹${monthly.toLocaleString('en-IN')}` : '';
     // First month, joined after the 1st → charge only the days stayed.
     const firstMonth = jd && jd.getFullYear() === year && jd.getMonth() === month - 1;
-    if (prorate && firstMonth && jd.getDate() > 1) {
+    if (!joiningBased && prorate && firstMonth && jd.getDate() > 1) {
       const days = daysInMonth - jd.getDate() + 1;
       const firstPart = Math.round((monthly * days) / daysInMonth);
       amount = firstPart + monthly * (cycle - 1);
       note = `Joined ${jd.getDate()} ${MONTHS[month - 1].slice(0, 3)} — ${days} of ${daysInMonth} days${cycle > 1 ? ` + ${cycle - 1} months` : ''}`;
     }
-    const rent = await Rent.create({
-      tenantId: t._id,
-      roomId: t.tenantProfile.roomId,
-      month,
-      year,
-      periodMonths: cycle,
-      note,
-      rentAmount: amount,
-      totalAmount: amount,
-      dueDate: due,
-    });
+    let rent;
+    try {
+      rent = await Rent.create({
+        tenantId: t._id,
+        roomId: t.tenantProfile.roomId,
+        month,
+        year,
+        periodMonths: cycle,
+        note,
+        rentAmount: amount,
+        totalAmount: amount,
+        dueDate: due,
+        ...(datedTerms || {}),
+      });
+    } catch (err) {
+      if (err?.code === 11000) { skipped++; continue; }
+      throw err;
+    }
     created++;
     await notify(t._id, {
       title: 'Rent generated',
-      message: `Your rent for ${periodLabel(rent)} (₹${amount.toLocaleString('en-IN')}) is ready. Due by ${dueLabel}.`,
+      message: `Your rent for ${periodLabel(rent)} (₹${rent.rentAmount.toLocaleString('en-IN')}) is ready. Due by ${joiningBased ? new Date(rent.dueDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : dueLabel}.`,
       type: 'rent_due',
       link: '/tenant/rent',
     });
@@ -110,9 +126,13 @@ export const generateRents = asyncHandler(async (req, res) => {
  *  skipped (a closed invoice must not change). Missing invoices are created. */
 export const applyElectricity = asyncHandler(async (req, res) => {
   const now = new Date();
+  const settings = await getSettings();
+  const joiningBased = settings.rent?.billingBasis === 'joining_date';
+  const indiaToday = joiningDay(now);
   const roomId = req.body.roomId;
-  const month = Number(req.body.month) || now.getMonth() + 1;
-  const year = Number(req.body.year) || now.getFullYear();
+  const month = Number(req.body.month) || (joiningBased ? indiaToday.month : now.getMonth() + 1);
+  const year = Number(req.body.year) || (joiningBased ? indiaToday.year : now.getFullYear());
+  if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year) || year < 2020 || year > 2200) throw new ApiError(422, 'Choose a valid month and year');
   const units = Math.max(0, Number(req.body.units) || 0);
   const ratePerUnit = Math.max(0, Number(req.body.ratePerUnit) || 0);
   const amount = req.body.amount !== undefined ? Math.max(0, Number(req.body.amount)) : units * ratePerUnit;
@@ -136,12 +156,23 @@ export const applyElectricity = asyncHandler(async (req, res) => {
   const remainder = amount - base * occupants.length;
 
   let charged = 0;
+  let appliedTotal = 0;
   let skippedPaid = 0;
+  let skippedNotDue = 0;
   const dueDay = Number(req.body.dueDay) || 5;
+  if (joiningBased && occupants.some((t) => !joiningDay(t.tenantProfile?.joiningDate))) throw new ApiError(422, 'Set resident joining dates before billing electricity');
   for (let i = 0; i < occupants.length; i++) {
     const t = occupants[i];
     const share = base + (i === occupants.length - 1 ? remainder : 0);
-    let rent = await Rent.findOne({ tenantId: t._id, month, year });
+    const datedTerms = joiningBased ? joiningRentTerms(t.tenantProfile, settings.rent, month, year) : null;
+    if (joiningBased && (!datedTerms || datedTerms.periodStart > now)) { skippedNotDue++; continue; }
+    const coveredBills = joiningBased ? await Rent.find({ tenantId: t._id, year: { $gte: year - 1, $lte: year } }).select('month year periodMonths') : [];
+    const coveredBill = coveredBills.find((r) => {
+      const start = r.year * 12 + r.month - 1;
+      const target = year * 12 + month - 1;
+      return target >= start && target < start + (r.periodMonths || 1);
+    });
+    let rent = coveredBill ? await Rent.findById(coveredBill._id) : await Rent.findOne({ tenantId: t._id, month: datedTerms?.month || month, year: datedTerms?.year || year });
     if (!rent) {
       rent = new Rent({
         tenantId: t._id,
@@ -149,7 +180,9 @@ export const applyElectricity = asyncHandler(async (req, res) => {
         month,
         year,
         rentAmount: t.tenantProfile.rentAmount || 0,
+        totalAmount: datedTerms?.rentAmount ?? t.tenantProfile.rentAmount ?? 0,
         dueDate: new Date(year, month - 1, dueDay),
+        ...(datedTerms || {}),
       });
     }
     if (rent.status === 'paid') {
@@ -160,9 +193,10 @@ export const applyElectricity = asyncHandler(async (req, res) => {
     rent.electricityMeta = { units, ratePerUnit, occupants: occupants.length };
     await rent.save();
     charged++;
+    appliedTotal += share;
     await notify(t._id, {
       title: 'Electricity charge added',
-      message: `₹${share} electricity for ${monthLabel(month, year)} was added to your rent (Room ${room.roomNumber}).`,
+      message: `₹${share} electricity for ${periodLabel(rent)} was added to your rent (Room ${room.roomNumber}).`,
       type: 'rent_due',
       link: '/tenant/rent',
     });
@@ -175,10 +209,12 @@ export const applyElectricity = asyncHandler(async (req, res) => {
       month,
       year,
       total: amount,
+      appliedTotal,
       occupants: occupants.length,
       perHead: base,
       charged,
       skippedPaid,
+      skippedNotDue,
     },
   });
 });
@@ -211,7 +247,18 @@ export const listRents = asyncHandler(async (req, res) => {
     Rent.countDocuments(q),
   ]);
 
-  res.json({ success: true, data: { rents, total, page: Number(page), limit: Number(limit) } });
+  let nextRent = null;
+  if (req.user.role === 'tenant') {
+    const settings = await getSettings();
+    if (settings.rent?.billingBasis === 'joining_date') {
+      const [me, latest] = await Promise.all([
+        User.findById(req.user._id).select('tenantProfile'),
+        Rent.findOne({ tenantId: req.user._id }).sort({ year: -1, month: -1 }),
+      ]);
+      nextRent = nextJoiningRent(me?.tenantProfile, settings.rent, latest);
+    }
+  }
+  res.json({ success: true, data: { rents, total, page: Number(page), limit: Number(limit), nextRent } });
 });
 
 /** GET /api/rents/:id */
@@ -372,7 +419,7 @@ export const getUpiIntent = asyncHandler(async (req, res) => {
   if (!vpa) return res.json({ success: true, data: { configured: false } });
 
   const amount = Number(rentBalance(rent) || 0).toFixed(2);
-  const note = `Rent ${monthLabel(rent.month, rent.year)}`;
+  const note = `Rent ${periodLabel(rent)}`;
   const enc = encodeURIComponent;
   const intent =
     `upi://pay?pa=${enc(vpa)}&pn=${enc(payeeName)}&am=${amount}&cu=INR&tn=${enc(note)}&tr=${enc(String(rent._id))}`;
@@ -414,7 +461,7 @@ export const verifyPayment = asyncHandler(async (req, res) => {
   rent.receiptUrl = await generateReceipt({ rent, tenant: rent.tenantId, room: rent.roomId });
   await rent.save();
 
-  const label = monthLabel(rent.month, rent.year);
+  const label = periodLabel(rent);
   const tpl = emailTemplates.paymentReceipt(rent.tenantId.name, label, rent.totalAmount, paymentId);
   await sendEmail({ to: rent.tenantId.email, ...tpl });
   await notify(rent.tenantId._id, {
@@ -456,7 +503,7 @@ export const remindRent = asyncHandler(async (req, res) => {
   const tenant = rent.tenantId;
   if (!tenant) throw new ApiError(422, 'This rent has no tenant attached');
 
-  const label = monthLabel(rent.month, rent.year);
+  const label = periodLabel(rent);
   const dueDate = rent.dueDate ? new Date(rent.dueDate).toLocaleDateString('en-IN') : '';
 
   if (channel === 'email') {
@@ -493,7 +540,7 @@ export const sendReminders = asyncHandler(async (req, res) => {
   let sent = 0;
   for (const rent of rents) {
     if (!rent.tenantId) continue;
-    const label = monthLabel(rent.month, rent.year);
+    const label = periodLabel(rent);
     const tpl = emailTemplates.rentReminder(
       rent.tenantId.name,
       label,
@@ -520,7 +567,7 @@ export const getPayLink = asyncHandler(async (req, res) => {
   const s = await getSettings();
   const url = payUrlFor(req, rent);
   const dueDate = rent.dueDate ? new Date(rent.dueDate).toLocaleDateString('en-IN') : '';
-  const text = messageTemplates.rentReminder(rent.tenantId?.name || '', monthLabel(rent.month, rent.year), rentBalance(rent), dueDate, url, s.business?.name);
+  const text = messageTemplates.rentReminder(rent.tenantId?.name || '', periodLabel(rent), rentBalance(rent), dueDate, url, s.business?.name);
   res.json({ success: true, data: { url, text, whatsapp: rent.tenantId?.phone ? waLink(rent.tenantId.phone, text) : '' } });
 });
 

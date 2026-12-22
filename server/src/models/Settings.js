@@ -20,6 +20,8 @@ const settingsSchema = new mongoose.Schema(
     },
 
     rent: {
+      // Keep existing PGs on their chosen calendar rule unless explicitly changed.
+      billingBasis: { type: String, enum: ['calendar', 'joining_date'], default: 'calendar' },
       dueDay: { type: Number, default: 5, min: 1, max: 28 },
       graceDays: { type: Number, default: 0, min: 0, max: 30 },
       lateFeeMode: { type: String, enum: ['none', 'flat', 'percent'], default: 'none' },

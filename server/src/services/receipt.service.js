@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { periodLabel } from '../models/Rent.js';
 import QRCode from 'qrcode';
 import fs from 'fs';
 import path from 'path';
@@ -20,7 +21,6 @@ export function receiptFileExists(url) {
   return fs.existsSync(file);
 }
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 // Business identity printed on the invoice (configurable per deployment).
 const BUSINESS = {
@@ -44,7 +44,7 @@ const GREEN_BG = '#e7f6f0';
  */
 export async function generateReceipt({ rent, tenant, room }) {
   const fileName = `receipt-${rent._id}.pdf`;
-  const monthLabel = `${MONTHS[rent.month - 1]} ${rent.year}`;
+  const monthLabel = periodLabel(rent);
 
   // Business identity comes from app Settings (env values are the fallback). The
   // try/catch keeps standalone/no-DB calls working with env defaults.
