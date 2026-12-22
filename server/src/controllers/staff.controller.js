@@ -12,16 +12,17 @@ const findStaffOrManager = (id) => User.findOne({ _id: id, ...STAFF_OR_MANAGER }
 
 /** POST /api/staff (admin) */
 export const createStaff = asyncHandler(async (req, res) => {
-  const { name, phone, password, staffProfile } = req.body;
+  const { name, phone, password, staffProfile, email } = req.body;
+  const emailStr = String(email || '').trim().toLowerCase();
   // Phone validation — shared utility for consistent 10-digit check
   const phoneCheck = validatePhone(phone);
-  if (!email && !phoneCheck.valid) throw new ApiError(422, 'Enter a valid 10-digit mobile number (or an email)');
-  if (email) {
-    const exists = await User.findOne({ email }).setOptions({ skipTenant: true });
+  if (!emailStr && !phoneCheck.valid) throw new ApiError(422, 'Enter a valid 10-digit mobile number (or an email)');
+  if (emailStr) {
+    const exists = await User.findOne({ email: emailStr }).setOptions({ skipTenant: true });
     if (exists) throw new ApiError(409, 'An account with this email already exists');
   } else {
     // Warden / staff without email log in with their mobile number.
-    email = `s${phoneCheck.digits.slice(-10)}.${crypto.randomBytes(3).toString('hex')}@noemail.kirayanama.in`;
+    emailStr = `s${phoneCheck.digits.slice(-10)}.${crypto.randomBytes(3).toString('hex')}@noemail.kirayanama.in`;
   }
   // One mobile number = one login, so it can't be used twice.
   if (phoneCheck.valid) {
@@ -34,13 +35,13 @@ export const createStaff = asyncHandler(async (req, res) => {
 
   const staff = await User.create({
     name,
-    email,
+    email: emailStr,
     phone,
     password: loginPassword,
     role: 'staff',
     staffProfile: { status: 'active', permissions: DEFAULT_STAFF_PERMISSIONS, ...staffProfile },
   });
-  res.status(201).json({ success: true, data: { staff, login: { id: digits.length === 10 ? digits : email, password: loginPassword } } });
+  res.status(201).json({ success: true, data: { staff, login: { id: phoneCheck.digits.length === 10 ? phoneCheck.digits : emailStr, password: loginPassword } } });
 });
 
 /** GET /api/staff?staffType=&status=&search= (admin) */
