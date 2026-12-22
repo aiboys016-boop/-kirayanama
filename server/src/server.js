@@ -12,21 +12,9 @@ const PORT = process.env.PORT || 5000;
   try {
     validateEnv();
     initMonitoring();
-    await connectDB({
-    // If the in-memory DB had to be restarted, re-seed when configured.
-      afterHeal: async () => {
-        if (process.env.USE_MEMORY_DB === 'true' || process.env.SEED_ON_BOOT === 'true') {
-          const { runSeed } = await import('./seed/seed.js');
-          await runSeed({ exitAfter: false });
-        }
-      },
-    });
+    await connectDB({});
 
-    // Optional: auto-seed when running the in-memory DB.
-    if (process.env.USE_MEMORY_DB === 'true' || process.env.SEED_ON_BOOT === 'true') {
-      const { runSeed } = await import('./seed/seed.js');
-      await runSeed({ exitAfter: false });
-    }
+    // Demo seeding removed — no seed.js import (demo mode fully removed).
 
     // Safety system: check data state + schedule auto-backup
     await startupDataCheck();
